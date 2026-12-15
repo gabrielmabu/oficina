@@ -11,6 +11,21 @@
    "apoio": "produto",
    "item": "(produto) Baixa do estoque pela OS",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-15T23:43:08.128Z",
+   "tipo": "fim_rodada",
+   "texto": "Baixa do estoque pela OS",
+   "commit": "86b05c3",
+   "portao": "PASSA",
+   "pra_ver": "app/#/os/1",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-15T23:43:08.247Z",
+   "tipo": "fim",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -56,5 +71,5 @@
   }
  ],
  "id": "2026-12-15T23:41:29.918Z",
- "atualizado": "2026-12-15T23:41:30.050Z"
+ "atualizado": "2026-12-15T23:43:08.247Z"
 }

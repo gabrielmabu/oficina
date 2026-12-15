@@ -1,5 +1,5 @@
 {
-  "topo": "(produto) Baixa do estoque pela OS: no orçamento, escolher a peça do estoque (preenche descrição e preço), e a quantidade sai do estoque qua",
-  "rodadas": 9,
+  "topo": "(produto) Caixa da oficina — primeiro pedaço: ao entregar, marcar como foi pago (dinheiro, Pix, cartão ou fiado) e ver na aba Entregues o re",
+  "rodadas": 10,
   "vezes": 1
 }
