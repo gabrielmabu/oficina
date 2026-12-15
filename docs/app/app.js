@@ -5,6 +5,7 @@
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const reais = (c) => "R$ " + (Number(c) / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const telVisto = (t) => (/^\d{10,11}$/.test(t) ? `(${t.slice(0, 2)}) ${t.slice(2, -4)}-${t.slice(-4)}` : t);
   const qtdVista = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
 
   // O próximo passo de cada andamento: o botão principal da ordem.
@@ -111,10 +112,10 @@
       <section class="cabeca-os">
         <h1><span class="placa">${esc(o.placa_vista)}</span> <span class="numero-os">OS ${o.id}</span></h1>
         <p class="modelo">${esc(o.modelo || "Veículo")}${o.km != null ? ` · ${o.km.toLocaleString("pt-BR")} km` : ""}</p>
-        <p>${esc(o.cliente)}${o.telefone ? ` · <a href="tel:${esc(o.telefone)}">${esc(o.telefone)}</a>` : ""}</p>
+        <p>${esc(o.cliente)}${o.telefone ? ` · <a href="tel:${esc(o.telefone)}">${esc(telVisto(o.telefone))}</a>` : ""}</p>
         <p class="queixa"><strong>Relato:</strong> ${esc(o.queixa)}</p>
         <p class="andamento" data-status="${o.status}">${esc(o.status_nome)}</p>
-        <div class="acoes">${PROXIMO[o.status].map((p) => `<button type="button" class="botao ${p.claro ? "botao-claro" : "botao-cheio"}" data-status-para="${p.para}">${esc(p.texto)}</button>`).join("")}</div>
+        <div class="acoes">${o.whatsapp_orcamento ? `<a class="botao botao-whats" id="whats-orcamento" href="${esc(o.whatsapp_orcamento)}" target="_blank" rel="noopener">Mandar orçamento pelo WhatsApp</a>` : ""}${PROXIMO[o.status].map((p) => `<button type="button" class="botao ${p.claro ? "botao-claro" : "botao-cheio"}" data-status-para="${p.para}">${esc(p.texto)}</button>`).join("")}</div>
         <p id="erro-status" class="erro" role="alert" hidden></p>
       </section>
       <section class="orcamento" aria-labelledby="titulo-orc">

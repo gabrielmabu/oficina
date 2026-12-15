@@ -119,3 +119,27 @@ test("placa antiga e Mercosul, e valores em reais", () => {
   assert.strictEqual(Oficina.paraCentavos("12,345"), null);
   assert.strictEqual(Oficina.reais(123456), "R$ 1.234,56");
 });
+
+test("manda orçamento pelo WhatsApp com itens e total", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  assert.strictEqual(os.whatsapp_orcamento, null, "sem item não tem o que mandar");
+  const r = await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "Pastilha", qtd: "2", valor: "100,50" });
+  const link = new URL(r.dados.whatsapp_orcamento);
+  assert.strictEqual(link.origin + link.pathname, "https://wa.me/5511987654321");
+  const texto = link.searchParams.get("text");
+  assert.match(texto, /^Olá, Ana! Segue o orçamento do Onix 2021 \(placa ABC1D23\), OS 1:/);
+  assert.match(texto, /• Pastilha: 2 × R\$ 100,50 = R\$ 201,00/);
+  assert.match(texto, /\*Total: R\$ 201,00\*/);
+  const sem = await s.pedir("POST", "/api/os", { ...NOVA, placa: "XYZ9876", telefone: "" });
+  const r2 = await s.pedir("POST", `/api/os/${sem.dados.id}/itens`, { tipo: "peca", descricao: "X", valor: "1" });
+  assert.strictEqual(r2.dados.whatsapp_orcamento, null, "sem telefone não tem link");
+  await s.pedir("POST", `/api/os/${os.id}/status`, { status: "execucao" });
+  const em = await s.pedir("GET", `/api/os/${os.id}`);
+  assert.strictEqual(em.dados.whatsapp_orcamento, null, "em execução o orçamento já foi aprovado");
+});
+
+test("link do WhatsApp mantém o código do país e recusa telefone curto", () => {
+  assert.strictEqual(Oficina.linkWhatsapp("5521999998888", "oi"), "https://wa.me/5521999998888?text=oi");
+  assert.strictEqual(Oficina.linkWhatsapp("1199999", "oi"), null);
+});

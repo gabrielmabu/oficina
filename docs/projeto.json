@@ -21,7 +21,7 @@
  "demo": "app/",
  "ver_texto": "A Rampa roda inteira no navegador, com um pátio de exemplo: toque à vontade — o que mudar volta ao começo quando a página recarrega.",
  "repositorio": "gabrielmabu/oficina",
- "ramo": "claude/jolly-knuth-p8go0d",
+ "ramo": "main",
  "documentos": {
   "instrucoes": "CLAUDE.md",
   "visao": "docs/visao.md",

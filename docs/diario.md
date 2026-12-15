@@ -2,6 +2,17 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-15 14:54 — Orçamento pelo WhatsApp (Dev + Produto)
+
+- **O que entrou:** na OS em orçamento ou aguardando aprovação, o botão verde "Mandar orçamento pelo WhatsApp" abre a
+  conversa com o cliente já com a mensagem: os itens, peças, mão de obra e o total. Link wa.me, sem chave nem
+  cadastro; sem telefone ou sem item, o botão não aparece; depois de aprovado, some. O telefone aparece formatado.
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/os/1` — toque no botão verde.
+- **Apoio (produto):** aviso-cliente passou a parcial (falta o "carro pronto"); cobertura 26% → 30%. Estoque de
+  peças subiu pra Prioridade alta (a próxima essencial do estudo que não estava na alta).
+- **Prova:** `node loop/cli.js verificar` → `# fail 0` (11 testes) · `12 conferências — tudo certo` · `tudo verde`. Portão: PASSA.
+- Commit desta entrada.
+
 ## 2026-12-15 14:48 — Montagem: Rampa, pátio + ordem de serviço + orçamento
 
 - **O que entrou:** o app mínimo da oficina (nome decidido pelo loop: Rampa). Pátio com os carros por etapa

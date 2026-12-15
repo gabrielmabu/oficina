@@ -266,6 +266,28 @@ else if (typeof exports === 'object'){
   }
   const reais = (c) => "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
+  // O link do WhatsApp (wa.me, sem chave nem cadastro) com o orçamento pronto pra mandar. Telefone sem o 55 ganha o 55.
+  function linkWhatsapp(telefone, texto) {
+    const t = String(telefone || "").replace(/\D/g, "");
+    if (t.length < 10) return null;
+    return "https://wa.me/" + (t.length <= 11 ? "55" + t : t) + "?text=" + encodeURIComponent(texto);
+  }
+  function mensagemOrcamento(o) {
+    const qtd = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
+    const primeiro = String(o.cliente || "").split(" ")[0];
+    return [
+      `Olá${primeiro ? ", " + primeiro : ""}! Segue o orçamento do ${o.modelo || "seu veículo"} (placa ${o.placa_vista}), OS ${o.id}:`,
+      "",
+      ...o.itens.map((i) => `• ${i.descricao}: ${qtd(i.qtd)} × ${reais(i.valor_centavos)} = ${reais(i.subtotal)}`),
+      "",
+      `Peças: ${reais(o.pecas)}`,
+      `Mão de obra: ${reais(o.servicos)}`,
+      `*Total: ${reais(o.total)}*`,
+      "",
+      "Posso começar o serviço? É só responder esta mensagem.",
+    ].join("\n");
+  }
+
   function criar(db, relogio = () => new Date()) {
     db.exec(ESQUEMA);
     const agora = () => relogio().toISOString();
@@ -286,7 +308,10 @@ else if (typeof exports === 'object'){
       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
       const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
         .map((i) => ({ ...i, qtd: Number(i.qtd), valor_centavos: Number(i.valor_centavos), subtotal: Math.round(Number(i.qtd) * Number(i.valor_centavos)) }));
-      return { ...o, km: o.km == null ? null : Number(o.km), placa_vista: mostrarPlaca(o.placa), status_nome: NOME_STATUS[o.status], itens, ...totais(o.id) };
+      const os = { ...o, km: o.km == null ? null : Number(o.km), placa_vista: mostrarPlaca(o.placa), status_nome: NOME_STATUS[o.status], itens, ...totais(o.id) };
+      const podeMandar = itens.length > 0 && (o.status === "orcamento" || o.status === "aguardando");
+      os.whatsapp_orcamento = podeMandar ? linkWhatsapp(o.telefone, mensagemOrcamento(os)) : null;
+      return os;
     }
 
     function abrir(d = {}) {
@@ -387,7 +412,7 @@ else if (typeof exports === 'object'){
     return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, semear };
   }
 
-  return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais };
+  return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento };
 });
 
 ;

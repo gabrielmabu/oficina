@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-15T17:48:28.992Z",
+  "atualizado": "2026-12-15T17:54:46.207Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,9 +19,16 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 0,
-      "pastas": [],
-      "ultima": null,
+      "rodadas": 1,
+      "pastas": [
+        "2026-12-15-1454-dev"
+      ],
+      "ultima": {
+        "titulo": "Orçamento pelo WhatsApp",
+        "data": "2026-12-15T17:54:42.293Z",
+        "pasta": "2026-12-15-1454-dev",
+        "print": "1-patio.jpg"
+      },
       "placar": null
     },
     {
@@ -35,9 +42,16 @@
     {
       "papel": "Produto",
       "faz": "Pesquisa o que falta no produto e põe no backlog com o critério de pronto.",
-      "rodadas": 0,
-      "pastas": [],
-      "ultima": null,
+      "rodadas": 1,
+      "pastas": [
+        "2026-12-15-1454-dev"
+      ],
+      "ultima": {
+        "titulo": "Orçamento pelo WhatsApp",
+        "data": "2026-12-15T17:54:42.293Z",
+        "pasta": "2026-12-15-1454-dev",
+        "print": "1-patio.jpg"
+      },
       "placar": null
     },
     {

@@ -96,5 +96,6 @@ input:user-invalid, textarea:user-invalid, [aria-invalid="true"] { border: 2px s
 .totais .total { font-size: 22px; font-weight: 700; border-top: 1px solid var(--linha); padding-top: 8px; }
 .aviso-erro { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px; margin-top: 16px; }
 .carregando { color: var(--suave); margin-top: 24px; }
+.botao-whats { background: #1e6b3a; border-color: #1e6b3a; color: var(--branco); width: 100%; }
 
 .faixa-demo { margin: 0; padding: 8px 16px; background: #fff4d6; color: #5c4400; font-size: 14px; text-align: center; }

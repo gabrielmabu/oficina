@@ -1,0 +1,457 @@
+diff --git a/docs/backlog.md b/docs/backlog.md
+index 0c9108c..bf7311d 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -6,16 +6,16 @@ cadastro ou decisão do dono — a linha diz o quê).
+ 
+ ## Prioridade alta
+ 
+-- [ ] Mandar o orçamento pelo WhatsApp: botão na OS que abre o WhatsApp do cliente (link wa.me, sem chave) com placa, itens e total. Serve: tarefa 4. Pronto quando: o e2e confere o link com o telefone e o total certos ("manda orçamento pelo WhatsApp").
++- [x] (2026-12-15, commit da rodada 2) Mandar o orçamento pelo WhatsApp: botão na OS que abre o WhatsApp do cliente (link wa.me, sem chave) com placa, itens e total. Serve: tarefa 4. Pronto quando: o e2e confere o link com o telefone e o total certos ("manda orçamento pelo WhatsApp").
+ - [ ] Aviso de "carro pronto" pelo WhatsApp quando a OS vai pra Pronto, com o valor a pagar. Serve: tarefa 4. Pronto quando: o e2e confere o texto do link na OS pronta.
+ - [ ] Página do cliente pra aprovar o orçamento num link (sem login, com um código difícil de adivinhar na URL), que registra a aprovação com data e hora e move a OS pra Em execução. Serve: tarefa 4. Pronto quando: teste da rota e e2e "cliente aprova o orçamento pelo link"; a prova vai pro capacidades.json (aprovacao-link).
+ - [ ] Histórico pela placa: buscar a placa no pátio e ver as OS anteriores do veículo (data, km, total, itens). Serve: tarefa 5. Pronto quando: e2e "histórico do veículo pela placa"; a prova vai pro capacidades.json (historico-placa).
+ - [ ] Ver as OS entregues (hoje elas somem do pátio): uma aba "Entregues" com as dos últimos 30 dias. Serve: tarefa 3. Pronto quando: e2e confere a OS entregue na aba.
++- [ ] (produto) Estoque de peças: cadastro simples com quantidade, e a peça do orçamento baixa do estoque quando a OS vai pra execução. Serve: tarefa 2. Pronto quando: teste da rota e e2e "estoque de peças"; a prova vai pro capacidades.json (estoque-pecas).
+ 
+ ## Prioridade média
+ 
+ - [ ] (produto) OS e orçamento pra imprimir ou salvar em PDF (folha de impressão do navegador, sem serviço de fora). Serve: tarefa 2. Pronto quando: e2e confere a folha de impressão com itens e total (impressao-os).
+-- [ ] (produto) Estoque de peças: cadastro simples com quantidade, e a peça do orçamento baixa do estoque quando a OS vai pra execução. Pronto quando: teste da rota e e2e (estoque-pecas).
+ - [ ] (produto) Caixa da oficina: marcar a OS como paga (dinheiro, Pix, cartão) ao entregar, e o total recebido no dia. Pronto quando: teste e e2e (financeiro).
+ - [ ] (produto) Relatório do mês: faturamento, número de OS, ticket médio, serviços mais feitos. Pronto quando: teste e e2e (relatorios).
+ - [ ] Desfazer a remoção de um item do orçamento (toque errado com a mão suja). Pronto quando: e2e "desfaz remoção de item".
+diff --git a/docs/capacidades.json b/docs/capacidades.json
+index 6ac8651..ae9c62e 100644
+--- a/docs/capacidades.json
++++ b/docs/capacidades.json
+@@ -4,32 +4,259 @@
+   "_nota": "Estudo pelas páginas de funcionalidades e comparativos públicos (fontes abaixo). Na dúvida se um app tem, não contou. Contagens aproximadas: o próximo apoio de produto confere app por app.",
+   "apps": 10,
+   "fontes": [
+-    { "id": "tekmetric", "nome": "Tekmetric — comparativos e funcionalidades", "url": "https://www.tekmetric.com/post/tekmetric-compared-alternatives-and-competitors" },
+-    { "id": "shopmonkey", "nome": "Shopmonkey vs AutoLeap (tabela de funcionalidades)", "url": "https://www.shopmonkey.io/shopmonkey-vs-autoleap" },
+-    { "id": "g2", "nome": "G2 — AutoLeap, Tekmetric e Shop-Ware (avaliações e notas por recurso)", "url": "https://www.g2.com/compare/autoleap-vs-tekmetric-vs-shop-ware" },
+-    { "id": "capterra", "nome": "Capterra — Tekmetric vs AutoLeap", "url": "https://www.capterra.com/compare/190952-216500/Tekmetric-vs-Autoleap" },
+-    { "id": "una", "nome": "Una Oficina Mecânica", "url": "https://www.unasistemas.com.br/una-erp/sistema-oficinas-mecanicas/" },
+-    { "id": "actana", "nome": "Actana — sistema para oficina mecânica", "url": "https://www.actana.com.br/sistema-para-oficina-mecanica" },
+-    { "id": "mercadopago", "nome": "Mercado Pago — sistema de gestão para oficinas (OS e peças)", "url": "https://www.mercadopago.com.br/blog/sistema-gestao-oficinas-mecanicas-ordens-pecas" },
+-    { "id": "comparativo-br", "nome": "Melhor programa para oficina mecânica em 2026: 6 comparados", "url": "https://hackceleration.com/pt/labs/melhor/programa-para-oficina-mecanica" },
+-    { "id": "whatsapp-orcamento", "nome": "Orçamento da oficina pelo WhatsApp: o jeito certo de mandar e de aprovar", "url": "https://www.uai.com.br/?p=187657" },
+-    { "id": "socialhub", "nome": "WhatsApp para oficinas: orçamentos, status e recompra", "url": "https://www.socialhub.pro/?p=25986" }
++    {
++      "id": "tekmetric",
++      "nome": "Tekmetric — comparativos e funcionalidades",
++      "url": "https://www.tekmetric.com/post/tekmetric-compared-alternatives-and-competitors"
++    },
++    {
++      "id": "shopmonkey",
++      "nome": "Shopmonkey vs AutoLeap (tabela de funcionalidades)",
++      "url": "https://www.shopmonkey.io/shopmonkey-vs-autoleap"
++    },
++    {
++      "id": "g2",
++      "nome": "G2 — AutoLeap, Tekmetric e Shop-Ware (avaliações e notas por recurso)",
++      "url": "https://www.g2.com/compare/autoleap-vs-tekmetric-vs-shop-ware"
++    },
++    {
++      "id": "capterra",
++      "nome": "Capterra — Tekmetric vs AutoLeap",
++      "url": "https://www.capterra.com/compare/190952-216500/Tekmetric-vs-Autoleap"
++    },
++    {
++      "id": "una",
++      "nome": "Una Oficina Mecânica",
++      "url": "https://www.unasistemas.com.br/una-erp/sistema-oficinas-mecanicas/"
++    },
++    {
++      "id": "actana",
++      "nome": "Actana — sistema para oficina mecânica",
++      "url": "https://www.actana.com.br/sistema-para-oficina-mecanica"
++    },
++    {
++      "id": "mercadopago",
++      "nome": "Mercado Pago — sistema de gestão para oficinas (OS e peças)",
++      "url": "https://www.mercadopago.com.br/blog/sistema-gestao-oficinas-mecanicas-ordens-pecas"
++    },
++    {
++      "id": "comparativo-br",
++      "nome": "Melhor programa para oficina mecânica em 2026: 6 comparados",
++      "url": "https://hackceleration.com/pt/labs/melhor/programa-para-oficina-mecanica"
++    },
++    {
++      "id": "whatsapp-orcamento",
++      "nome": "Orçamento da oficina pelo WhatsApp: o jeito certo de mandar e de aprovar",
++      "url": "https://www.uai.com.br/?p=187657"
++    },
++    {
++      "id": "socialhub",
++      "nome": "WhatsApp para oficinas: orçamentos, status e recompra",
++      "url": "https://www.socialhub.pro/?p=25986"
++    }
++  ],
++  "_apps_olhados": [
++    "Tekmetric",
++    "Shopmonkey",
++    "AutoLeap",
++    "Shop-Ware",
++    "Mitchell 1 Manager SE",
++    "Una Oficina Mecânica",
++    "Actana",
++    "Oficina.app",
++    "Omie (módulo oficina)",
++    "Conta Azul (oficina)"
+   ],
+-  "_apps_olhados": ["Tekmetric", "Shopmonkey", "AutoLeap", "Shop-Ware", "Mitchell 1 Manager SE", "Una Oficina Mecânica", "Actana", "Oficina.app", "Omie (módulo oficina)", "Conta Azul (oficina)"],
+   "capacidades": [
+-    { "id": "ordem-servico", "nome": "Ordem de serviço com cliente, veículo e relato", "problema": "A recepção anota no papel e a informação do carro se perde entre balcão e box", "apps_com": 10, "reclamada": 1, "estado": "tem", "prova": "abre ordem de serviço com cliente, veículo e relato", "fontes": ["una", "mercadopago", "actana", "comparativo-br"], "serve": "tarefa 1" },
+-    { "id": "orcamento", "nome": "Orçamento com peças e mão de obra somados", "problema": "Conta feita na calculadora, erro de soma e orçamento que não bate com a nota", "apps_com": 10, "reclamada": 1, "estado": "tem", "prova": "orçamento soma peças e mão de obra", "fontes": ["una", "mercadopago", "tekmetric"], "serve": "tarefa 2" },
+-    { "id": "patio-status", "nome": "Pátio por etapa (orçamento, aprovação, execução, pronto)", "problema": "O dono não sabe de relance qual carro está parado esperando o quê", "apps_com": 7, "reclamada": 1, "estado": "tem", "prova": "pátio agrupa as ordens por andamento", "fontes": ["tekmetric", "shopmonkey", "g2"], "serve": "tarefa 3" },
+-    { "id": "historico-placa", "nome": "Histórico do veículo pela placa", "problema": "O cliente volta e ninguém lembra o que foi trocado, nem com quantos km", "apps_com": 9, "reclamada": 1, "estado": "falta", "fontes": ["una", "comparativo-br", "mercadopago"], "serve": "tarefa 5" },
+-    { "id": "aviso-cliente", "nome": "Mandar orçamento e aviso de pronto pelo WhatsApp", "problema": "Ligação que ninguém atende; o carro fica pronto e o cliente não sabe", "apps_com": 7, "reclamada": 2, "estado": "falta", "fontes": ["una", "whatsapp-orcamento", "socialhub", "tekmetric"], "serve": "tarefa 4" },
+-    { "id": "aprovacao-link", "nome": "Cliente aprova o orçamento pelo celular, num link", "problema": "Aprovação por telefone sem registro vira briga na hora de pagar", "apps_com": 6, "reclamada": 2, "estado": "falta", "fontes": ["tekmetric", "shopmonkey", "socialhub"], "serve": "tarefa 4" },
+-    { "id": "estoque-pecas", "nome": "Estoque de peças", "problema": "Peça que acabou só é descoberta com o carro desmontado", "apps_com": 8, "reclamada": 1, "estado": "falta", "fontes": ["una", "mercadopago", "comparativo-br"] },
+-    { "id": "financeiro", "nome": "Recebimento e contas (caixa da oficina)", "problema": "Não saber quanto entrou no mês nem quem ficou devendo", "apps_com": 8, "reclamada": 1, "estado": "falta", "fontes": ["comparativo-br", "tekmetric"] },
+-    { "id": "relatorios", "nome": "Relatórios (faturamento, serviços mais feitos, ticket médio)", "problema": "Decidir preço e contratação no escuro", "apps_com": 8, "reclamada": 0, "estado": "falta", "fontes": ["una", "comparativo-br"] },
+-    { "id": "inspecao-fotos", "nome": "Checklist de entrada e fotos do veículo", "problema": "Risco ou avaria que o cliente diz que não tinha", "apps_com": 6, "reclamada": 1, "estado": "falta", "fontes": ["tekmetric", "g2", "comparativo-br"] },
+-    { "id": "agenda", "nome": "Agenda de entrada de veículos", "problema": "Fila no portão de manhã e box parado à tarde", "apps_com": 6, "reclamada": 0, "estado": "falta", "fontes": ["tekmetric", "comparativo-br"] },
+-    { "id": "lembrete-revisao", "nome": "Lembrete de revisão pelo histórico", "problema": "O cliente some e faz a próxima revisão em outro lugar", "apps_com": 5, "reclamada": 1, "estado": "falta", "fontes": ["socialhub", "una"] },
+-    { "id": "impressao-os", "nome": "OS e orçamento em PDF ou impressos pra assinar", "problema": "O cliente quer o papel com o valor e a assinatura", "apps_com": 8, "reclamada": 0, "estado": "falta", "fontes": ["una", "actana"] },
+-    { "id": "nota-fiscal", "nome": "Emissão de NF-e e NFS-e", "problema": "Nota emitida à parte, no portal da prefeitura", "apps_com": 6, "reclamada": 1, "estado": "bloqueado", "motivo": "precisa de certificado digital e de cadastro na SEFAZ/prefeitura — decisão e custo do dono", "fontes": ["comparativo-br", "una"] }
++    {
++      "id": "ordem-servico",
++      "nome": "Ordem de serviço com cliente, veículo e relato",
++      "problema": "A recepção anota no papel e a informação do carro se perde entre balcão e box",
++      "apps_com": 10,
++      "reclamada": 1,
++      "estado": "tem",
++      "prova": "abre ordem de serviço com cliente, veículo e relato",
++      "fontes": [
++        "una",
++        "mercadopago",
++        "actana",
++        "comparativo-br"
++      ],
++      "serve": "tarefa 1"
++    },
++    {
++      "id": "orcamento",
++      "nome": "Orçamento com peças e mão de obra somados",
++      "problema": "Conta feita na calculadora, erro de soma e orçamento que não bate com a nota",
++      "apps_com": 10,
++      "reclamada": 1,
++      "estado": "tem",
++      "prova": "orçamento soma peças e mão de obra",
++      "fontes": [
++        "una",
++        "mercadopago",
++        "tekmetric"
++      ],
++      "serve": "tarefa 2"
++    },
++    {
++      "id": "patio-status",
++      "nome": "Pátio por etapa (orçamento, aprovação, execução, pronto)",
++      "problema": "O dono não sabe de relance qual carro está parado esperando o quê",
++      "apps_com": 7,
++      "reclamada": 1,
++      "estado": "tem",
++      "prova": "pátio agrupa as ordens por andamento",
++      "fontes": [
++        "tekmetric",
++        "shopmonkey",
++        "g2"
++      ],
++      "serve": "tarefa 3"
++    },
++    {
++      "id": "historico-placa",
++      "nome": "Histórico do veículo pela placa",
++      "problema": "O cliente volta e ninguém lembra o que foi trocado, nem com quantos km",
++      "apps_com": 9,
++      "reclamada": 1,
++      "estado": "falta",
++      "fontes": [
++        "una",
++        "comparativo-br",
++        "mercadopago"
++      ],
++      "serve": "tarefa 5"
++    },
++    {
++      "id": "aviso-cliente",
++      "nome": "Mandar orçamento e aviso de pronto pelo WhatsApp",
++      "problema": "Ligação que ninguém atende; o carro fica pronto e o cliente não sabe",
++      "apps_com": 7,
++      "reclamada": 2,
++      "estado": "parcial",
++      "fontes": [
++        "una",
++        "whatsapp-orcamento",
++        "socialhub",
++        "tekmetric"
++      ],
++      "serve": "tarefa 4",
++      "prova": "manda orçamento pelo WhatsApp",
++      "_parcial": "o orçamento já vai pelo WhatsApp; falta o aviso de carro pronto"
++    },
++    {
++      "id": "aprovacao-link",
++      "nome": "Cliente aprova o orçamento pelo celular, num link",
++      "problema": "Aprovação por telefone sem registro vira briga na hora de pagar",
++      "apps_com": 6,
++      "reclamada": 2,
++      "estado": "falta",
++      "fontes": [
++        "tekmetric",
++        "shopmonkey",
++        "socialhub"
++      ],
++      "serve": "tarefa 4"
++    },
++    {
++      "id": "estoque-pecas",
++      "nome": "Estoque de peças",
++      "problema": "Peça que acabou só é descoberta com o carro desmontado",
++      "apps_com": 8,
++      "reclamada": 1,
++      "estado": "falta",
++      "fontes": [
++        "una",
++        "mercadopago",
++        "comparativo-br"
++      ]
++    },
++    {
++      "id": "financeiro",
++      "nome": "Recebimento e contas (caixa da oficina)",
++      "problema": "Não saber quanto entrou no mês nem quem ficou devendo",
++      "apps_com": 8,
++      "reclamada": 1,
++      "estado": "falta",
++      "fontes": [
++        "comparativo-br",
++        "tekmetric"
++      ]
++    },
++    {
++      "id": "relatorios",
++      "nome": "Relatórios (faturamento, serviços mais feitos, ticket médio)",
++      "problema": "Decidir preço e contratação no escuro",
++      "apps_com": 8,
++      "reclamada": 0,
++      "estado": "falta",
++      "fontes": [
++        "una",
++        "comparativo-br"
++      ]
++    },
++    {
++      "id": "inspecao-fotos",
++      "nome": "Checklist de entrada e fotos do veículo",
++      "problema": "Risco ou avaria que o cliente diz que não tinha",
++      "apps_com": 6,
++      "reclamada": 1,
++      "estado": "falta",
++      "fontes": [
++        "tekmetric",
++        "g2",
++        "comparativo-br"
++      ]
++    },
++    {
++      "id": "agenda",
++      "nome": "Agenda de entrada de veículos",
++      "problema": "Fila no portão de manhã e box parado à tarde",
++      "apps_com": 6,
++      "reclamada": 0,
++      "estado": "falta",
++      "fontes": [
++        "tekmetric",
++        "comparativo-br"
++      ]
++    },
++    {
++      "id": "lembrete-revisao",
++      "nome": "Lembrete de revisão pelo histórico",
++      "problema": "O cliente some e faz a próxima revisão em outro lugar",
++      "apps_com": 5,
++      "reclamada": 1,
++      "estado": "falta",
++      "fontes": [
++        "socialhub",
++        "una"
++      ]
++    },
++    {
++      "id": "impressao-os",
++      "nome": "OS e orçamento em PDF ou impressos pra assinar",
++      "problema": "O cliente quer o papel com o valor e a assinatura",
++      "apps_com": 8,
++      "reclamada": 0,
++      "estado": "falta",
++      "fontes": [
++        "una",
++        "actana"
++      ]
++    },
++    {
++      "id": "nota-fiscal",
++      "nome": "Emissão de NF-e e NFS-e",
++      "problema": "Nota emitida à parte, no portal da prefeitura",
++      "apps_com": 6,
++      "reclamada": 1,
++      "estado": "bloqueado",
++      "motivo": "precisa de certificado digital e de cadastro na SEFAZ/prefeitura — decisão e custo do dono",
++      "fontes": [
++        "comparativo-br",
++        "una"
++      ]
++    }
+   ]
+ }
+diff --git a/lib/oficina.js b/lib/oficina.js
+index 83f31c8..071ad4d 100644
+--- a/lib/oficina.js
++++ b/lib/oficina.js
+@@ -51,6 +51,28 @@
+   }
+   const reais = (c) => "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+ 
++  // O link do WhatsApp (wa.me, sem chave nem cadastro) com o orçamento pronto pra mandar. Telefone sem o 55 ganha o 55.
++  function linkWhatsapp(telefone, texto) {
++    const t = String(telefone || "").replace(/\D/g, "");
++    if (t.length < 10) return null;
++    return "https://wa.me/" + (t.length <= 11 ? "55" + t : t) + "?text=" + encodeURIComponent(texto);
++  }
++  function mensagemOrcamento(o) {
++    const qtd = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
++    const primeiro = String(o.cliente || "").split(" ")[0];
++    return [
++      `Olá${primeiro ? ", " + primeiro : ""}! Segue o orçamento do ${o.modelo || "seu veículo"} (placa ${o.placa_vista}), OS ${o.id}:`,
++      "",
++      ...o.itens.map((i) => `• ${i.descricao}: ${qtd(i.qtd)} × ${reais(i.valor_centavos)} = ${reais(i.subtotal)}`),
++      "",
++      `Peças: ${reais(o.pecas)}`,
++      `Mão de obra: ${reais(o.servicos)}`,
++      `*Total: ${reais(o.total)}*`,
++      "",
++      "Posso começar o serviço? É só responder esta mensagem.",
++    ].join("\n");
++  }
++
+   function criar(db, relogio = () => new Date()) {
+     db.exec(ESQUEMA);
+     const agora = () => relogio().toISOString();
+@@ -71,7 +93,10 @@
+       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
+       const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
+         .map((i) => ({ ...i, qtd: Number(i.qtd), valor_centavos: Number(i.valor_centavos), subtotal: Math.round(Number(i.qtd) * Number(i.valor_centavos)) }));
+-      return { ...o, km: o.km == null ? null : Number(o.km), placa_vista: mostrarPlaca(o.placa), status_nome: NOME_STATUS[o.status], itens, ...totais(o.id) };
++      const os = { ...o, km: o.km == null ? null : Number(o.km), placa_vista: mostrarPlaca(o.placa), status_nome: NOME_STATUS[o.status], itens, ...totais(o.id) };
++      const podeMandar = itens.length > 0 && (o.status === "orcamento" || o.status === "aguardando");
++      os.whatsapp_orcamento = podeMandar ? linkWhatsapp(o.telefone, mensagemOrcamento(os)) : null;
++      return os;
+     }
+ 
+     function abrir(d = {}) {
+@@ -172,5 +197,5 @@
+     return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, semear };
+   }
+ 
+-  return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais };
++  return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento };
+ });
+diff --git a/public/app.js b/public/app.js
+index 28349b8..86e9627 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -5,6 +5,7 @@
+ 
+   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+   const reais = (c) => "R$ " + (Number(c) / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
++  const telVisto = (t) => (/^\d{10,11}$/.test(t) ? `(${t.slice(0, 2)}) ${t.slice(2, -4)}-${t.slice(-4)}` : t);
+   const qtdVista = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
+ 
+   // O próximo passo de cada andamento: o botão principal da ordem.
+@@ -111,10 +112,10 @@
+       <section class="cabeca-os">
+         <h1><span class="placa">${esc(o.placa_vista)}</span> <span class="numero-os">OS ${o.id}</span></h1>
+         <p class="modelo">${esc(o.modelo || "Veículo")}${o.km != null ? ` · ${o.km.toLocaleString("pt-BR")} km` : ""}</p>
+-        <p>${esc(o.cliente)}${o.telefone ? ` · <a href="tel:${esc(o.telefone)}">${esc(o.telefone)}</a>` : ""}</p>
++        <p>${esc(o.cliente)}${o.telefone ? ` · <a href="tel:${esc(o.telefone)}">${esc(telVisto(o.telefone))}</a>` : ""}</p>
+         <p class="queixa"><strong>Relato:</strong> ${esc(o.queixa)}</p>
+         <p class="andamento" data-status="${o.status}">${esc(o.status_nome)}</p>
+-        <div class="acoes">${PROXIMO[o.status].map((p) => `<button type="button" class="botao ${p.claro ? "botao-claro" : "botao-cheio"}" data-status-para="${p.para}">${esc(p.texto)}</button>`).join("")}</div>
++        <div class="acoes">${o.whatsapp_orcamento ? `<a class="botao botao-whats" id="whats-orcamento" href="${esc(o.whatsapp_orcamento)}" target="_blank" rel="noopener">Mandar orçamento pelo WhatsApp</a>` : ""}${PROXIMO[o.status].map((p) => `<button type="button" class="botao ${p.claro ? "botao-claro" : "botao-cheio"}" data-status-para="${p.para}">${esc(p.texto)}</button>`).join("")}</div>
+         <p id="erro-status" class="erro" role="alert" hidden></p>
+       </section>
+       <section class="orcamento" aria-labelledby="titulo-orc">
+diff --git a/public/estilo.css b/public/estilo.css
+index 5604aba..482f2de 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -96,3 +96,4 @@ input:user-invalid, textarea:user-invalid, [aria-invalid="true"] { border: 2px s
+ .totais .total { font-size: 22px; font-weight: 700; border-top: 1px solid var(--linha); padding-top: 8px; }
+ .aviso-erro { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px; margin-top: 16px; }
+ .carregando { color: var(--suave); margin-top: 24px; }
++.botao-whats { background: #1e6b3a; border-color: #1e6b3a; color: var(--branco); width: 100%; }
+diff --git a/test/api.test.js b/test/api.test.js
+index 9340632..2a13aa3 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -119,3 +119,27 @@ test("placa antiga e Mercosul, e valores em reais", () => {
+   assert.strictEqual(Oficina.paraCentavos("12,345"), null);
+   assert.strictEqual(Oficina.reais(123456), "R$ 1.234,56");
+ });
++
++test("manda orçamento pelo WhatsApp com itens e total", async (t) => {
++  const s = await subir(); t.after(s.fechar);
++  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
++  assert.strictEqual(os.whatsapp_orcamento, null, "sem item não tem o que mandar");
++  const r = await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "Pastilha", qtd: "2", valor: "100,50" });
++  const link = new URL(r.dados.whatsapp_orcamento);
++  assert.strictEqual(link.origin + link.pathname, "https://wa.me/5511987654321");
++  const texto = link.searchParams.get("text");
++  assert.match(texto, /^Olá, Ana! Segue o orçamento do Onix 2021 \(placa ABC1D23\), OS 1:/);
++  assert.match(texto, /• Pastilha: 2 × R\$ 100,50 = R\$ 201,00/);
++  assert.match(texto, /\*Total: R\$ 201,00\*/);
++  const sem = await s.pedir("POST", "/api/os", { ...NOVA, placa: "XYZ9876", telefone: "" });
++  const r2 = await s.pedir("POST", `/api/os/${sem.dados.id}/itens`, { tipo: "peca", descricao: "X", valor: "1" });
++  assert.strictEqual(r2.dados.whatsapp_orcamento, null, "sem telefone não tem link");
++  await s.pedir("POST", `/api/os/${os.id}/status`, { status: "execucao" });
++  const em = await s.pedir("GET", `/api/os/${os.id}`);
++  assert.strictEqual(em.dados.whatsapp_orcamento, null, "em execução o orçamento já foi aprovado");
++});
++
++test("link do WhatsApp mantém o código do país e recusa telefone curto", () => {
++  assert.strictEqual(Oficina.linkWhatsapp("5521999998888", "oi"), "https://wa.me/5521999998888?text=oi");
++  assert.strictEqual(Oficina.linkWhatsapp("1199999", "oi"), null);
++});
+diff --git a/test/e2e.js b/test/e2e.js
+index 986ecb5..bcd96c3 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -77,6 +77,14 @@ async function caminhoDaOficina(page, base) {
+     await page.waitForFunction(() => document.querySelectorAll(".itens li").length === 1);
+     assert.strictEqual(await page.textContent("#total"), "R$ 150,00");
+     await semRolagemLateral(page);
++  });
++
++  await conferir("manda orçamento pelo WhatsApp", async () => {
++    assert.match(await page.textContent(".cabeca-os"), /\(11\) 98765-4321/);
++    const link = new URL(await page.getAttribute("#whats-orcamento", "href"));
++    assert.strictEqual(link.origin + link.pathname, "https://wa.me/5511987654321");
++    assert.match(link.searchParams.get("text"), /Troca das pastilhas[\s\S]*Total: R\$ 150,00/);
++    assert.strictEqual(await page.getAttribute("#whats-orcamento", "target"), "_blank");
+     await alvosGrandes(page);
+   });
+ 
+@@ -85,6 +93,7 @@ async function caminhoDaOficina(page, base) {
+     await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Aguardando"));
+     await page.click("[data-status-para=execucao]");
+     await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("execução"));
++    assert.strictEqual(await page.$("#whats-orcamento"), null, "aprovado não pede de novo");
+     await page.click("[data-status-para=pronto]");
+     await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Pronto"));
+     await page.click(".voltar a");

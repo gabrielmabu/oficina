@@ -77,6 +77,14 @@ async function caminhoDaOficina(page, base) {
     await page.waitForFunction(() => document.querySelectorAll(".itens li").length === 1);
     assert.strictEqual(await page.textContent("#total"), "R$ 150,00");
     await semRolagemLateral(page);
+  });
+
+  await conferir("manda orçamento pelo WhatsApp", async () => {
+    assert.match(await page.textContent(".cabeca-os"), /\(11\) 98765-4321/);
+    const link = new URL(await page.getAttribute("#whats-orcamento", "href"));
+    assert.strictEqual(link.origin + link.pathname, "https://wa.me/5511987654321");
+    assert.match(link.searchParams.get("text"), /Troca das pastilhas[\s\S]*Total: R\$ 150,00/);
+    assert.strictEqual(await page.getAttribute("#whats-orcamento", "target"), "_blank");
     await alvosGrandes(page);
   });
 
@@ -85,6 +93,7 @@ async function caminhoDaOficina(page, base) {
     await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Aguardando"));
     await page.click("[data-status-para=execucao]");
     await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("execução"));
+    assert.strictEqual(await page.$("#whats-orcamento"), null, "aprovado não pede de novo");
     await page.click("[data-status-para=pronto]");
     await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Pronto"));
     await page.click(".voltar a");

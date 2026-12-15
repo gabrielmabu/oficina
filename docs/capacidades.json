@@ -4,32 +4,259 @@
   "_nota": "Estudo pelas páginas de funcionalidades e comparativos públicos (fontes abaixo). Na dúvida se um app tem, não contou. Contagens aproximadas: o próximo apoio de produto confere app por app.",
   "apps": 10,
   "fontes": [
-    { "id": "tekmetric", "nome": "Tekmetric — comparativos e funcionalidades", "url": "https://www.tekmetric.com/post/tekmetric-compared-alternatives-and-competitors" },
-    { "id": "shopmonkey", "nome": "Shopmonkey vs AutoLeap (tabela de funcionalidades)", "url": "https://www.shopmonkey.io/shopmonkey-vs-autoleap" },
-    { "id": "g2", "nome": "G2 — AutoLeap, Tekmetric e Shop-Ware (avaliações e notas por recurso)", "url": "https://www.g2.com/compare/autoleap-vs-tekmetric-vs-shop-ware" },
-    { "id": "capterra", "nome": "Capterra — Tekmetric vs AutoLeap", "url": "https://www.capterra.com/compare/190952-216500/Tekmetric-vs-Autoleap" },
-    { "id": "una", "nome": "Una Oficina Mecânica", "url": "https://www.unasistemas.com.br/una-erp/sistema-oficinas-mecanicas/" },
-    { "id": "actana", "nome": "Actana — sistema para oficina mecânica", "url": "https://www.actana.com.br/sistema-para-oficina-mecanica" },
-    { "id": "mercadopago", "nome": "Mercado Pago — sistema de gestão para oficinas (OS e peças)", "url": "https://www.mercadopago.com.br/blog/sistema-gestao-oficinas-mecanicas-ordens-pecas" },
-    { "id": "comparativo-br", "nome": "Melhor programa para oficina mecânica em 2026: 6 comparados", "url": "https://hackceleration.com/pt/labs/melhor/programa-para-oficina-mecanica" },
-    { "id": "whatsapp-orcamento", "nome": "Orçamento da oficina pelo WhatsApp: o jeito certo de mandar e de aprovar", "url": "https://www.uai.com.br/?p=187657" },
-    { "id": "socialhub", "nome": "WhatsApp para oficinas: orçamentos, status e recompra", "url": "https://www.socialhub.pro/?p=25986" }
+    {
+      "id": "tekmetric",
+      "nome": "Tekmetric — comparativos e funcionalidades",
+      "url": "https://www.tekmetric.com/post/tekmetric-compared-alternatives-and-competitors"
+    },
+    {
+      "id": "shopmonkey",
+      "nome": "Shopmonkey vs AutoLeap (tabela de funcionalidades)",
+      "url": "https://www.shopmonkey.io/shopmonkey-vs-autoleap"
+    },
+    {
+      "id": "g2",
+      "nome": "G2 — AutoLeap, Tekmetric e Shop-Ware (avaliações e notas por recurso)",
+      "url": "https://www.g2.com/compare/autoleap-vs-tekmetric-vs-shop-ware"
+    },
+    {
+      "id": "capterra",
+      "nome": "Capterra — Tekmetric vs AutoLeap",
+      "url": "https://www.capterra.com/compare/190952-216500/Tekmetric-vs-Autoleap"
+    },
+    {
+      "id": "una",
+      "nome": "Una Oficina Mecânica",
+      "url": "https://www.unasistemas.com.br/una-erp/sistema-oficinas-mecanicas/"
+    },
+    {
+      "id": "actana",
+      "nome": "Actana — sistema para oficina mecânica",
+      "url": "https://www.actana.com.br/sistema-para-oficina-mecanica"
+    },
+    {
+      "id": "mercadopago",
+      "nome": "Mercado Pago — sistema de gestão para oficinas (OS e peças)",
+      "url": "https://www.mercadopago.com.br/blog/sistema-gestao-oficinas-mecanicas-ordens-pecas"
+    },
+    {
+      "id": "comparativo-br",
+      "nome": "Melhor programa para oficina mecânica em 2026: 6 comparados",
+      "url": "https://hackceleration.com/pt/labs/melhor/programa-para-oficina-mecanica"
+    },
+    {
+      "id": "whatsapp-orcamento",
+      "nome": "Orçamento da oficina pelo WhatsApp: o jeito certo de mandar e de aprovar",
+      "url": "https://www.uai.com.br/?p=187657"
+    },
+    {
+      "id": "socialhub",
+      "nome": "WhatsApp para oficinas: orçamentos, status e recompra",
+      "url": "https://www.socialhub.pro/?p=25986"
+    }
   ],
-  "_apps_olhados": ["Tekmetric", "Shopmonkey", "AutoLeap", "Shop-Ware", "Mitchell 1 Manager SE", "Una Oficina Mecânica", "Actana", "Oficina.app", "Omie (módulo oficina)", "Conta Azul (oficina)"],
+  "_apps_olhados": [
+    "Tekmetric",
+    "Shopmonkey",
+    "AutoLeap",
+    "Shop-Ware",
+    "Mitchell 1 Manager SE",
+    "Una Oficina Mecânica",
+    "Actana",
+    "Oficina.app",
+    "Omie (módulo oficina)",
+    "Conta Azul (oficina)"
+  ],
   "capacidades": [
-    { "id": "ordem-servico", "nome": "Ordem de serviço com cliente, veículo e relato", "problema": "A recepção anota no papel e a informação do carro se perde entre balcão e box", "apps_com": 10, "reclamada": 1, "estado": "tem", "prova": "abre ordem de serviço com cliente, veículo e relato", "fontes": ["una", "mercadopago", "actana", "comparativo-br"], "serve": "tarefa 1" },
-    { "id": "orcamento", "nome": "Orçamento com peças e mão de obra somados", "problema": "Conta feita na calculadora, erro de soma e orçamento que não bate com a nota", "apps_com": 10, "reclamada": 1, "estado": "tem", "prova": "orçamento soma peças e mão de obra", "fontes": ["una", "mercadopago", "tekmetric"], "serve": "tarefa 2" },
-    { "id": "patio-status", "nome": "Pátio por etapa (orçamento, aprovação, execução, pronto)", "problema": "O dono não sabe de relance qual carro está parado esperando o quê", "apps_com": 7, "reclamada": 1, "estado": "tem", "prova": "pátio agrupa as ordens por andamento", "fontes": ["tekmetric", "shopmonkey", "g2"], "serve": "tarefa 3" },
-    { "id": "historico-placa", "nome": "Histórico do veículo pela placa", "problema": "O cliente volta e ninguém lembra o que foi trocado, nem com quantos km", "apps_com": 9, "reclamada": 1, "estado": "falta", "fontes": ["una", "comparativo-br", "mercadopago"], "serve": "tarefa 5" },
-    { "id": "aviso-cliente", "nome": "Mandar orçamento e aviso de pronto pelo WhatsApp", "problema": "Ligação que ninguém atende; o carro fica pronto e o cliente não sabe", "apps_com": 7, "reclamada": 2, "estado": "falta", "fontes": ["una", "whatsapp-orcamento", "socialhub", "tekmetric"], "serve": "tarefa 4" },
-    { "id": "aprovacao-link", "nome": "Cliente aprova o orçamento pelo celular, num link", "problema": "Aprovação por telefone sem registro vira briga na hora de pagar", "apps_com": 6, "reclamada": 2, "estado": "falta", "fontes": ["tekmetric", "shopmonkey", "socialhub"], "serve": "tarefa 4" },
-    { "id": "estoque-pecas", "nome": "Estoque de peças", "problema": "Peça que acabou só é descoberta com o carro desmontado", "apps_com": 8, "reclamada": 1, "estado": "falta", "fontes": ["una", "mercadopago", "comparativo-br"] },
-    { "id": "financeiro", "nome": "Recebimento e contas (caixa da oficina)", "problema": "Não saber quanto entrou no mês nem quem ficou devendo", "apps_com": 8, "reclamada": 1, "estado": "falta", "fontes": ["comparativo-br", "tekmetric"] },
-    { "id": "relatorios", "nome": "Relatórios (faturamento, serviços mais feitos, ticket médio)", "problema": "Decidir preço e contratação no escuro", "apps_com": 8, "reclamada": 0, "estado": "falta", "fontes": ["una", "comparativo-br"] },
-    { "id": "inspecao-fotos", "nome": "Checklist de entrada e fotos do veículo", "problema": "Risco ou avaria que o cliente diz que não tinha", "apps_com": 6, "reclamada": 1, "estado": "falta", "fontes": ["tekmetric", "g2", "comparativo-br"] },
-    { "id": "agenda", "nome": "Agenda de entrada de veículos", "problema": "Fila no portão de manhã e box parado à tarde", "apps_com": 6, "reclamada": 0, "estado": "falta", "fontes": ["tekmetric", "comparativo-br"] },
-    { "id": "lembrete-revisao", "nome": "Lembrete de revisão pelo histórico", "problema": "O cliente some e faz a próxima revisão em outro lugar", "apps_com": 5, "reclamada": 1, "estado": "falta", "fontes": ["socialhub", "una"] },
-    { "id": "impressao-os", "nome": "OS e orçamento em PDF ou impressos pra assinar", "problema": "O cliente quer o papel com o valor e a assinatura", "apps_com": 8, "reclamada": 0, "estado": "falta", "fontes": ["una", "actana"] },
-    { "id": "nota-fiscal", "nome": "Emissão de NF-e e NFS-e", "problema": "Nota emitida à parte, no portal da prefeitura", "apps_com": 6, "reclamada": 1, "estado": "bloqueado", "motivo": "precisa de certificado digital e de cadastro na SEFAZ/prefeitura — decisão e custo do dono", "fontes": ["comparativo-br", "una"] }
+    {
+      "id": "ordem-servico",
+      "nome": "Ordem de serviço com cliente, veículo e relato",
+      "problema": "A recepção anota no papel e a informação do carro se perde entre balcão e box",
+      "apps_com": 10,
+      "reclamada": 1,
+      "estado": "tem",
+      "prova": "abre ordem de serviço com cliente, veículo e relato",
+      "fontes": [
+        "una",
+        "mercadopago",
+        "actana",
+        "comparativo-br"
+      ],
+      "serve": "tarefa 1"
+    },
+    {
+      "id": "orcamento",
+      "nome": "Orçamento com peças e mão de obra somados",
+      "problema": "Conta feita na calculadora, erro de soma e orçamento que não bate com a nota",
+      "apps_com": 10,
+      "reclamada": 1,
+      "estado": "tem",
+      "prova": "orçamento soma peças e mão de obra",
+      "fontes": [
+        "una",
+        "mercadopago",
+        "tekmetric"
+      ],
+      "serve": "tarefa 2"
+    },
+    {
+      "id": "patio-status",
+      "nome": "Pátio por etapa (orçamento, aprovação, execução, pronto)",
+      "problema": "O dono não sabe de relance qual carro está parado esperando o quê",
+      "apps_com": 7,
+      "reclamada": 1,
+      "estado": "tem",
+      "prova": "pátio agrupa as ordens por andamento",
+      "fontes": [
+        "tekmetric",
+        "shopmonkey",
+        "g2"
+      ],
+      "serve": "tarefa 3"
+    },
+    {
+      "id": "historico-placa",
+      "nome": "Histórico do veículo pela placa",
+      "problema": "O cliente volta e ninguém lembra o que foi trocado, nem com quantos km",
+      "apps_com": 9,
+      "reclamada": 1,
+      "estado": "falta",
+      "fontes": [
+        "una",
+        "comparativo-br",
+        "mercadopago"
+      ],
+      "serve": "tarefa 5"
+    },
+    {
+      "id": "aviso-cliente",
+      "nome": "Mandar orçamento e aviso de pronto pelo WhatsApp",
+      "problema": "Ligação que ninguém atende; o carro fica pronto e o cliente não sabe",
+      "apps_com": 7,
+      "reclamada": 2,
+      "estado": "parcial",
+      "fontes": [
+        "una",
+        "whatsapp-orcamento",
+        "socialhub",
+        "tekmetric"
+      ],
+      "serve": "tarefa 4",
+      "prova": "manda orçamento pelo WhatsApp",
+      "_parcial": "o orçamento já vai pelo WhatsApp; falta o aviso de carro pronto"
+    },
+    {
+      "id": "aprovacao-link",
+      "nome": "Cliente aprova o orçamento pelo celular, num link",
+      "problema": "Aprovação por telefone sem registro vira briga na hora de pagar",
+      "apps_com": 6,
+      "reclamada": 2,
+      "estado": "falta",
+      "fontes": [
+        "tekmetric",
+        "shopmonkey",
+        "socialhub"
+      ],
+      "serve": "tarefa 4"
+    },
+    {
+      "id": "estoque-pecas",
+      "nome": "Estoque de peças",
+      "problema": "Peça que acabou só é descoberta com o carro desmontado",
+      "apps_com": 8,
+      "reclamada": 1,
+      "estado": "falta",
+      "fontes": [
+        "una",
+        "mercadopago",
+        "comparativo-br"
+      ]
+    },
+    {
+      "id": "financeiro",
+      "nome": "Recebimento e contas (caixa da oficina)",
+      "problema": "Não saber quanto entrou no mês nem quem ficou devendo",
+      "apps_com": 8,
+      "reclamada": 1,
+      "estado": "falta",
+      "fontes": [
+        "comparativo-br",
+        "tekmetric"
+      ]
+    },
+    {
+      "id": "relatorios",
+      "nome": "Relatórios (faturamento, serviços mais feitos, ticket médio)",
+      "problema": "Decidir preço e contratação no escuro",
+      "apps_com": 8,
+      "reclamada": 0,
+      "estado": "falta",
+      "fontes": [
+        "una",
+        "comparativo-br"
+      ]
+    },
+    {
+      "id": "inspecao-fotos",
+      "nome": "Checklist de entrada e fotos do veículo",
+      "problema": "Risco ou avaria que o cliente diz que não tinha",
+      "apps_com": 6,
+      "reclamada": 1,
+      "estado": "falta",
+      "fontes": [
+        "tekmetric",
+        "g2",
+        "comparativo-br"
+      ]
+    },
+    {
+      "id": "agenda",
+      "nome": "Agenda de entrada de veículos",
+      "problema": "Fila no portão de manhã e box parado à tarde",
+      "apps_com": 6,
+      "reclamada": 0,
+      "estado": "falta",
+      "fontes": [
+        "tekmetric",
+        "comparativo-br"
+      ]
+    },
+    {
+      "id": "lembrete-revisao",
+      "nome": "Lembrete de revisão pelo histórico",
+      "problema": "O cliente some e faz a próxima revisão em outro lugar",
+      "apps_com": 5,
+      "reclamada": 1,
+      "estado": "falta",
+      "fontes": [
+        "socialhub",
+        "una"
+      ]
+    },
+    {
+      "id": "impressao-os",
+      "nome": "OS e orçamento em PDF ou impressos pra assinar",
+      "problema": "O cliente quer o papel com o valor e a assinatura",
+      "apps_com": 8,
+      "reclamada": 0,
+      "estado": "falta",
+      "fontes": [
+        "una",
+        "actana"
+      ]
+    },
+    {
+      "id": "nota-fiscal",
+      "nome": "Emissão de NF-e e NFS-e",
+      "problema": "Nota emitida à parte, no portal da prefeitura",
+      "apps_com": 6,
+      "reclamada": 1,
+      "estado": "bloqueado",
+      "motivo": "precisa de certificado digital e de cadastro na SEFAZ/prefeitura — decisão e custo do dono",
+      "fontes": [
+        "comparativo-br",
+        "una"
+      ]
+    }
   ]
 }

@@ -3,6 +3,31 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-15 14:54 — Dev + Produto: Orçamento pelo WhatsApp
+
+Commit `a670dc5 (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Produto: aviso-cliente passa a parcial (orçamento vai pelo WhatsApp; falta o aviso de pronto) — cobertura subiu; estoque de peças subiu pra Prioridade alta
+- o recepcionista copiava o orçamento à mão pro WhatsApp
+
+**Implementado**
+
+- Botão verde 'Mandar orçamento pelo WhatsApp' na OS em orçamento ou aguardando, com itens, peças, mão de obra e total (link wa.me, sem chave)
+- Telefone do cliente aparece como (11) 98765-4321
+- 2 testes de servidor e 1 conferência no navegador
+
+**Pra ver no app:** app/#/os/1 — o botão verde abre o WhatsApp com o orçamento
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 0 espaços fora da grade
+
+**Saúde do código:** 646 linhas · maior arquivo lib/oficina.js (202) · 11 testes do servidor · 7 conferências no navegador · 6 rotas (0 sem teste aparente)
+
+**Código:** +318 −31 em 7 arquivo(s) ([o que mudou](2026-12-15-1454-dev/mudancas.diff))
+
+<img src="2026-12-15-1454-dev/2-os.jpg" width="160" alt="Ordem de serviço">
+
 ## 2026-12-15 14:48 — Montagem: Rampa: pátio, ordem de serviço e orçamento no celular
 
 **Identificado**
