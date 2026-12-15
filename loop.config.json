@@ -203,6 +203,20 @@
             "esperar": ".historico .cartao"
           }
         ]
+      },
+      {
+        "arquivo": "6-entregues.jpg",
+        "nome": "Entregues",
+        "aparelho": "celular",
+        "pagina_inteira": true,
+        "passos": [
+          {
+            "ir": "/#/entregues"
+          },
+          {
+            "esperar": "#resumo-entregues"
+          }
+        ]
       }
     ]
   },
@@ -249,7 +263,8 @@
         "Ordem de serviço": "auto repair order estimate mobile app",
         "Nova ordem": "auto repair check-in form mobile",
         "Aprovação do cliente": "customer estimate approval page mobile auto repair",
-        "Histórico da placa": "vehicle service history mobile app"
+        "Histórico da placa": "vehicle service history mobile app",
+        "Entregues": "auto repair completed jobs list mobile"
       },
       "galerias": [
         {
@@ -271,7 +286,8 @@
       "Ordem de serviço": null,
       "Nova ordem": "formulario-curto",
       "Aprovação do cliente": null,
-      "Histórico da placa": "conteudo-detalhe"
+      "Histórico da placa": "conteudo-detalhe",
+      "Entregues": "painel-operador"
     },
     "acabamento": "acabamento-visual"
   }

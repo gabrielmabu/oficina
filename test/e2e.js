@@ -18,7 +18,7 @@ async function semRolagemLateral(page) {
   assert.ok(largo <= 0, "rolagem lateral de " + largo + "px");
 }
 async function alvosGrandes(page) {
-  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input", (els) =>
+  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input, .abas a", (els) =>
     els.filter((e) => e.offsetParent).map((e) => [e.textContent.trim().slice(0, 30), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 48));
   assert.deepStrictEqual(pequenos, [], "alvos de toque menores que 48px");
 }
@@ -152,13 +152,13 @@ async function caminhoDaOficina(page, base) {
   });
 
   await conferir("histórico do veículo pela placa", async () => {
-    await page.goto(base + "/");
+    await page.evaluate(() => { location.hash = "#/"; }); // sem recarregar: na demonstração recarregar zera os dados
     await page.waitForSelector("#busca-placa");
     await page.fill("#placa-busca", "zzz9z99");
     await page.click("#busca-placa button");
     await page.waitForSelector(".aviso-erro");
     assert.match(await page.textContent(".aviso-erro"), /ZZZ9Z99 ainda não passou pela oficina/);
-    await page.goto(base + "/");
+    await page.evaluate(() => { location.hash = "#/"; }); // sem recarregar: na demonstração recarregar zera os dados
     await page.waitForSelector("#busca-placa");
     await page.fill("#placa-busca", "rio-2a18");
     await page.click("#busca-placa button");
@@ -174,6 +174,27 @@ async function caminhoDaOficina(page, base) {
     assert.match(await page.textContent(".cabeca-os h1"), /RIO2A18/);
     await page.click("#ver-historico");
     await page.waitForSelector(".historico .cartao");
+  });
+
+  await conferir("vê as OS entregues", async () => {
+    await page.evaluate(() => { location.hash = "#/"; }); // sem recarregar: na demonstração recarregar zera os dados
+    await page.waitForSelector(".grupo[data-status=pronto] .cartao");
+    await page.click(".grupo[data-status=pronto] li:has-text('ABC1D23') .cartao");
+    await page.waitForSelector("[data-status-para=entregue]");
+    await page.click("[data-status-para=entregue]");
+    await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Entregue"));
+    await page.evaluate(() => { location.hash = "#/"; }); // sem recarregar: na demonstração recarregar zera os dados
+    await page.waitForSelector(".abas");
+    assert.strictEqual(await page.getAttribute(".abas a[href='#/']", "aria-current"), "page");
+    await page.click(".abas a[href='#/entregues']");
+    await page.waitForSelector("#resumo-entregues");
+    assert.strictEqual(await page.getAttribute(".abas a[href='#/entregues']", "aria-current"), "page");
+    const cartoes = await page.$$eval(".cartao", (l) => l.map((c) => c.textContent));
+    assert.match(cartoes[0], /ABC1D23[\s\S]*R\$ 150,00/, "a entregue agora vem primeiro");
+    assert.ok(cartoes.some((c) => /PQR5C67/.test(c)));
+    assert.ok(!cartoes.some((c) => /Revisão dos 40 mil km/.test(c)), "a de 6 meses atrás fica de fora");
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
   });
 }
 

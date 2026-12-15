@@ -2,6 +2,19 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-15 17:43 — Aba Entregues (Dev + Teste)
+
+- **O que entrou:** abas "No pátio" e "Entregues" no alto do pátio. Entregues mostra os carros que saíram nos últimos
+  30 dias, o mais recente primeiro, com a data da entrega, o total de cada um e quanto foi faturado. A demonstração
+  ganhou um Argo entregue anteontem.
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/entregues`.
+- **Apoio (teste):** o limite de 30 dias conta pela data da entrega (29 dias e 23 horas aparece, 30 dias e 1 hora
+  sai, com relógio de mentira). E o e2e da demonstração recarregava a página no meio do caminho e perdia a OS criada
+  — agora navega pelo endereço sem recarregar.
+- **Arquiteto (veredito):** a proposta "toda corrida termina com corrida fim" acertou — esta corrida abriu limpa.
+- **Prova:** `node loop/cli.js verificar` → `# fail 0` (21 testes) · `22 conferências — tudo certo` · `tudo verde`. Portão: PASSA.
+- Commit desta entrada.
+
 ## 2026-12-15 16:43 — Histórico do veículo pela placa (Dev + Arquiteto)
 
 - **O que entrou:** no pátio, a busca "Histórico pela placa" (aceita traço e minúscula); a tela do histórico lista

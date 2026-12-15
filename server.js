@@ -28,6 +28,7 @@ function montarApp({ dbPath, demo } = {}) {
 
   app.get("/api/os", responder(() => oficina.listar()));
   app.post("/api/os", responder((req) => oficina.abrir(req.body)));
+  app.get("/api/os/entregues", responder(() => oficina.entregues(30)));
   app.get("/api/os/:id", responder((req) => comLinks(req, oficina.obter(req.params.id))));
   app.post("/api/os/:id/itens", responder((req) => comLinks(req, oficina.adicionarItem(req.params.id, req.body))));
   app.delete("/api/os/:id/itens/:item", responder((req) => comLinks(req, oficina.removerItem(req.params.id, req.params.item))));

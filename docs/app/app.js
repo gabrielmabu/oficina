@@ -30,7 +30,7 @@
   async function patio() {
     const { grupos, abertas } = await API.listar();
     if (!abertas) {
-      mostrar(`<h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
+      mostrar(`<nav class="abas" aria-label="Ordens de serviço"><a href="#/" aria-current="page">No pátio</a><a href="#/entregues">Entregues</a></nav><h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
         <label for="placa-busca">Histórico pela placa</label>
         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
       </form><section class="vazio"><p>Nenhum veículo no pátio agora.</p><p>Quando um cliente chegar, abra a ordem de serviço.</p><a class="botao" href="#/nova">Abrir ordem de serviço</a></section>`, "Pátio");
@@ -46,7 +46,7 @@
             <span class="queixa">${esc(o.queixa)}</span>
           </a></li>`).join("")}</ul>` : `<p class="nada">Nenhum veículo nesta etapa.</p>`}
       </section>`).join("");
-    mostrar(`<h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1><form id="busca-placa" class="busca" role="search" novalidate>
+    mostrar(`<nav class="abas" aria-label="Ordens de serviço"><a href="#/" aria-current="page">No pátio</a><a href="#/entregues">Entregues</a></nav><h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1><form id="busca-placa" class="busca" role="search" novalidate>
         <label for="placa-busca">Histórico pela placa</label>
         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
       </form>${blocos}`, "Pátio");
@@ -59,6 +59,22 @@
       const p = document.getElementById("placa-busca").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
       location.hash = "#/placa/" + encodeURIComponent(p);
     });
+  }
+
+  // ---------- Entregues ----------
+  async function entregues() {
+    const { dias, ordens, faturado } = await API.entregues();
+    const data = (iso) => new Date(iso).toLocaleDateString("pt-BR");
+    mostrar(`<nav class="abas" aria-label="Ordens de serviço"><a href="#/">No pátio</a><a href="#/entregues" aria-current="page">Entregues</a></nav>
+      <h1>Entregues <span class="contagem">${ordens.length}</span></h1>
+      <p class="modelo" id="resumo-entregues">Últimos ${dias} dias · ${reais(faturado)} em serviços</p>
+      ${ordens.length ? `<ul class="cartoes">${ordens.map((o) => `
+        <li><a class="cartao" href="#/os/${o.id}">
+          <span class="linha1"><strong class="placa">${icone("carro")}${esc(o.placa_vista)}</strong><span class="valor">${reais(o.total)}</span></span>
+          <span class="modelo">${esc(o.modelo || "Veículo")} · ${esc(o.cliente)}</span>
+          <span class="queixa">Entregue em ${data(o.entregue_em)} · ${esc(o.queixa)}</span>
+        </a></li>`).join("")}</ul>`
+        : `<section class="vazio"><p>Nenhum carro entregue nos últimos ${dias} dias.</p></section>`}`, "Entregues");
   }
 
   // ---------- Histórico do veículo ----------
@@ -216,7 +232,7 @@
     const h = location.hash.replace(/^#/, "") || "/";
     const m = h.match(/^\/os\/(\d+)$/);
     const p = h.match(/^\/placa\/([^/]*)$/);
-    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : patio();
+    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : h === "/entregues" ? entregues() : patio();
     Promise.resolve(feito).catch(falha).then(() => window.scrollTo(0, 0));
   }
   window.addEventListener("hashchange", rotear);

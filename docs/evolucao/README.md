@@ -3,6 +3,32 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-15 17:43 — Dev + Teste: Aba Entregues: as OS dos últimos 30 dias
+
+Commit `4a776a7 (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Teste: o limite de 30 dias conta pela data da entrega — 29 dias e 23 horas aparece, 30 dias e 1 hora sai (relógio de mentira)
+- Teste: o e2e da demonstração recarregava a página no meio e perdia a OS criada — agora navega pelo endereço sem recarregar
+- a OS entregue sumia do pátio e não dava pra achar
+
+**Implementado**
+
+- Abas 'No pátio' e 'Entregues' no alto do pátio
+- Entregues: os carros que saíram nos últimos 30 dias, a mais recente primeiro, com a data da entrega e o total, e quanto foi faturado
+- A demonstração ganhou um Argo entregue anteontem
+
+**Pra ver no app:** app/#/entregues — o Argo entregue anteontem; entregue um carro pronto e ele aparece no topo
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 0 espaços fora da grade
+
+**Saúde do código:** 926 linhas · maior arquivo lib/oficina.js (299) · 21 testes do servidor · 12 conferências no navegador · 10 rotas (0 sem teste aparente)
+
+**Código:** +112 −11 em 12 arquivo(s) ([o que mudou](2026-12-15-1743-dev/mudancas.diff))
+
+<img src="2026-12-15-1743-dev/1-patio.jpg" width="160" alt="Pátio"> <img src="2026-12-15-1743-dev/6-entregues.jpg" width="160" alt="Entregues">
+
 ## 2026-12-15 16:43 — Dev + Arquiteto: Histórico do veículo pela placa
 
 Commit `de6809e (a rodada sobe no commit seguinte)`

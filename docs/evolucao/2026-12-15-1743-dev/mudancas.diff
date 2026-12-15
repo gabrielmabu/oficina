@@ -1,0 +1,306 @@
+diff --git a/docs/backlog.md b/docs/backlog.md
+index 2617471..7765a9c 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -11,7 +11,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ - [x] (2026-12-15, commit da rodada 3) Aviso de "carro pronto" pelo WhatsApp quando a OS vai pra Pronto, com o valor a pagar. Serve: tarefa 4. Pronto quando: o e2e confere o texto do link na OS pronta.
+ - [x] (2026-12-15, commit da rodada 4) Página do cliente pra aprovar o orçamento num link (sem login, com um código difícil de adivinhar na URL), que registra a aprovação com data e hora e move a OS pra Em execução. Serve: tarefa 4. Pronto quando: teste da rota e e2e "cliente aprova o orçamento pelo link"; a prova vai pro capacidades.json (aprovacao-link).
+ - [x] (2026-12-15, commit da rodada 6) Histórico pela placa: buscar a placa no pátio e ver as OS anteriores do veículo (data, km, total, itens). Serve: tarefa 5. Pronto quando: e2e "histórico do veículo pela placa"; a prova vai pro capacidades.json (historico-placa).
+-- [ ] Ver as OS entregues (hoje elas somem do pátio): uma aba "Entregues" com as dos últimos 30 dias. Serve: tarefa 3. Pronto quando: e2e confere a OS entregue na aba.
++- [x] (2026-12-15, commit da rodada 7) Ver as OS entregues (hoje elas somem do pátio): uma aba "Entregues" com as dos últimos 30 dias. Serve: tarefa 3. Pronto quando: e2e confere a OS entregue na aba.
+ - [ ] (produto) Estoque de peças: cadastro simples com quantidade, e a peça do orçamento baixa do estoque quando a OS vai pra execução. Serve: tarefa 2. Pronto quando: teste da rota e e2e "estoque de peças"; a prova vai pro capacidades.json (estoque-pecas).
+ 
+ ## Prioridade média
+diff --git a/docs/decisoes/2026-12-15-1945-corridas-terminam-com-fim.md b/docs/decisoes/2026-12-15-1945-corridas-terminam-com-fim.md
+index 91e5f79..3d2790f 100644
+--- a/docs/decisoes/2026-12-15-1945-corridas-terminam-com-fim.md
++++ b/docs/decisoes/2026-12-15-1945-corridas-terminam-com-fim.md
+@@ -13,3 +13,5 @@ corrida com `corrida fim --motivo`, inclusive a parada por limite de uso — esc
+ **Número que vai mudar:** o vigia deixa de acusar "corridas caídas" na próxima corrida (2 caídas → 0 novas).
+ Saúde do código: nada muda (rotas sem teste 0, arquivos acima de 600 linhas 0). Atrito no loop: o PARTIDA não diz o
+ que fazer quando o orquestrador para por limite de uso antes da meta.
++
++**Veredito (2026-12-15 20:41):** acertou — a corrida das 20:41 abriu sem RETOMANDO e o `loop proxima` não trouxe sinal do vigia (2 caídas → 0 novas).
+diff --git a/docs/decisoes/placar.md b/docs/decisoes/placar.md
+index 297eb3a..4f176e6 100644
+--- a/docs/decisoes/placar.md
++++ b/docs/decisoes/placar.md
+@@ -41,4 +41,4 @@ O loop lê as tabelas de contagem de cada seção (o nome da linha e o número);
+ 
+ ## Arquiteto
+ 
+-- 2026-12-15 19:45 · proposta "toda corrida termina com corrida fim" — prometeu: vigia sem novas corridas caídas. Julgamento: na próxima corrida.
++- 2026-12-15 19:45 · proposta "toda corrida termina com corrida fim" — prometeu: vigia sem novas corridas caídas. **Acertou** (20:41: 0 novas).
+diff --git a/lib/oficina.js b/lib/oficina.js
+index 31986e9..99ab2ce 100644
+--- a/lib/oficina.js
++++ b/lib/oficina.js
+@@ -171,6 +171,17 @@
+       return { placa: v.placa, placa_vista: mostrarPlaca(v.placa), modelo: v.modelo, cliente: v.cliente, ordens, gasto_total: ordens.reduce((s, o) => s + o.total, 0) };
+     }
+ 
++    // As que já saíram da oficina nos últimos `dias` (pela data da entrega), a mais recente primeiro.
++    function entregues(dias = 30) {
++      const desde = new Date(relogio().getTime() - dias * 864e5).toISOString();
++      const linhas = db.all(
++        `SELECT o.id, o.queixa, o.status, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente
++           FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id
++          WHERE o.status = 'entregue' AND o.atualizada_em >= ? ORDER BY o.atualizada_em DESC, o.id DESC`, [desde]);
++      const ordens = linhas.map((l) => ({ ...l, entregue_em: l.atualizada_em, placa_vista: mostrarPlaca(l.placa), total: totais(l.id).total }));
++      return { dias, ordens, faturado: ordens.reduce((s, o) => s + o.total, 0) };
++    }
++
+     function listar() {
+       const linhas = db.all(
+         `SELECT o.id, o.queixa, o.status, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente
+@@ -271,9 +282,16 @@
+       mudarStatus(antiga.id, "entregue");
+       const meses = new Date(relogio().getTime() - 180 * 864e5).toISOString();
+       db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [meses, meses, antiga.id]);
++      // E uma entregue anteontem, pra a aba Entregues não começar vazia.
++      const recente = abrir({ placa: "PQR5C67", modelo: "Argo 1.3 2022", nome: "Lúcia Ramos", telefone: "61977665544", km: 31200, queixa: "Troca de pneus dianteiros" });
++      adicionarItem(recente.id, { tipo: "peca", descricao: "Pneu 175/65 R14", qtd: 2, valor: "389,00" });
++      adicionarItem(recente.id, { tipo: "servico", descricao: "Montagem, balanceamento e alinhamento", qtd: 1, valor: "120,00" });
++      mudarStatus(recente.id, "entregue");
++      const anteontem = new Date(relogio().getTime() - 2 * 864e5).toISOString();
++      db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [anteontem, anteontem, recente.id]);
+     }
+ 
+-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, semear };
++    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, semear };
+   }
+ 
+   return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, enfeitar };
+diff --git a/loop.config.json b/loop.config.json
+index 79f4c89..c4f61b3 100644
+--- a/loop.config.json
++++ b/loop.config.json
+@@ -203,6 +203,20 @@
+             "esperar": ".historico .cartao"
+           }
+         ]
++      },
++      {
++        "arquivo": "6-entregues.jpg",
++        "nome": "Entregues",
++        "aparelho": "celular",
++        "pagina_inteira": true,
++        "passos": [
++          {
++            "ir": "/#/entregues"
++          },
++          {
++            "esperar": "#resumo-entregues"
++          }
++        ]
+       }
+     ]
+   },
+@@ -249,7 +263,8 @@
+         "Ordem de serviço": "auto repair order estimate mobile app",
+         "Nova ordem": "auto repair check-in form mobile",
+         "Aprovação do cliente": "customer estimate approval page mobile auto repair",
+-        "Histórico da placa": "vehicle service history mobile app"
++        "Histórico da placa": "vehicle service history mobile app",
++        "Entregues": "auto repair completed jobs list mobile"
+       },
+       "galerias": [
+         {
+@@ -271,7 +286,8 @@
+       "Ordem de serviço": null,
+       "Nova ordem": "formulario-curto",
+       "Aprovação do cliente": null,
+-      "Histórico da placa": "conteudo-detalhe"
++      "Histórico da placa": "conteudo-detalhe",
++      "Entregues": "painel-operador"
+     },
+     "acabamento": "acabamento-visual"
+   }
+diff --git a/public/api.js b/public/api.js
+index 6d4c87c..3c98ab9 100644
+--- a/public/api.js
++++ b/public/api.js
+@@ -14,6 +14,7 @@
+   }
+   window.API = {
+     listar: () => chamar("GET", "/api/os"),
++    entregues: () => chamar("GET", "/api/os/entregues"),
+     abrir: (d) => chamar("POST", "/api/os", d),
+     obter: (id) => chamar("GET", "/api/os/" + id),
+     adicionarItem: (id, d) => chamar("POST", "/api/os/" + id + "/itens", d),
+diff --git a/public/app.js b/public/app.js
+index fbde339..b7f2152 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -30,7 +30,7 @@
+   async function patio() {
+     const { grupos, abertas } = await API.listar();
+     if (!abertas) {
+-      mostrar(`<h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
++      mostrar(`<nav class="abas" aria-label="Ordens de serviço"><a href="#/" aria-current="page">No pátio</a><a href="#/entregues">Entregues</a></nav><h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
+         <label for="placa-busca">Histórico pela placa</label>
+         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
+       </form><section class="vazio"><p>Nenhum veículo no pátio agora.</p><p>Quando um cliente chegar, abra a ordem de serviço.</p><a class="botao" href="#/nova">Abrir ordem de serviço</a></section>`, "Pátio");
+@@ -46,7 +46,7 @@
+             <span class="queixa">${esc(o.queixa)}</span>
+           </a></li>`).join("")}</ul>` : `<p class="nada">Nenhum veículo nesta etapa.</p>`}
+       </section>`).join("");
+-    mostrar(`<h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1><form id="busca-placa" class="busca" role="search" novalidate>
++    mostrar(`<nav class="abas" aria-label="Ordens de serviço"><a href="#/" aria-current="page">No pátio</a><a href="#/entregues">Entregues</a></nav><h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1><form id="busca-placa" class="busca" role="search" novalidate>
+         <label for="placa-busca">Histórico pela placa</label>
+         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
+       </form>${blocos}`, "Pátio");
+@@ -61,6 +61,22 @@
+     });
+   }
+ 
++  // ---------- Entregues ----------
++  async function entregues() {
++    const { dias, ordens, faturado } = await API.entregues();
++    const data = (iso) => new Date(iso).toLocaleDateString("pt-BR");
++    mostrar(`<nav class="abas" aria-label="Ordens de serviço"><a href="#/">No pátio</a><a href="#/entregues" aria-current="page">Entregues</a></nav>
++      <h1>Entregues <span class="contagem">${ordens.length}</span></h1>
++      <p class="modelo" id="resumo-entregues">Últimos ${dias} dias · ${reais(faturado)} em serviços</p>
++      ${ordens.length ? `<ul class="cartoes">${ordens.map((o) => `
++        <li><a class="cartao" href="#/os/${o.id}">
++          <span class="linha1"><strong class="placa">${icone("carro")}${esc(o.placa_vista)}</strong><span class="valor">${reais(o.total)}</span></span>
++          <span class="modelo">${esc(o.modelo || "Veículo")} · ${esc(o.cliente)}</span>
++          <span class="queixa">Entregue em ${data(o.entregue_em)} · ${esc(o.queixa)}</span>
++        </a></li>`).join("")}</ul>`
++        : `<section class="vazio"><p>Nenhum carro entregue nos últimos ${dias} dias.</p></section>`}`, "Entregues");
++  }
++
+   // ---------- Histórico do veículo ----------
+   async function historico(placa) {
+     const h = await API.historico(placa);
+@@ -216,7 +232,7 @@
+     const h = location.hash.replace(/^#/, "") || "/";
+     const m = h.match(/^\/os\/(\d+)$/);
+     const p = h.match(/^\/placa\/([^/]*)$/);
+-    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : patio();
++    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : h === "/entregues" ? entregues() : patio();
+     Promise.resolve(feito).catch(falha).then(() => window.scrollTo(0, 0));
+   }
+   window.addEventListener("hashchange", rotear);
+diff --git a/public/estilo.css b/public/estilo.css
+index 2e922bc..3ebd45c 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -113,3 +113,6 @@ input:user-invalid, textarea:user-invalid, [aria-invalid="true"] { border: 2px s
+ .busca-linha .botao { min-height: 48px; }
+ .link-historico { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; }
+ .historico .feito { font-size: 14px; overflow-wrap: anywhere; }
++.abas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 16px 0 0; padding: 4px; background: #eceef1; border-radius: var(--raio); }
++.abas a { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 8px; font-weight: 600; color: var(--suave); text-decoration: none; }
++.abas a[aria-current="page"] { background: var(--branco); color: var(--texto); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+diff --git a/scripts/demo-api.js b/scripts/demo-api.js
+index 6364343..7fae97b 100644
+--- a/scripts/demo-api.js
++++ b/scripts/demo-api.js
+@@ -20,6 +20,7 @@
+   });
+   window.API = {
+     listar: chamar((o) => o.listar()),
++    entregues: chamar((o) => o.entregues(30)),
+     abrir: chamar((o, d) => o.abrir(d)),
+     obter: chamar((o, id) => comLinks(o.obter(id))),
+     adicionarItem: chamar((o, id, d) => comLinks(o.adicionarItem(id, d))),
+diff --git a/server.js b/server.js
+index 4c4ed4a..da6d016 100644
+--- a/server.js
++++ b/server.js
+@@ -28,6 +28,7 @@ function montarApp({ dbPath, demo } = {}) {
+ 
+   app.get("/api/os", responder(() => oficina.listar()));
+   app.post("/api/os", responder((req) => oficina.abrir(req.body)));
++  app.get("/api/os/entregues", responder(() => oficina.entregues(30)));
+   app.get("/api/os/:id", responder((req) => comLinks(req, oficina.obter(req.params.id))));
+   app.post("/api/os/:id/itens", responder((req) => comLinks(req, oficina.adicionarItem(req.params.id, req.body))));
+   app.delete("/api/os/:id/itens/:item", responder((req) => comLinks(req, oficina.removerItem(req.params.id, req.params.item))));
+diff --git a/test/api.test.js b/test/api.test.js
+index 70ced7b..be1ed1f 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -257,3 +257,25 @@ test("histórico de placa inválida ou que nunca veio volta frase inteira", asyn
+   assert.strictEqual(r.status, 404);
+   assert.match(r.dados.erro, /ainda não passou pela oficina\.$/);
+ });
++
++test("lista as OS entregues dos últimos 30 dias", async (t) => {
++  const s = await subir(true); t.after(s.fechar);
++  const r = await s.pedir("GET", "/api/os/entregues");
++  assert.strictEqual(r.status, 200);
++  assert.deepStrictEqual(r.dados.ordens.map((o) => o.placa), ["PQR5C67"], "a revisão de 6 meses atrás fica de fora");
++  assert.strictEqual(r.dados.faturado, 2 * 38900 + 12000);
++  const { dados: lista } = await s.pedir("GET", "/api/os");
++  assert.ok(!lista.grupos.some((g) => g.ordens.some((o) => o.placa === "PQR5C67")), "entregue não fica no pátio");
++});
++
++test("entregues: o limite de 30 dias conta pela data da entrega", () => {
++  const { abrirBanco } = require("../lib/banco");
++  let agora = new Date("2026-01-01T12:00:00Z");
++  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
++  const a = o.abrir({ placa: "AAA1A11", nome: "A", queixa: "x" });
++  o.mudarStatus(a.id, "entregue");
++  agora = new Date("2026-01-31T11:00:00Z");
++  assert.strictEqual(o.entregues(30).ordens.length, 1, "29 dias e 23 horas: ainda aparece");
++  agora = new Date("2026-01-31T13:00:00Z");
++  assert.strictEqual(o.entregues(30).ordens.length, 0, "30 dias e 1 hora: sai");
++});
+diff --git a/test/e2e.js b/test/e2e.js
+index 10a930e..a41b40f 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -18,7 +18,7 @@ async function semRolagemLateral(page) {
+   assert.ok(largo <= 0, "rolagem lateral de " + largo + "px");
+ }
+ async function alvosGrandes(page) {
+-  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input", (els) =>
++  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input, .abas a", (els) =>
+     els.filter((e) => e.offsetParent).map((e) => [e.textContent.trim().slice(0, 30), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 48));
+   assert.deepStrictEqual(pequenos, [], "alvos de toque menores que 48px");
+ }
+@@ -152,13 +152,13 @@ async function caminhoDaOficina(page, base) {
+   });
+ 
+   await conferir("histórico do veículo pela placa", async () => {
+-    await page.goto(base + "/");
++    await page.evaluate(() => { location.hash = "#/"; }); // sem recarregar: na demonstração recarregar zera os dados
+     await page.waitForSelector("#busca-placa");
+     await page.fill("#placa-busca", "zzz9z99");
+     await page.click("#busca-placa button");
+     await page.waitForSelector(".aviso-erro");
+     assert.match(await page.textContent(".aviso-erro"), /ZZZ9Z99 ainda não passou pela oficina/);
+-    await page.goto(base + "/");
++    await page.evaluate(() => { location.hash = "#/"; }); // sem recarregar: na demonstração recarregar zera os dados
+     await page.waitForSelector("#busca-placa");
+     await page.fill("#placa-busca", "rio-2a18");
+     await page.click("#busca-placa button");
+@@ -175,6 +175,27 @@ async function caminhoDaOficina(page, base) {
+     await page.click("#ver-historico");
+     await page.waitForSelector(".historico .cartao");
+   });
++
++  await conferir("vê as OS entregues", async () => {
++    await page.evaluate(() => { location.hash = "#/"; }); // sem recarregar: na demonstração recarregar zera os dados
++    await page.waitForSelector(".grupo[data-status=pronto] .cartao");
++    await page.click(".grupo[data-status=pronto] li:has-text('ABC1D23') .cartao");
++    await page.waitForSelector("[data-status-para=entregue]");
++    await page.click("[data-status-para=entregue]");
++    await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Entregue"));
++    await page.evaluate(() => { location.hash = "#/"; }); // sem recarregar: na demonstração recarregar zera os dados
++    await page.waitForSelector(".abas");
++    assert.strictEqual(await page.getAttribute(".abas a[href='#/']", "aria-current"), "page");
++    await page.click(".abas a[href='#/entregues']");
++    await page.waitForSelector("#resumo-entregues");
++    assert.strictEqual(await page.getAttribute(".abas a[href='#/entregues']", "aria-current"), "page");
++    const cartoes = await page.$$eval(".cartao", (l) => l.map((c) => c.textContent));
++    assert.match(cartoes[0], /ABC1D23[\s\S]*R\$ 150,00/, "a entregue agora vem primeiro");
++    assert.ok(cartoes.some((c) => /PQR5C67/.test(c)));
++    assert.ok(!cartoes.some((c) => /Revisão dos 40 mil km/.test(c)), "a de 6 meses atrás fica de fora");
++    await semRolagemLateral(page);
++    await alvosGrandes(page);
++  });
+ }
+ 
+ (async () => {

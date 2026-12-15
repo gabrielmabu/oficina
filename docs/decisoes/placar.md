@@ -41,4 +41,4 @@ O loop lê as tabelas de contagem de cada seção (o nome da linha e o número);
 
 ## Arquiteto
 
-- 2026-12-15 19:45 · proposta "toda corrida termina com corrida fim" — prometeu: vigia sem novas corridas caídas. Julgamento: na próxima corrida.
+- 2026-12-15 19:45 · proposta "toda corrida termina com corrida fim" — prometeu: vigia sem novas corridas caídas. **Acertou** (20:41: 0 novas).

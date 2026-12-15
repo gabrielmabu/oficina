@@ -386,6 +386,17 @@ else if (typeof exports === 'object'){
       return { placa: v.placa, placa_vista: mostrarPlaca(v.placa), modelo: v.modelo, cliente: v.cliente, ordens, gasto_total: ordens.reduce((s, o) => s + o.total, 0) };
     }
 
+    // As que já saíram da oficina nos últimos `dias` (pela data da entrega), a mais recente primeiro.
+    function entregues(dias = 30) {
+      const desde = new Date(relogio().getTime() - dias * 864e5).toISOString();
+      const linhas = db.all(
+        `SELECT o.id, o.queixa, o.status, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente
+           FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id
+          WHERE o.status = 'entregue' AND o.atualizada_em >= ? ORDER BY o.atualizada_em DESC, o.id DESC`, [desde]);
+      const ordens = linhas.map((l) => ({ ...l, entregue_em: l.atualizada_em, placa_vista: mostrarPlaca(l.placa), total: totais(l.id).total }));
+      return { dias, ordens, faturado: ordens.reduce((s, o) => s + o.total, 0) };
+    }
+
     function listar() {
       const linhas = db.all(
         `SELECT o.id, o.queixa, o.status, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente
@@ -486,9 +497,16 @@ else if (typeof exports === 'object'){
       mudarStatus(antiga.id, "entregue");
       const meses = new Date(relogio().getTime() - 180 * 864e5).toISOString();
       db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [meses, meses, antiga.id]);
+      // E uma entregue anteontem, pra a aba Entregues não começar vazia.
+      const recente = abrir({ placa: "PQR5C67", modelo: "Argo 1.3 2022", nome: "Lúcia Ramos", telefone: "61977665544", km: 31200, queixa: "Troca de pneus dianteiros" });
+      adicionarItem(recente.id, { tipo: "peca", descricao: "Pneu 175/65 R14", qtd: 2, valor: "389,00" });
+      adicionarItem(recente.id, { tipo: "servico", descricao: "Montagem, balanceamento e alinhamento", qtd: 1, valor: "120,00" });
+      mudarStatus(recente.id, "entregue");
+      const anteontem = new Date(relogio().getTime() - 2 * 864e5).toISOString();
+      db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [anteontem, anteontem, recente.id]);
     }
 
-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, semear };
+    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, semear };
   }
 
   return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, enfeitar };
@@ -517,6 +535,7 @@ else if (typeof exports === 'object'){
   });
   window.API = {
     listar: chamar((o) => o.listar()),
+    entregues: chamar((o) => o.entregues(30)),
     abrir: chamar((o, d) => o.abrir(d)),
     obter: chamar((o, id) => comLinks(o.obter(id))),
     adicionarItem: chamar((o, id, d) => comLinks(o.adicionarItem(id, d))),

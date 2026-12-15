@@ -13,3 +13,5 @@ corrida com `corrida fim --motivo`, inclusive a parada por limite de uso — esc
 **Número que vai mudar:** o vigia deixa de acusar "corridas caídas" na próxima corrida (2 caídas → 0 novas).
 Saúde do código: nada muda (rotas sem teste 0, arquivos acima de 600 linhas 0). Atrito no loop: o PARTIDA não diz o
 que fazer quando o orquestrador para por limite de uso antes da meta.
+
+**Veredito (2026-12-15 20:41):** acertou — a corrida das 20:41 abriu sem RETOMANDO e o `loop proxima` não trouxe sinal do vigia (2 caídas → 0 novas).

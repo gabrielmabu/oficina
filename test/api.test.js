@@ -257,3 +257,25 @@ test("histórico de placa inválida ou que nunca veio volta frase inteira", asyn
   assert.strictEqual(r.status, 404);
   assert.match(r.dados.erro, /ainda não passou pela oficina\.$/);
 });
+
+test("lista as OS entregues dos últimos 30 dias", async (t) => {
+  const s = await subir(true); t.after(s.fechar);
+  const r = await s.pedir("GET", "/api/os/entregues");
+  assert.strictEqual(r.status, 200);
+  assert.deepStrictEqual(r.dados.ordens.map((o) => o.placa), ["PQR5C67"], "a revisão de 6 meses atrás fica de fora");
+  assert.strictEqual(r.dados.faturado, 2 * 38900 + 12000);
+  const { dados: lista } = await s.pedir("GET", "/api/os");
+  assert.ok(!lista.grupos.some((g) => g.ordens.some((o) => o.placa === "PQR5C67")), "entregue não fica no pátio");
+});
+
+test("entregues: o limite de 30 dias conta pela data da entrega", () => {
+  const { abrirBanco } = require("../lib/banco");
+  let agora = new Date("2026-01-01T12:00:00Z");
+  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
+  const a = o.abrir({ placa: "AAA1A11", nome: "A", queixa: "x" });
+  o.mudarStatus(a.id, "entregue");
+  agora = new Date("2026-01-31T11:00:00Z");
+  assert.strictEqual(o.entregues(30).ordens.length, 1, "29 dias e 23 horas: ainda aparece");
+  agora = new Date("2026-01-31T13:00:00Z");
+  assert.strictEqual(o.entregues(30).ordens.length, 0, "30 dias e 1 hora: sai");
+});
