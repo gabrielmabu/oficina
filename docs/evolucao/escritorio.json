@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-15T18:46:14.970Z",
+  "atualizado": "2026-12-15T18:47:30.787Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,16 +19,17 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 3,
+      "rodadas": 4,
       "pastas": [
+        "2026-12-15-1547-dev",
         "2026-12-15-1544-dev",
         "2026-12-15-1455-dev",
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Cliente aprova o orçamento pelo link",
-        "data": "2026-12-15T18:44:04.616Z",
-        "pasta": "2026-12-15-1544-dev",
+        "titulo": "Ícones de um conjunto só e uma cor de destaque",
+        "data": "2026-12-15T18:47:26.262Z",
+        "pasta": "2026-12-15-1547-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -36,14 +37,15 @@
     {
       "papel": "Teste",
       "faz": "Tenta quebrar o que a rodada mudou e abre defeito com o passo a passo.",
-      "rodadas": 1,
+      "rodadas": 2,
       "pastas": [
+        "2026-12-15-1547-dev",
         "2026-12-15-1455-dev"
       ],
       "ultima": {
-        "titulo": "Aviso de carro pronto pelo WhatsApp",
-        "data": "2026-12-15T17:55:27.963Z",
-        "pasta": "2026-12-15-1455-dev",
+        "titulo": "Ícones de um conjunto só e uma cor de destaque",
+        "data": "2026-12-15T18:47:26.262Z",
+        "pasta": "2026-12-15-1547-dev",
         "print": "1-patio.jpg"
       },
       "placar": null

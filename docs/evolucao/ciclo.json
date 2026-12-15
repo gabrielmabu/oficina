@@ -1,5 +1,5 @@
 {
-  "topo": "Página do cliente pra aprovar o orçamento num link (sem login, com um código difícil de adivinhar na URL), que registra a aprovação com data",
-  "rodadas": 3,
+  "topo": "(design) Ícones de um conjunto só (Lucide, ISC) e uma cor de destaque (o laranja) nas 4 telas, e respiro entre o total e o botão de aprovar ",
+  "rodadas": 4,
   "vezes": 1
 }

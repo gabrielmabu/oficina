@@ -6,7 +6,7 @@ cadastro ou decisão do dono — a linha diz o quê).
 
 ## Prioridade alta
 
-- [ ] (design) Ícones de um conjunto só (Lucide, ISC) e uma cor de destaque (o laranja) nas 4 telas, e respiro entre o total e o botão de aprovar — ver `docs/decisoes/2026-12-15-1550-design-icones-e-uma-cor.md`. Serve: tarefas 1 a 4. Pronto quando: o juiz cego marca "ícones" e "uma cor de destaque" como atende em todas as telas, e o e2e confere um ícone em cada tela ("ícones de um conjunto só").
+- [x] (2026-12-15, commit da rodada 5) (design) Ícones de um conjunto só (Lucide, ISC) e uma cor de destaque (o laranja) nas 4 telas, e respiro entre o total e o botão de aprovar — ver `docs/decisoes/2026-12-15-1550-design-icones-e-uma-cor.md`. Serve: tarefas 1 a 4. Pronto quando: o juiz cego marca "ícones" e "uma cor de destaque" como atende em todas as telas, e o e2e confere um ícone em cada tela ("ícones de um conjunto só").
 - [x] (2026-12-15, commit da rodada 2) Mandar o orçamento pelo WhatsApp: botão na OS que abre o WhatsApp do cliente (link wa.me, sem chave) com placa, itens e total. Serve: tarefa 4. Pronto quando: o e2e confere o link com o telefone e o total certos ("manda orçamento pelo WhatsApp").
 - [x] (2026-12-15, commit da rodada 3) Aviso de "carro pronto" pelo WhatsApp quando a OS vai pra Pronto, com o valor a pagar. Serve: tarefa 4. Pronto quando: o e2e confere o texto do link na OS pronta.
 - [x] (2026-12-15, commit da rodada 4) Página do cliente pra aprovar o orçamento num link (sem login, com um código difícil de adivinhar na URL), que registra a aprovação com data e hora e move a OS pra Em execução. Serve: tarefa 4. Pronto quando: teste da rota e e2e "cliente aprova o orçamento pelo link"; a prova vai pro capacidades.json (aprovacao-link).

@@ -61,8 +61,10 @@ async function caminhoDaOficina(page, base) {
   await conferir("orçamento soma peças e mão de obra", async () => {
     await page.fill("#descricao", "Pastilha de freio");
     await page.fill("#valor", "189,90");
-    await page.click("#form-item button[type=submit]");
-    await page.waitForFunction(() => document.querySelectorAll(".itens li").length === 1);
+    await page.dblclick("#form-item button[type=submit]");
+    await page.waitForFunction(() => document.querySelectorAll(".itens li").length >= 1);
+    await page.waitForTimeout(300);
+    assert.strictEqual(await page.$$eval(".itens li", (l) => l.length), 1, "toque duplo pôs o item duas vezes");
     await page.check("#tipo-servico");
     await page.fill("#descricao", "Troca das pastilhas");
     await page.fill("#qtd", "1");
@@ -103,6 +105,7 @@ async function caminhoDaOficina(page, base) {
     assert.match(await cliente.textContent("main"), new RegExp(`${placa}[\\s\\S]*${item}`));
     assert.doesNotMatch(await cliente.textContent("main"), /98765|Dias|Souza|21987/, "sem telefone nem sobrenome na página pública");
     assert.strictEqual(await cliente.textContent("#aprovar"), `Aprovar orçamento de ${total}`);
+    assert.ok(await cliente.$(".placa svg.icone-carro"), "a página do cliente usa os mesmos ícones");
     await semRolagemLateral(cliente);
     await alvosGrandes(cliente);
     await cliente.click("#aprovar");
@@ -115,6 +118,15 @@ async function caminhoDaOficina(page, base) {
       assert.match(await page.textContent(".andamento"), /execução/);
       assert.strictEqual(await page.$("#whats-orcamento"), null, "aprovado não pede de novo");
     }
+  });
+
+  await conferir("ícones de um conjunto só", async () => {
+    const icones = async () => page.$$eval("svg.icone", (l) => l.map((x) => [...x.classList].find((c) => c.startsWith("icone-"))));
+    const naOrdem = await icones();
+    for (const n of ["icone-carro", "icone-relato", "icone-peca", "icone-mao_de_obra", "icone-lixeira", "icone-voltar", "icone-mais"]) assert.ok(naOrdem.includes(n) || n === "icone-peca" && naOrdem.includes("icone-mao_de_obra"), "falta " + n);
+    assert.ok((await page.$$eval("svg.icone", (l) => l.every((x) => x.getAttribute("aria-hidden") === "true"))), "ícone é decorativo");
+    // uma cor de destaque: só um botão cheio (laranja) por vez na cabeça da OS
+    assert.ok((await page.$$(".cabeca-os .botao-cheio")).length <= 1, "mais de uma ação principal");
   });
 
   await conferir("ordem anda de orçamento até pronto e aparece no pátio", async () => {

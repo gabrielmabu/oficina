@@ -20,6 +20,14 @@
    "portao": "PASSA",
    "pra_ver": "app/aprovar.html?c=demo0000000000000001",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-15T18:46:43.200Z",
+   "tipo": "rodada",
+   "entrega": "dev",
+   "apoio": "teste",
+   "item": "(design) Ícones de um conjunto só e uma cor de destaque",
+   "rodada": 2
   }
  ],
  "anteriores": [
@@ -33,5 +41,5 @@
   }
  ],
  "id": "2026-12-15T18:41:50.249Z",
- "atualizado": "2026-12-15T18:46:17.365Z"
+ "atualizado": "2026-12-15T18:46:43.200Z"
 }

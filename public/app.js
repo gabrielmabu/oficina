@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   const tela = document.getElementById("tela");
+  document.getElementById("nova-os").innerHTML = icone("mais") + "Nova OS";
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const reais = (c) => "R$ " + (Number(c) / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -36,7 +37,7 @@
         <h2>${esc(g.nome)} <span class="contagem">${g.ordens.length}</span></h2>
         ${g.ordens.length ? `<ul class="cartoes">${g.ordens.map((o) => `
           <li><a class="cartao" href="#/os/${o.id}">
-            <span class="linha1"><strong class="placa">${esc(o.placa_vista)}</strong><span class="valor">${o.total ? reais(o.total) : "sem orçamento"}</span></span>
+            <span class="linha1"><strong class="placa">${icone("carro")}${esc(o.placa_vista)}</strong><span class="valor">${o.total ? reais(o.total) : "sem orçamento"}</span></span>
             <span class="modelo">${esc(o.modelo || "Veículo")} · ${esc(o.cliente)}</span>
             <span class="queixa">${esc(o.queixa)}</span>
           </a></li>`).join("")}</ul>` : `<p class="nada">Nenhum veículo nesta etapa.</p>`}
@@ -53,15 +54,15 @@
           <label for="placa">Placa <span class="obrig">(obrigatório)</span></label>
           <input id="placa" name="placa" required autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="next" aria-describedby="placa-ajuda">
           <small id="placa-ajuda" class="ajuda">ABC-1234 ou Mercosul ABC1D23</small>
-          <label for="modelo">Modelo e ano</label>
+          <label for="modelo">Modelo e ano <span class="obrig">(opcional)</span></label>
           <input id="modelo" name="modelo" maxlength="60" placeholder="Onix 1.0 2021" enterkeyhint="next">
-          <label for="km">Quilometragem</label>
+          <label for="km">Quilometragem <span class="obrig">(opcional)</span></label>
           <input id="km" name="km" inputmode="numeric" maxlength="9" placeholder="48210" enterkeyhint="next">
         </fieldset>
         <fieldset><legend>Cliente</legend>
           <label for="nome">Nome <span class="obrig">(obrigatório)</span></label>
           <input id="nome" name="nome" required maxlength="80" autocomplete="name" enterkeyhint="next">
-          <label for="telefone">WhatsApp</label>
+          <label for="telefone">WhatsApp <span class="obrig">(opcional, pra mandar o orçamento)</span></label>
           <input id="telefone" name="telefone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="11 98765-4321" enterkeyhint="next">
         </fieldset>
         <label for="queixa">O que o cliente relatou <span class="obrig">(obrigatório)</span></label>
@@ -102,21 +103,21 @@
     const itens = o.itens.length
       ? `<ul class="itens">${o.itens.map((i) => `
           <li data-item="${i.id}">
-            <span class="item-desc"><span class="etiqueta ${i.tipo}">${i.tipo === "peca" ? "Peça" : "Mão de obra"}</span> ${esc(i.descricao)}</span>
+            <span class="item-desc"><span class="etiqueta ${i.tipo}">${icone(i.tipo === "peca" ? "peca" : "mao_de_obra", 16)}${i.tipo === "peca" ? "Peça" : "Mão de obra"}</span> ${esc(i.descricao)}</span>
             <span class="item-valor">${qtdVista(i.qtd)} × ${reais(i.valor_centavos)} = <strong>${reais(i.subtotal)}</strong></span>
-            ${fechada ? "" : `<button type="button" class="botao-remover" data-remover="${i.id}" aria-label="Tirar ${esc(i.descricao)} do orçamento">Tirar</button>`}
+            ${fechada ? "" : `<button type="button" class="botao-remover" data-remover="${i.id}" aria-label="Tirar ${esc(i.descricao)} do orçamento">${icone("lixeira", 18)}Tirar</button>`}
           </li>`).join("")}</ul>`
       : `<p class="nada">Nenhum item ainda. Ponha as peças e a mão de obra abaixo.</p>`;
     mostrar(`
-      <p class="voltar"><a href="#/">← Pátio</a></p>
+      <p class="voltar"><a href="#/">${icone("voltar")}Pátio</a></p>
       <section class="cabeca-os">
-        <h1><span class="placa">${esc(o.placa_vista)}</span> <span class="numero-os">OS ${o.id}</span></h1>
+        <h1><span class="placa">${icone("carro", 24)}${esc(o.placa_vista)}</span> <span class="numero-os">OS ${o.id}</span></h1>
         <p class="modelo">${esc(o.modelo || "Veículo")}${o.km != null ? ` · ${o.km.toLocaleString("pt-BR")} km` : ""}</p>
         <p>${esc(o.cliente)}${o.telefone ? ` · <a href="tel:${esc(o.telefone)}">${esc(telVisto(o.telefone))}</a>` : ""}</p>
-        <p class="queixa"><strong>Relato:</strong> ${esc(o.queixa)}</p>
+        <p class="queixa">${icone("relato")}<strong>Relato:</strong> ${esc(o.queixa)}</p>
         <p class="andamento" data-status="${o.status}">${esc(o.status_nome)}</p>
-        ${o.aprovada_em ? `<p class="aprovado" id="aprovado-em">✓ Aprovado pelo cliente pelo link em ${esc(new Date(o.aprovada_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</p>` : ""}
-        <div class="acoes">${o.whatsapp_pronto ? `<a class="botao botao-whats" id="whats-pronto" href="${esc(o.whatsapp_pronto)}" target="_blank" rel="noopener">Avisar que está pronto pelo WhatsApp</a>` : ""}${o.whatsapp_orcamento ? `<a class="botao botao-whats" id="whats-orcamento" href="${esc(o.whatsapp_orcamento)}" target="_blank" rel="noopener">Mandar orçamento pelo WhatsApp</a>` : ""}${PROXIMO[o.status].map((p) => `<button type="button" class="botao ${p.claro ? "botao-claro" : "botao-cheio"}" data-status-para="${p.para}">${esc(p.texto)}</button>`).join("")}</div>
+        ${o.aprovada_em ? `<p class="aprovado" id="aprovado-em">${icone("aprovado")}Aprovado pelo cliente pelo link em ${esc(new Date(o.aprovada_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</p>` : ""}
+        <div class="acoes">${o.whatsapp_pronto ? `<a class="botao botao-cheio" id="whats-pronto" href="${esc(o.whatsapp_pronto)}" target="_blank" rel="noopener">${icone("mensagem")}Avisar que está pronto pelo WhatsApp</a>` : ""}${o.whatsapp_orcamento ? `<a class="botao botao-cheio" id="whats-orcamento" href="${esc(o.whatsapp_orcamento)}" target="_blank" rel="noopener">${icone("mensagem")}Mandar orçamento pelo WhatsApp</a>` : ""}${PROXIMO[o.status].map((p) => `<button type="button" class="botao ${p.claro || o.whatsapp_orcamento || o.whatsapp_pronto ? "botao-claro" : "botao-cheio"}" data-status-para="${p.para}">${esc(p.texto)}</button>`).join("")}</div>
         <p id="erro-status" class="erro" role="alert" hidden></p>
       </section>
       <section class="orcamento" aria-labelledby="titulo-orc">

@@ -3,6 +3,33 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-15 15:47 — Dev + Teste: Ícones de um conjunto só e uma cor de destaque
+
+Commit `fe97c3b (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Teste: toque duplo em 'Pôr no orçamento' (persona da mão de graxa) — não duplicava; agora tem conferência
+- o juiz cego achou as 4 telas sem ícone e 3 com mais de uma cor de destaque
+
+**Implementado**
+
+- Ícones Lucide (licença ISC) em linha: carro na placa, engrenagem na peça, chave na mão de obra, mensagem no WhatsApp, lixeira no Tirar, check na aprovação
+- Só o laranja destaca: botão principal e etapa que pede ação; o verde e o vermelho saíram dos botões e etiquetas
+- Com o botão do WhatsApp na tela, os de etapa ficam secundários
+- Campos opcionais da nova OS dizem '(opcional)'
+- Respiro entre o total e o botão de aprovar
+
+**Pra ver no app:** app/#/os/1 — os ícones e um só botão laranja
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 0 espaços fora da grade
+
+**Saúde do código:** 817 linhas · maior arquivo lib/oficina.js (259) · 17 testes do servidor · 10 conferências no navegador · 8 rotas (0 sem teste aparente)
+
+**Código:** +66 −27 em 9 arquivo(s) ([o que mudou](2026-12-15-1547-dev/mudancas.diff))
+
+<img src="2026-12-15-1547-dev/1-patio.jpg" width="160" alt="Pátio"> <img src="2026-12-15-1547-dev/2-os.jpg" width="160" alt="Ordem de serviço"> <img src="2026-12-15-1547-dev/3-nova.jpg" width="160" alt="Nova ordem"> <img src="2026-12-15-1547-dev/4-aprovar.jpg" width="160" alt="Aprovação do cliente">
+
 ## 2026-12-15 15:44 — Dev + Designer: Cliente aprova o orçamento pelo link
 
 Commit `924de13 (a rodada sobe no commit seguinte)`

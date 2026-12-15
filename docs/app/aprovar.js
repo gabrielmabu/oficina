@@ -11,7 +11,7 @@
 
   function mostrar(a) {
     const resposta = a.aprovada_em
-      ? `<div class="resposta" role="status" id="resposta"><p>✓ Orçamento aprovado em ${esc(quando(a.aprovada_em))}.</p><p>A oficina já pode começar o serviço. Avisamos pelo WhatsApp quando o carro estiver pronto.</p></div>`
+      ? `<div class="resposta" role="status" id="resposta"><p>${icone("aprovado")}Orçamento aprovado em ${esc(quando(a.aprovada_em))}.</p><p>A oficina já pode começar o serviço. Avisamos pelo WhatsApp quando o carro estiver pronto.</p></div>`
       : a.pode_aprovar
         ? `<p id="erro" class="erro" role="alert" hidden></p><button type="button" class="botao botao-cheio" id="aprovar">Aprovar orçamento de ${reais(a.total)}</button>
            <p class="letra-miuda">Quer mudar alguma coisa? Responda a mensagem da oficina no WhatsApp antes de aprovar.</p>`
@@ -19,12 +19,12 @@
     tela.innerHTML = `
       <section class="cabeca-cliente">
         <h1>Olá${a.cliente ? ", " + esc(a.cliente) : ""}!</h1>
-        <p>Orçamento do <strong>${esc(a.modelo || "seu veículo")}</strong>, placa <span class="placa">${esc(a.placa_vista)}</span> · OS ${a.os}</p>
+        <p>Orçamento do <strong>${esc(a.modelo || "seu veículo")}</strong>, placa <span class="placa">${icone("carro")}${esc(a.placa_vista)}</span> · OS ${a.os}</p>
       </section>
       <section class="orcamento" aria-labelledby="titulo-orc">
         <h2 id="titulo-orc">O que vai ser feito</h2>
         <ul class="itens">${a.itens.map((i) => `
-          <li><span class="item-desc"><span class="etiqueta ${i.tipo}">${i.tipo === "peca" ? "Peça" : "Mão de obra"}</span> ${esc(i.descricao)}</span>
+          <li><span class="item-desc"><span class="etiqueta ${i.tipo}">${icone(i.tipo === "peca" ? "peca" : "mao_de_obra", 16)}${i.tipo === "peca" ? "Peça" : "Mão de obra"}</span> ${esc(i.descricao)}</span>
           <span class="item-valor">${qtdVista(i.qtd)} × ${reais(i.valor_centavos)} = <strong>${reais(i.subtotal)}</strong></span></li>`).join("")}</ul>
         <dl class="totais">
           <div><dt>Peças</dt><dd>${reais(a.pecas)}</dd></div>

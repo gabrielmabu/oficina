@@ -2,6 +2,19 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-15 15:47 — Ícones de um conjunto só e uma cor de destaque (Dev + Teste)
+
+- **O que entrou:** o primeiro passo da proposta de design. Ícones Lucide (licença ISC, livre; SVG em linha em
+  `public/icones.js`, sem rede): carro na placa, engrenagem na peça, chave na mão de obra, mensagem nos botões do
+  WhatsApp, lixeira no Tirar, check na aprovação, seta no voltar, mais no Nova OS. Só o laranja destaca (a ação
+  principal e a etapa que pede ação); verde e vermelho saíram de botões, bordas e etiquetas. Campos opcionais da nova
+  OS dizem "(opcional)". Respiro entre o total e o botão de aprovar.
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/os/1`.
+- **Apoio (teste):** toque duplo em "Pôr no orçamento" — não duplicava o item; agora tem conferência.
+- **Dependência:** nenhuma nova (os SVGs foram copiados do pacote `lucide-static`, com a licença no topo do arquivo).
+- **Prova:** `node loop/cli.js verificar` → `# fail 0` (17 testes) · `18 conferências — tudo certo` · `tudo verde`. Portão: PASSA.
+- Commit desta entrada.
+
 ## 2026-12-15 15:44 — Cliente aprova o orçamento pelo link (Dev + Designer)
 
 - **O que entrou:** a mensagem de orçamento no WhatsApp agora leva um link (`aprovar.html?c=<código sorteado de
