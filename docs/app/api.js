@@ -264,6 +264,12 @@ else if (typeof exports === 'object'){
     if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
     return Math.round(Number(s) * 100);
   }
+  // Código do link de aprovação: 20 letras e números sorteados (mais de 100 bits), impossível de adivinhar.
+  function sortearCodigo() {
+    const b = new Uint8Array(20);
+    globalThis.crypto.getRandomValues(b);
+    return Array.from(b, (x) => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join("");
+  }
   const reais = (c) => "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
   // O link do WhatsApp (wa.me, sem chave nem cadastro) com o orçamento pronto pra mandar. Telefone sem o 55 ganha o 55.
@@ -271,6 +277,15 @@ else if (typeof exports === 'object'){
     const t = String(telefone || "").replace(/\D/g, "");
     if (t.length < 10) return null;
     return "https://wa.me/" + (t.length <= 11 ? "55" + t : t) + "?text=" + encodeURIComponent(texto);
+  }
+  // Os links da OS pra falar com o cliente. `base` é o endereço da página de aprovação até o "c=" (ex.:
+  // https://oficina.exemplo/aprovar.html?c=); sem ela, o orçamento vai sem o link de aprovar.
+  function enfeitar(os, base) {
+    const podeMandar = os.itens.length > 0 && (os.status === "orcamento" || os.status === "aguardando");
+    os.link_aprovacao = base && podeMandar ? base + os.codigo : null;
+    os.whatsapp_orcamento = podeMandar ? linkWhatsapp(os.telefone, mensagemOrcamento(os, os.link_aprovacao)) : null;
+    os.whatsapp_pronto = os.status === "pronto" ? linkWhatsapp(os.telefone, mensagemPronto(os)) : null;
+    return os;
   }
   function mensagemPronto(o) {
     const primeiro = String(o.cliente || "").split(" ")[0];
@@ -281,7 +296,7 @@ else if (typeof exports === 'object'){
       "Te esperamos na oficina!",
     ].join("\n");
   }
-  function mensagemOrcamento(o) {
+  function mensagemOrcamento(o, linkAprovacao) {
     const qtd = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
     const primeiro = String(o.cliente || "").split(" ")[0];
     return [
@@ -293,12 +308,18 @@ else if (typeof exports === 'object'){
       `Mão de obra: ${reais(o.servicos)}`,
       `*Total: ${reais(o.total)}*`,
       "",
-      "Posso começar o serviço? É só responder esta mensagem.",
+      linkAprovacao ? `Pra aprovar, toque aqui: ${linkAprovacao}` : "Posso começar o serviço? É só responder esta mensagem.",
     ].join("\n");
   }
 
   function criar(db, relogio = () => new Date()) {
     db.exec(ESQUEMA);
+    // Bancos de antes do link de aprovação ganham as colunas novas (e um código pra cada OS antiga).
+    const colunas = db.all("PRAGMA table_info(ordens)", []).map((c) => c.name);
+    if (!colunas.includes("codigo")) db.exec("ALTER TABLE ordens ADD COLUMN codigo TEXT");
+    if (!colunas.includes("aprovada_em")) db.exec("ALTER TABLE ordens ADD COLUMN aprovada_em TEXT");
+    for (const { id } of db.all("SELECT id FROM ordens WHERE codigo IS NULL", [])) db.run("UPDATE ordens SET codigo = ? WHERE id = ?", [sortearCodigo(), id]);
+    db.exec("CREATE UNIQUE INDEX IF NOT EXISTS ordens_codigo ON ordens(codigo)");
     const agora = () => relogio().toISOString();
 
     function totais(ordemId) {
@@ -312,16 +333,13 @@ else if (typeof exports === 'object'){
 
     function obter(id) {
       const o = db.get(
-        `SELECT o.id, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
+        `SELECT o.id, o.codigo, o.aprovada_em, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
            FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id WHERE o.id = ?`, [Number(id)]);
       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
       const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
         .map((i) => ({ ...i, qtd: Number(i.qtd), valor_centavos: Number(i.valor_centavos), subtotal: Math.round(Number(i.qtd) * Number(i.valor_centavos)) }));
       const os = { ...o, km: o.km == null ? null : Number(o.km), placa_vista: mostrarPlaca(o.placa), status_nome: NOME_STATUS[o.status], itens, ...totais(o.id) };
-      const podeMandar = itens.length > 0 && (o.status === "orcamento" || o.status === "aguardando");
-      os.whatsapp_orcamento = podeMandar ? linkWhatsapp(o.telefone, mensagemOrcamento(os)) : null;
-      os.whatsapp_pronto = o.status === "pronto" ? linkWhatsapp(o.telefone, mensagemPronto(os)) : null;
-      return os;
+      return enfeitar(os, null);
     }
 
     function abrir(d = {}) {
@@ -350,7 +368,7 @@ else if (typeof exports === 'object'){
         v = { id: db.run("INSERT INTO veiculos (placa, modelo, cliente_id) VALUES (?, ?, ?)", [placa, modelo, clienteId]).id };
       }
       const t = agora();
-      const id = db.run("INSERT INTO ordens (veiculo_id, queixa, km, status, criada_em, atualizada_em) VALUES (?, ?, ?, 'orcamento', ?, ?)", [v.id, queixa, km, t, t]).id;
+      const id = db.run("INSERT INTO ordens (veiculo_id, queixa, km, status, criada_em, atualizada_em, codigo) VALUES (?, ?, ?, 'orcamento', ?, ?, ?)", [v.id, queixa, km, t, t, sortearCodigo()]).id;
       return obter(id);
     }
 
@@ -379,6 +397,7 @@ else if (typeof exports === 'object'){
       const valor = d.valor_centavos != null ? Number(d.valor_centavos) : paraCentavos(d.valor);
       if (!Number.isInteger(valor) || valor < 0 || valor > 100_000_000) throw new ErroOficina("Confira o valor: use só números, como 120,50.");
       db.run("INSERT INTO itens (ordem_id, tipo, descricao, qtd, valor_centavos) VALUES (?, ?, ?, ?, ?)", [o.id, tipo, descricao, qtd, valor]);
+      if (o.aprovada_em && (o.status === "orcamento" || o.status === "aguardando")) db.run("UPDATE ordens SET aprovada_em = NULL WHERE id = ?", [o.id]);
       db.run("UPDATE ordens SET atualizada_em = ? WHERE id = ?", [agora(), o.id]);
       return obter(o.id);
     }
@@ -395,9 +414,36 @@ else if (typeof exports === 'object'){
     function mudarStatus(id, status) {
       const o = obter(id);
       if (!NOME_STATUS[status]) throw new ErroOficina("Esse andamento não existe. Escolha um dos botões da ordem.");
+      if ((status === "orcamento" || status === "aguardando") && o.aprovada_em) db.run("UPDATE ordens SET aprovada_em = NULL WHERE id = ?", [o.id]);
       if (status === "aguardando" && o.itens.length === 0) throw new ErroOficina("Ponha pelo menos um item no orçamento antes de mandar pra aprovação.");
       db.run("UPDATE ordens SET status = ?, atualizada_em = ? WHERE id = ?", [status, agora(), o.id]);
       return obter(o.id);
+    }
+
+    // A página do cliente: só o que ele precisa pra decidir — nada de telefone nem do nome inteiro.
+    function porCodigo(codigo) {
+      const c = /^[a-z0-9]{20}$/.test(String(codigo || "")) ? db.get("SELECT id FROM ordens WHERE codigo = ?", [codigo]) : null;
+      if (!c) throw new ErroOficina("Não achei esse orçamento. Confira se o link chegou inteiro ou peça um novo à oficina.", 404);
+      return obter(c.id);
+    }
+    function verAprovacao(codigo) {
+      const o = porCodigo(codigo);
+      return {
+        cliente: String(o.cliente).split(" ")[0], modelo: o.modelo, placa_vista: o.placa_vista, os: o.id,
+        itens: o.itens.map(({ tipo, descricao, qtd, valor_centavos, subtotal }) => ({ tipo, descricao, qtd, valor_centavos, subtotal })),
+        pecas: o.pecas, servicos: o.servicos, total: o.total, aprovada_em: o.aprovada_em,
+        pode_aprovar: !o.aprovada_em && o.itens.length > 0 && (o.status === "orcamento" || o.status === "aguardando"),
+        status_nome: o.status_nome,
+      };
+    }
+    function aprovar(codigo) {
+      const o = porCodigo(codigo);
+      if (o.aprovada_em) return verAprovacao(codigo);
+      if (!o.itens.length) throw new ErroOficina("Esse orçamento ainda está vazio. A oficina vai mandar de novo quando estiver pronto.");
+      if (o.status !== "orcamento" && o.status !== "aguardando") throw new ErroOficina("Esse orçamento não está mais esperando aprovação. Fale com a oficina.");
+      const t = agora();
+      db.run("UPDATE ordens SET status = 'execucao', aprovada_em = ?, atualizada_em = ? WHERE id = ?", [t, t, o.id]);
+      return verAprovacao(codigo);
     }
 
     // Dados de demonstração: um pátio de oficina num dia comum.
@@ -408,6 +454,7 @@ else if (typeof exports === 'object'){
       adicionarItem(os1.id, { tipo: "peca", descricao: "Fluido de freio DOT 4 500ml", qtd: 1, valor: "42,00" });
       adicionarItem(os1.id, { tipo: "servico", descricao: "Troca das pastilhas e sangria", qtd: 1, valor: "150,00" });
       mudarStatus(os1.id, "aguardando");
+      db.run("UPDATE ordens SET codigo = ? WHERE id = ?", ["demo0000000000000001", os1.id]);
       const os2 = abrir({ placa: "BRA3E45", modelo: "HB20 1.6 2019", nome: "Carlos Pereira", telefone: "11912345678", km: 91500, queixa: "Revisão dos 90 mil km" });
       adicionarItem(os2.id, { tipo: "peca", descricao: "Óleo 5W30 sintético (litro)", qtd: 4, valor: "48,50" });
       adicionarItem(os2.id, { tipo: "peca", descricao: "Filtro de óleo", qtd: 1, valor: "35,00" });
@@ -419,10 +466,10 @@ else if (typeof exports === 'object'){
       mudarStatus(os4.id, "pronto");
     }
 
-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, semear };
+    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, semear };
   }
 
-  return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto };
+  return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, enfeitar };
 });
 
 ;
@@ -441,6 +488,7 @@ else if (typeof exports === 'object'){
     oficina.semear();
     return oficina;
   });
+  const comLinks = (os) => Oficina.enfeitar(os, new URL("aprovar.html?c=", location.href).href);
   const chamar = (fn) => (...a) => pronto.then((o) => {
     try { return JSON.parse(JSON.stringify(fn(o, ...a))); }
     catch (e) { throw new Error(e instanceof Oficina.ErroOficina ? e.message : "Algo deu errado. Tente de novo."); }
@@ -448,9 +496,11 @@ else if (typeof exports === 'object'){
   window.API = {
     listar: chamar((o) => o.listar()),
     abrir: chamar((o, d) => o.abrir(d)),
-    obter: chamar((o, id) => o.obter(id)),
-    adicionarItem: chamar((o, id, d) => o.adicionarItem(id, d)),
-    removerItem: chamar((o, id, item) => o.removerItem(id, item)),
-    mudarStatus: chamar((o, id, s) => o.mudarStatus(id, s)),
+    obter: chamar((o, id) => comLinks(o.obter(id))),
+    adicionarItem: chamar((o, id, d) => comLinks(o.adicionarItem(id, d))),
+    removerItem: chamar((o, id, item) => comLinks(o.removerItem(id, item))),
+    mudarStatus: chamar((o, id, s) => comLinks(o.mudarStatus(id, s))),
+    verAprovacao: chamar((o, c) => o.verAprovacao(c)),
+    aprovar: chamar((o, c) => o.aprovar(c)),
   };
 })();

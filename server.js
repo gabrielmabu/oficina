@@ -11,7 +11,10 @@ function montarApp({ dbPath, demo } = {}) {
 
   const app = express();
   require("./loop/painel").montar(app, { raiz: __dirname });
+  app.set("trust proxy", true);
   app.use(express.json({ limit: "20kb" }));
+  // O link que o cliente recebe no WhatsApp aponta pra página de aprovação desta mesma oficina.
+  const comLinks = (req, os) => Oficina.enfeitar(os, `${req.protocol}://${req.get("host")}/aprovar.html?c=`);
 
   // Cada rota chama uma regra da oficina; erro de regra vira frase inteira, nunca código.
   const responder = (fn) => (req, res) => {
@@ -25,10 +28,13 @@ function montarApp({ dbPath, demo } = {}) {
 
   app.get("/api/os", responder(() => oficina.listar()));
   app.post("/api/os", responder((req) => oficina.abrir(req.body)));
-  app.get("/api/os/:id", responder((req) => oficina.obter(req.params.id)));
-  app.post("/api/os/:id/itens", responder((req) => oficina.adicionarItem(req.params.id, req.body)));
-  app.delete("/api/os/:id/itens/:item", responder((req) => oficina.removerItem(req.params.id, req.params.item)));
-  app.post("/api/os/:id/status", responder((req) => oficina.mudarStatus(req.params.id, (req.body || {}).status)));
+  app.get("/api/os/:id", responder((req) => comLinks(req, oficina.obter(req.params.id))));
+  app.post("/api/os/:id/itens", responder((req) => comLinks(req, oficina.adicionarItem(req.params.id, req.body))));
+  app.delete("/api/os/:id/itens/:item", responder((req) => comLinks(req, oficina.removerItem(req.params.id, req.params.item))));
+  app.post("/api/os/:id/status", responder((req) => comLinks(req, oficina.mudarStatus(req.params.id, (req.body || {}).status))));
+  // A página pública do cliente: só o código do link, sem login.
+  app.get("/api/aprovacao/:codigo", responder((req) => oficina.verAprovacao(req.params.codigo)));
+  app.post("/api/aprovacao/:codigo", responder((req) => oficina.aprovar(req.params.codigo)));
   app.use("/api", (req, res) => res.status(404).json({ erro: "Esse endereço da API não existe." }));
 
   app.use(express.static(path.join(__dirname, "public")));

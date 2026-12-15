@@ -19,5 +19,7 @@
     adicionarItem: (id, d) => chamar("POST", "/api/os/" + id + "/itens", d),
     removerItem: (id, item) => chamar("DELETE", "/api/os/" + id + "/itens/" + item),
     mudarStatus: (id, status) => chamar("POST", "/api/os/" + id + "/status", { status }),
+    verAprovacao: (codigo) => chamar("GET", "/api/aprovacao/" + encodeURIComponent(codigo)),
+    aprovar: (codigo) => chamar("POST", "/api/aprovacao/" + encodeURIComponent(codigo)),
   };
 })();

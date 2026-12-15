@@ -1,0 +1,583 @@
+diff --git a/docs/backlog.md b/docs/backlog.md
+index 05ff817..627e303 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -8,7 +8,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ 
+ - [x] (2026-12-15, commit da rodada 2) Mandar o orçamento pelo WhatsApp: botão na OS que abre o WhatsApp do cliente (link wa.me, sem chave) com placa, itens e total. Serve: tarefa 4. Pronto quando: o e2e confere o link com o telefone e o total certos ("manda orçamento pelo WhatsApp").
+ - [x] (2026-12-15, commit da rodada 3) Aviso de "carro pronto" pelo WhatsApp quando a OS vai pra Pronto, com o valor a pagar. Serve: tarefa 4. Pronto quando: o e2e confere o texto do link na OS pronta.
+-- [ ] Página do cliente pra aprovar o orçamento num link (sem login, com um código difícil de adivinhar na URL), que registra a aprovação com data e hora e move a OS pra Em execução. Serve: tarefa 4. Pronto quando: teste da rota e e2e "cliente aprova o orçamento pelo link"; a prova vai pro capacidades.json (aprovacao-link).
++- [x] (2026-12-15, commit da rodada 4) Página do cliente pra aprovar o orçamento num link (sem login, com um código difícil de adivinhar na URL), que registra a aprovação com data e hora e move a OS pra Em execução. Serve: tarefa 4. Pronto quando: teste da rota e e2e "cliente aprova o orçamento pelo link"; a prova vai pro capacidades.json (aprovacao-link).
+ - [ ] Histórico pela placa: buscar a placa no pátio e ver as OS anteriores do veículo (data, km, total, itens). Serve: tarefa 5. Pronto quando: e2e "histórico do veículo pela placa"; a prova vai pro capacidades.json (historico-placa).
+ - [ ] Ver as OS entregues (hoje elas somem do pátio): uma aba "Entregues" com as dos últimos 30 dias. Serve: tarefa 3. Pronto quando: e2e confere a OS entregue na aba.
+ - [ ] (produto) Estoque de peças: cadastro simples com quantidade, e a peça do orçamento baixa do estoque quando a OS vai pra execução. Serve: tarefa 2. Pronto quando: teste da rota e e2e "estoque de peças"; a prova vai pro capacidades.json (estoque-pecas).
+diff --git a/docs/capacidades.json b/docs/capacidades.json
+index 8033579..783e970 100644
+--- a/docs/capacidades.json
++++ b/docs/capacidades.json
+@@ -153,13 +153,14 @@
+       "problema": "Aprovação por telefone sem registro vira briga na hora de pagar",
+       "apps_com": 6,
+       "reclamada": 2,
+-      "estado": "falta",
++      "estado": "tem",
+       "fontes": [
+         "tekmetric",
+         "shopmonkey",
+         "socialhub"
+       ],
+-      "serve": "tarefa 4"
++      "serve": "tarefa 4",
++      "prova": "cliente aprova o orçamento pelo link"
+     },
+     {
+       "id": "estoque-pecas",
+diff --git a/lib/oficina.js b/lib/oficina.js
+index 3e69d8f..e0e4c34 100644
+--- a/lib/oficina.js
++++ b/lib/oficina.js
+@@ -49,6 +49,12 @@
+     if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+     return Math.round(Number(s) * 100);
+   }
++  // Código do link de aprovação: 20 letras e números sorteados (mais de 100 bits), impossível de adivinhar.
++  function sortearCodigo() {
++    const b = new Uint8Array(20);
++    globalThis.crypto.getRandomValues(b);
++    return Array.from(b, (x) => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join("");
++  }
+   const reais = (c) => "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+ 
+   // O link do WhatsApp (wa.me, sem chave nem cadastro) com o orçamento pronto pra mandar. Telefone sem o 55 ganha o 55.
+@@ -57,6 +63,15 @@
+     if (t.length < 10) return null;
+     return "https://wa.me/" + (t.length <= 11 ? "55" + t : t) + "?text=" + encodeURIComponent(texto);
+   }
++  // Os links da OS pra falar com o cliente. `base` é o endereço da página de aprovação até o "c=" (ex.:
++  // https://oficina.exemplo/aprovar.html?c=); sem ela, o orçamento vai sem o link de aprovar.
++  function enfeitar(os, base) {
++    const podeMandar = os.itens.length > 0 && (os.status === "orcamento" || os.status === "aguardando");
++    os.link_aprovacao = base && podeMandar ? base + os.codigo : null;
++    os.whatsapp_orcamento = podeMandar ? linkWhatsapp(os.telefone, mensagemOrcamento(os, os.link_aprovacao)) : null;
++    os.whatsapp_pronto = os.status === "pronto" ? linkWhatsapp(os.telefone, mensagemPronto(os)) : null;
++    return os;
++  }
+   function mensagemPronto(o) {
+     const primeiro = String(o.cliente || "").split(" ")[0];
+     return [
+@@ -66,7 +81,7 @@
+       "Te esperamos na oficina!",
+     ].join("\n");
+   }
+-  function mensagemOrcamento(o) {
++  function mensagemOrcamento(o, linkAprovacao) {
+     const qtd = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
+     const primeiro = String(o.cliente || "").split(" ")[0];
+     return [
+@@ -78,12 +93,18 @@
+       `Mão de obra: ${reais(o.servicos)}`,
+       `*Total: ${reais(o.total)}*`,
+       "",
+-      "Posso começar o serviço? É só responder esta mensagem.",
++      linkAprovacao ? `Pra aprovar, toque aqui: ${linkAprovacao}` : "Posso começar o serviço? É só responder esta mensagem.",
+     ].join("\n");
+   }
+ 
+   function criar(db, relogio = () => new Date()) {
+     db.exec(ESQUEMA);
++    // Bancos de antes do link de aprovação ganham as colunas novas (e um código pra cada OS antiga).
++    const colunas = db.all("PRAGMA table_info(ordens)", []).map((c) => c.name);
++    if (!colunas.includes("codigo")) db.exec("ALTER TABLE ordens ADD COLUMN codigo TEXT");
++    if (!colunas.includes("aprovada_em")) db.exec("ALTER TABLE ordens ADD COLUMN aprovada_em TEXT");
++    for (const { id } of db.all("SELECT id FROM ordens WHERE codigo IS NULL", [])) db.run("UPDATE ordens SET codigo = ? WHERE id = ?", [sortearCodigo(), id]);
++    db.exec("CREATE UNIQUE INDEX IF NOT EXISTS ordens_codigo ON ordens(codigo)");
+     const agora = () => relogio().toISOString();
+ 
+     function totais(ordemId) {
+@@ -97,16 +118,13 @@
+ 
+     function obter(id) {
+       const o = db.get(
+-        `SELECT o.id, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
++        `SELECT o.id, o.codigo, o.aprovada_em, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
+            FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id WHERE o.id = ?`, [Number(id)]);
+       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
+       const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
+         .map((i) => ({ ...i, qtd: Number(i.qtd), valor_centavos: Number(i.valor_centavos), subtotal: Math.round(Number(i.qtd) * Number(i.valor_centavos)) }));
+       const os = { ...o, km: o.km == null ? null : Number(o.km), placa_vista: mostrarPlaca(o.placa), status_nome: NOME_STATUS[o.status], itens, ...totais(o.id) };
+-      const podeMandar = itens.length > 0 && (o.status === "orcamento" || o.status === "aguardando");
+-      os.whatsapp_orcamento = podeMandar ? linkWhatsapp(o.telefone, mensagemOrcamento(os)) : null;
+-      os.whatsapp_pronto = o.status === "pronto" ? linkWhatsapp(o.telefone, mensagemPronto(os)) : null;
+-      return os;
++      return enfeitar(os, null);
+     }
+ 
+     function abrir(d = {}) {
+@@ -135,7 +153,7 @@
+         v = { id: db.run("INSERT INTO veiculos (placa, modelo, cliente_id) VALUES (?, ?, ?)", [placa, modelo, clienteId]).id };
+       }
+       const t = agora();
+-      const id = db.run("INSERT INTO ordens (veiculo_id, queixa, km, status, criada_em, atualizada_em) VALUES (?, ?, ?, 'orcamento', ?, ?)", [v.id, queixa, km, t, t]).id;
++      const id = db.run("INSERT INTO ordens (veiculo_id, queixa, km, status, criada_em, atualizada_em, codigo) VALUES (?, ?, ?, 'orcamento', ?, ?, ?)", [v.id, queixa, km, t, t, sortearCodigo()]).id;
+       return obter(id);
+     }
+ 
+@@ -164,6 +182,7 @@
+       const valor = d.valor_centavos != null ? Number(d.valor_centavos) : paraCentavos(d.valor);
+       if (!Number.isInteger(valor) || valor < 0 || valor > 100_000_000) throw new ErroOficina("Confira o valor: use só números, como 120,50.");
+       db.run("INSERT INTO itens (ordem_id, tipo, descricao, qtd, valor_centavos) VALUES (?, ?, ?, ?, ?)", [o.id, tipo, descricao, qtd, valor]);
++      if (o.aprovada_em && (o.status === "orcamento" || o.status === "aguardando")) db.run("UPDATE ordens SET aprovada_em = NULL WHERE id = ?", [o.id]);
+       db.run("UPDATE ordens SET atualizada_em = ? WHERE id = ?", [agora(), o.id]);
+       return obter(o.id);
+     }
+@@ -180,11 +199,38 @@
+     function mudarStatus(id, status) {
+       const o = obter(id);
+       if (!NOME_STATUS[status]) throw new ErroOficina("Esse andamento não existe. Escolha um dos botões da ordem.");
++      if ((status === "orcamento" || status === "aguardando") && o.aprovada_em) db.run("UPDATE ordens SET aprovada_em = NULL WHERE id = ?", [o.id]);
+       if (status === "aguardando" && o.itens.length === 0) throw new ErroOficina("Ponha pelo menos um item no orçamento antes de mandar pra aprovação.");
+       db.run("UPDATE ordens SET status = ?, atualizada_em = ? WHERE id = ?", [status, agora(), o.id]);
+       return obter(o.id);
+     }
+ 
++    // A página do cliente: só o que ele precisa pra decidir — nada de telefone nem do nome inteiro.
++    function porCodigo(codigo) {
++      const c = /^[a-z0-9]{20}$/.test(String(codigo || "")) ? db.get("SELECT id FROM ordens WHERE codigo = ?", [codigo]) : null;
++      if (!c) throw new ErroOficina("Não achei esse orçamento. Confira se o link chegou inteiro ou peça um novo à oficina.", 404);
++      return obter(c.id);
++    }
++    function verAprovacao(codigo) {
++      const o = porCodigo(codigo);
++      return {
++        cliente: String(o.cliente).split(" ")[0], modelo: o.modelo, placa_vista: o.placa_vista, os: o.id,
++        itens: o.itens.map(({ tipo, descricao, qtd, valor_centavos, subtotal }) => ({ tipo, descricao, qtd, valor_centavos, subtotal })),
++        pecas: o.pecas, servicos: o.servicos, total: o.total, aprovada_em: o.aprovada_em,
++        pode_aprovar: !o.aprovada_em && o.itens.length > 0 && (o.status === "orcamento" || o.status === "aguardando"),
++        status_nome: o.status_nome,
++      };
++    }
++    function aprovar(codigo) {
++      const o = porCodigo(codigo);
++      if (o.aprovada_em) return verAprovacao(codigo);
++      if (!o.itens.length) throw new ErroOficina("Esse orçamento ainda está vazio. A oficina vai mandar de novo quando estiver pronto.");
++      if (o.status !== "orcamento" && o.status !== "aguardando") throw new ErroOficina("Esse orçamento não está mais esperando aprovação. Fale com a oficina.");
++      const t = agora();
++      db.run("UPDATE ordens SET status = 'execucao', aprovada_em = ?, atualizada_em = ? WHERE id = ?", [t, t, o.id]);
++      return verAprovacao(codigo);
++    }
++
+     // Dados de demonstração: um pátio de oficina num dia comum.
+     function semear() {
+       if (db.get("SELECT COUNT(*) AS n FROM ordens", []).n > 0) return;
+@@ -193,6 +239,7 @@
+       adicionarItem(os1.id, { tipo: "peca", descricao: "Fluido de freio DOT 4 500ml", qtd: 1, valor: "42,00" });
+       adicionarItem(os1.id, { tipo: "servico", descricao: "Troca das pastilhas e sangria", qtd: 1, valor: "150,00" });
+       mudarStatus(os1.id, "aguardando");
++      db.run("UPDATE ordens SET codigo = ? WHERE id = ?", ["demo0000000000000001", os1.id]);
+       const os2 = abrir({ placa: "BRA3E45", modelo: "HB20 1.6 2019", nome: "Carlos Pereira", telefone: "11912345678", km: 91500, queixa: "Revisão dos 90 mil km" });
+       adicionarItem(os2.id, { tipo: "peca", descricao: "Óleo 5W30 sintético (litro)", qtd: 4, valor: "48,50" });
+       adicionarItem(os2.id, { tipo: "peca", descricao: "Filtro de óleo", qtd: 1, valor: "35,00" });
+@@ -204,8 +251,8 @@
+       mudarStatus(os4.id, "pronto");
+     }
+ 
+-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, semear };
++    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, semear };
+   }
+ 
+-  return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto };
++  return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, enfeitar };
+ });
+diff --git a/loop.config.json b/loop.config.json
+index 6a1b2b5..6de1f4a 100644
+--- a/loop.config.json
++++ b/loop.config.json
+@@ -29,6 +29,11 @@
+           "caminho": "/#/nova",
+           "nome": "Nova ordem",
+           "faz": "abrir a OS com placa, cliente e o que ele relatou"
++        },
++        {
++          "caminho": "/aprovar.html?c=demo0000000000000001",
++          "nome": "Aprovação do cliente",
++          "faz": "o que o cliente vê no link do WhatsApp: o orçamento e o botão de aprovar"
+         }
+       ],
+       "evolucao": "/evolucao",
+@@ -165,6 +170,20 @@
+             "esperar": "#form-nova"
+           }
+         ]
++      },
++      {
++        "arquivo": "4-aprovar.jpg",
++        "nome": "Aprovação do cliente",
++        "aparelho": "celular",
++        "pagina_inteira": true,
++        "passos": [
++          {
++            "ir": "/aprovar.html?c=demo0000000000000001"
++          },
++          {
++            "esperar": "#aprovar"
++          }
++        ]
+       }
+     ]
+   },
+@@ -209,7 +228,8 @@
+       "telas": {
+         "Pátio": "auto repair shop app job board mobile",
+         "Ordem de serviço": "auto repair order estimate mobile app",
+-        "Nova ordem": "auto repair check-in form mobile"
++        "Nova ordem": "auto repair check-in form mobile",
++        "Aprovação do cliente": "customer estimate approval page mobile auto repair"
+       },
+       "galerias": [
+         {
+@@ -229,7 +249,8 @@
+     "telas": {
+       "Pátio": "painel-operador",
+       "Ordem de serviço": null,
+-      "Nova ordem": "formulario-curto"
++      "Nova ordem": "formulario-curto",
++      "Aprovação do cliente": "tela-publica"
+     },
+     "acabamento": "acabamento-visual"
+   }
+diff --git a/public/api.js b/public/api.js
+index ebf276f..493f894 100644
+--- a/public/api.js
++++ b/public/api.js
+@@ -19,5 +19,7 @@
+     adicionarItem: (id, d) => chamar("POST", "/api/os/" + id + "/itens", d),
+     removerItem: (id, item) => chamar("DELETE", "/api/os/" + id + "/itens/" + item),
+     mudarStatus: (id, status) => chamar("POST", "/api/os/" + id + "/status", { status }),
++    verAprovacao: (codigo) => chamar("GET", "/api/aprovacao/" + encodeURIComponent(codigo)),
++    aprovar: (codigo) => chamar("POST", "/api/aprovacao/" + encodeURIComponent(codigo)),
+   };
+ })();
+diff --git a/public/app.js b/public/app.js
+index 1e9b21d..ae791da 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -115,6 +115,7 @@
+         <p>${esc(o.cliente)}${o.telefone ? ` · <a href="tel:${esc(o.telefone)}">${esc(telVisto(o.telefone))}</a>` : ""}</p>
+         <p class="queixa"><strong>Relato:</strong> ${esc(o.queixa)}</p>
+         <p class="andamento" data-status="${o.status}">${esc(o.status_nome)}</p>
++        ${o.aprovada_em ? `<p class="aprovado" id="aprovado-em">✓ Aprovado pelo cliente pelo link em ${esc(new Date(o.aprovada_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</p>` : ""}
+         <div class="acoes">${o.whatsapp_pronto ? `<a class="botao botao-whats" id="whats-pronto" href="${esc(o.whatsapp_pronto)}" target="_blank" rel="noopener">Avisar que está pronto pelo WhatsApp</a>` : ""}${o.whatsapp_orcamento ? `<a class="botao botao-whats" id="whats-orcamento" href="${esc(o.whatsapp_orcamento)}" target="_blank" rel="noopener">Mandar orçamento pelo WhatsApp</a>` : ""}${PROXIMO[o.status].map((p) => `<button type="button" class="botao ${p.claro ? "botao-claro" : "botao-cheio"}" data-status-para="${p.para}">${esc(p.texto)}</button>`).join("")}</div>
+         <p id="erro-status" class="erro" role="alert" hidden></p>
+       </section>
+diff --git a/public/estilo.css b/public/estilo.css
+index 482f2de..3738c0f 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -97,3 +97,8 @@ input:user-invalid, textarea:user-invalid, [aria-invalid="true"] { border: 2px s
+ .aviso-erro { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px; margin-top: 16px; }
+ .carregando { color: var(--suave); margin-top: 24px; }
+ .botao-whats { background: #1e6b3a; border-color: #1e6b3a; color: var(--branco); width: 100%; }
++.aprovado { color: var(--verde); font-weight: 600; margin-top: 8px; }
++.cliente .cabeca-cliente { text-align: center; }
++.cliente .resposta { background: #dcefe2; color: var(--verde); border-radius: var(--raio); padding: 16px; font-weight: 600; margin-top: 16px; }
++.cliente .resposta p { margin: 0; }
++.cliente .letra-miuda { color: var(--suave); font-size: 14px; margin-top: 16px; text-align: center; }
+diff --git a/scripts/demo-api.js b/scripts/demo-api.js
+index 270db69..9b13088 100644
+--- a/scripts/demo-api.js
++++ b/scripts/demo-api.js
+@@ -13,6 +13,7 @@
+     oficina.semear();
+     return oficina;
+   });
++  const comLinks = (os) => Oficina.enfeitar(os, new URL("aprovar.html?c=", location.href).href);
+   const chamar = (fn) => (...a) => pronto.then((o) => {
+     try { return JSON.parse(JSON.stringify(fn(o, ...a))); }
+     catch (e) { throw new Error(e instanceof Oficina.ErroOficina ? e.message : "Algo deu errado. Tente de novo."); }
+@@ -20,9 +21,11 @@
+   window.API = {
+     listar: chamar((o) => o.listar()),
+     abrir: chamar((o, d) => o.abrir(d)),
+-    obter: chamar((o, id) => o.obter(id)),
+-    adicionarItem: chamar((o, id, d) => o.adicionarItem(id, d)),
+-    removerItem: chamar((o, id, item) => o.removerItem(id, item)),
+-    mudarStatus: chamar((o, id, s) => o.mudarStatus(id, s)),
++    obter: chamar((o, id) => comLinks(o.obter(id))),
++    adicionarItem: chamar((o, id, d) => comLinks(o.adicionarItem(id, d))),
++    removerItem: chamar((o, id, item) => comLinks(o.removerItem(id, item))),
++    mudarStatus: chamar((o, id, s) => comLinks(o.mudarStatus(id, s))),
++    verAprovacao: chamar((o, c) => o.verAprovacao(c)),
++    aprovar: chamar((o, c) => o.aprovar(c)),
+   };
+ })();
+diff --git a/scripts/demo.js b/scripts/demo.js
+index 58bd029..e7ec2a6 100644
+--- a/scripts/demo.js
++++ b/scripts/demo.js
+@@ -9,11 +9,13 @@ const sqljs = path.dirname(require.resolve("sql.js/dist/sql-wasm.js"));
+ 
+ fs.rmSync(saida, { recursive: true, force: true });
+ fs.mkdirSync(saida, { recursive: true });
+-for (const f of ["app.js", "estilo.css"]) fs.copyFileSync(path.join(raiz, "public", f), path.join(saida, f));
++for (const f of ["app.js", "aprovar.js", "estilo.css"]) fs.copyFileSync(path.join(raiz, "public", f), path.join(saida, f));
+ fs.copyFileSync(path.join(sqljs, "sql-wasm.wasm"), path.join(saida, "sql-wasm.wasm"));
+ const html = fs.readFileSync(path.join(raiz, "public", "index.html"), "utf8")
+   .replace("<main", '<p class="faixa-demo">Demonstração: os dados são de exemplo e voltam ao começo quando a página recarrega.</p>\n  <main');
+ fs.writeFileSync(path.join(saida, "index.html"), html);
++fs.writeFileSync(path.join(saida, "aprovar.html"), fs.readFileSync(path.join(raiz, "public", "aprovar.html"), "utf8")
++  .replace("<main", '<p class="faixa-demo">Demonstração: o que você aprovar aqui volta ao começo quando a página recarrega.</p>\n  <main'));
+ fs.appendFileSync(path.join(saida, "estilo.css"), "\n.faixa-demo { margin: 0; padding: 8px 16px; background: #fff4d6; color: #5c4400; font-size: 14px; text-align: center; }\n");
+ fs.writeFileSync(path.join(saida, "api.js"), [
+   fs.readFileSync(path.join(sqljs, "sql-wasm.js"), "utf8"),
+diff --git a/server.js b/server.js
+index eb66ac7..7e7a8a5 100644
+--- a/server.js
++++ b/server.js
+@@ -11,7 +11,10 @@ function montarApp({ dbPath, demo } = {}) {
+ 
+   const app = express();
+   require("./loop/painel").montar(app, { raiz: __dirname });
++  app.set("trust proxy", true);
+   app.use(express.json({ limit: "20kb" }));
++  // O link que o cliente recebe no WhatsApp aponta pra página de aprovação desta mesma oficina.
++  const comLinks = (req, os) => Oficina.enfeitar(os, `${req.protocol}://${req.get("host")}/aprovar.html?c=`);
+ 
+   // Cada rota chama uma regra da oficina; erro de regra vira frase inteira, nunca código.
+   const responder = (fn) => (req, res) => {
+@@ -25,10 +28,13 @@ function montarApp({ dbPath, demo } = {}) {
+ 
+   app.get("/api/os", responder(() => oficina.listar()));
+   app.post("/api/os", responder((req) => oficina.abrir(req.body)));
+-  app.get("/api/os/:id", responder((req) => oficina.obter(req.params.id)));
+-  app.post("/api/os/:id/itens", responder((req) => oficina.adicionarItem(req.params.id, req.body)));
+-  app.delete("/api/os/:id/itens/:item", responder((req) => oficina.removerItem(req.params.id, req.params.item)));
+-  app.post("/api/os/:id/status", responder((req) => oficina.mudarStatus(req.params.id, (req.body || {}).status)));
++  app.get("/api/os/:id", responder((req) => comLinks(req, oficina.obter(req.params.id))));
++  app.post("/api/os/:id/itens", responder((req) => comLinks(req, oficina.adicionarItem(req.params.id, req.body))));
++  app.delete("/api/os/:id/itens/:item", responder((req) => comLinks(req, oficina.removerItem(req.params.id, req.params.item))));
++  app.post("/api/os/:id/status", responder((req) => comLinks(req, oficina.mudarStatus(req.params.id, (req.body || {}).status))));
++  // A página pública do cliente: só o código do link, sem login.
++  app.get("/api/aprovacao/:codigo", responder((req) => oficina.verAprovacao(req.params.codigo)));
++  app.post("/api/aprovacao/:codigo", responder((req) => oficina.aprovar(req.params.codigo)));
+   app.use("/api", (req, res) => res.status(404).json({ erro: "Esse endereço da API não existe." }));
+ 
+   app.use(express.static(path.join(__dirname, "public")));
+diff --git a/test/api.test.js b/test/api.test.js
+index 208ad3e..6fe2466 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -166,3 +166,71 @@ test("relato com HTML e nome com aspas e emoji voltam como texto, cortados no li
+   assert.ok(r.dados.cliente.startsWith('Zé "Bigode" 🔧'));
+   assert.strictEqual(r.dados.queixa, "<script>alert(1)</script> barulho no motor");
+ });
++
++test("cliente aprova o orçamento pelo link", async (t) => {
++  const s = await subir(); t.after(s.fechar);
++  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
++  assert.match(os.codigo, /^[a-z0-9]{20}$/);
++  const r = await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "servico", descricao: "Diagnóstico", valor: "90" });
++  const link = new URL(r.dados.link_aprovacao);
++  assert.strictEqual(link.pathname, "/aprovar.html");
++  assert.strictEqual(link.searchParams.get("c"), os.codigo);
++  assert.match(new URL(r.dados.whatsapp_orcamento).searchParams.get("text"), new RegExp("Pra aprovar, toque aqui: " + r.dados.link_aprovacao.replace(/[.?]/g, "\\$&")));
++
++  const ver = await s.pedir("GET", `/api/aprovacao/${os.codigo}`);
++  assert.strictEqual(ver.dados.cliente, "Ana");
++  assert.strictEqual(ver.dados.total, 9000);
++  assert.strictEqual(ver.dados.pode_aprovar, true);
++  assert.strictEqual(ver.dados.telefone, undefined, "a página pública não mostra o telefone");
++  assert.strictEqual(ver.dados.codigo, undefined);
++
++  const ok = await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
++  assert.ok(ok.dados.aprovada_em);
++  assert.strictEqual(ok.dados.pode_aprovar, false);
++  const na_oficina = await s.pedir("GET", `/api/os/${os.id}`);
++  assert.strictEqual(na_oficina.dados.status, "execucao");
++  assert.strictEqual(na_oficina.dados.aprovada_em, ok.dados.aprovada_em);
++  const de_novo = await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
++  assert.strictEqual(de_novo.dados.aprovada_em, ok.dados.aprovada_em, "tocar duas vezes não muda a hora");
++});
++
++test("link de aprovação errado, vazio ou fora de hora volta frase inteira", async (t) => {
++  const s = await subir(); t.after(s.fechar);
++  for (const c of ["nao-existe", "a".repeat(20), "1%27%20OR%201%3D1"]) {
++    const r = await s.pedir("GET", `/api/aprovacao/${c}`);
++    assert.strictEqual(r.status, 404, c);
++    assert.match(r.dados.erro, /Não achei esse orçamento/);
++  }
++  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
++  let r = await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
++  assert.strictEqual(r.status, 400);
++  assert.match(r.dados.erro, /vazio/);
++  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "X", valor: "10" });
++  await s.pedir("POST", `/api/os/${os.id}/status`, { status: "pronto" });
++  r = await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
++  assert.strictEqual(r.status, 400);
++  assert.match(r.dados.erro, /não está mais esperando/);
++});
++
++test("mudar o orçamento depois de aprovado pede a aprovação de novo", async (t) => {
++  const s = await subir(); t.after(s.fechar);
++  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
++  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "X", valor: "10" });
++  await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
++  await s.pedir("POST", `/api/os/${os.id}/status`, { status: "orcamento" });
++  const r = await s.pedir("GET", `/api/aprovacao/${os.codigo}`);
++  assert.strictEqual(r.dados.aprovada_em, null);
++  assert.strictEqual(r.dados.pode_aprovar, true);
++});
++
++test("banco de antes do link de aprovação ganha código nas ordens antigas", () => {
++  const { abrirBanco } = require("../lib/banco");
++  const db = abrirBanco(":memory:");
++  db.exec(`CREATE TABLE clientes (id INTEGER PRIMARY KEY, nome TEXT NOT NULL, telefone TEXT NOT NULL DEFAULT '');
++    CREATE TABLE veiculos (id INTEGER PRIMARY KEY, placa TEXT NOT NULL UNIQUE, modelo TEXT NOT NULL DEFAULT '', cliente_id INTEGER NOT NULL);
++    CREATE TABLE ordens (id INTEGER PRIMARY KEY, veiculo_id INTEGER NOT NULL, queixa TEXT NOT NULL, km INTEGER, status TEXT NOT NULL DEFAULT 'orcamento', criada_em TEXT NOT NULL, atualizada_em TEXT NOT NULL);
++    INSERT INTO clientes VALUES (1, 'Velho', ''); INSERT INTO veiculos VALUES (1, 'AAA1111', '', 1);
++    INSERT INTO ordens VALUES (1, 1, 'antiga', NULL, 'orcamento', '2026-01-01', '2026-01-01');`);
++  const o = Oficina.criar(db);
++  assert.match(o.obter(1).codigo, /^[a-z0-9]{20}$/);
++});
+diff --git a/test/e2e.js b/test/e2e.js
+index ce979ab..94e8362 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -89,11 +89,41 @@ async function caminhoDaOficina(page, base) {
+     await alvosGrandes(page);
+   });
+ 
++  await conferir("cliente aprova o orçamento pelo link", async () => {
++    // No servidor, o link da OS que acabou de ser aberta. Na demonstração cada página começa do zero, então o
++    // cliente abre o link fixo da OS de exemplo que está aguardando aprovação.
++    const demo = /\/oficina\/app/.test(page.url());
++    const link = demo ? base + "/aprovar.html?c=demo0000000000000001"
++      : await page.evaluate(() => new URL(document.querySelector("#whats-orcamento").href).searchParams.get("text").match(/toque aqui: (\S+)/)[1]);
++    const [nome, placa, item, total] = demo ? ["Mariana", "RIO2A18", "Troca das pastilhas e sangria", "R$ 381,90"] : ["Ana", "ABC1D23", "Troca das pastilhas", "R$ 150,00"];
++    const cliente = await page.context().newPage();
++    await cliente.goto(link);
++    await cliente.waitForSelector("#aprovar");
++    assert.strictEqual(await cliente.textContent("h1"), `Olá, ${nome}!`);
++    assert.match(await cliente.textContent("main"), new RegExp(`${placa}[\\s\\S]*${item}`));
++    assert.doesNotMatch(await cliente.textContent("main"), /98765|Dias|Souza|21987/, "sem telefone nem sobrenome na página pública");
++    assert.strictEqual(await cliente.textContent("#aprovar"), `Aprovar orçamento de ${total}`);
++    await semRolagemLateral(cliente);
++    await alvosGrandes(cliente);
++    await cliente.click("#aprovar");
++    await cliente.waitForSelector("#resposta");
++    assert.match(await cliente.textContent("#resposta"), /Orçamento aprovado em/);
++    await cliente.close();
++    if (!demo) {
++      await page.reload();
++      await page.waitForSelector("#aprovado-em");
++      assert.match(await page.textContent(".andamento"), /execução/);
++      assert.strictEqual(await page.$("#whats-orcamento"), null, "aprovado não pede de novo");
++    }
++  });
++
+   await conferir("ordem anda de orçamento até pronto e aparece no pátio", async () => {
+-    await page.click("[data-status-para=aguardando]");
+-    await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Aguardando"));
+-    await page.click("[data-status-para=execucao]");
+-    await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("execução"));
++    if (await page.$("[data-status-para=aguardando]")) {
++      await page.click("[data-status-para=aguardando]");
++      await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Aguardando"));
++      await page.click("[data-status-para=execucao]");
++      await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("execução"));
++    }
+     assert.strictEqual(await page.$("#whats-orcamento"), null, "aprovado não pede de novo");
+     await page.click("[data-status-para=pronto]");
+     await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Pronto"));
+@@ -116,7 +146,7 @@ async function caminhoDaOficina(page, base) {
+   const servidor = await ouvir(montarApp({ dbPath: ":memory:", demo: true }));
+   const saida = path.join(__dirname, "..", "demo");
+   try {
+-    const page = await navegador.newPage(contexto);
++    const page = await (await navegador.newContext(contexto)).newPage();
+     const erros = [];
+     page.on("pageerror", (e) => erros.push(e.message));
+     await caminhoDaOficina(page, `http://127.0.0.1:${servidor.address().port}`);
+@@ -131,7 +161,7 @@ async function caminhoDaOficina(page, base) {
+     execFileSync(process.execPath, [path.join(__dirname, "..", "scripts", "demo.js")], { env: { ...process.env, DEMO_SAIDA: saida }, stdio: "pipe" });
+     const estatico = await ouvir(express().use("/oficina/app", express.static(saida)));
+     try {
+-      const demo = await navegador.newPage(contexto);
++      const demo = await (await navegador.newContext(contexto)).newPage();
+       demo.on("pageerror", (e) => erros.push(e.message));
+       await conferir("demonstração do Pages abre o pátio e uma ordem nova sem servidor", async () => {
+         await demo.goto(`http://127.0.0.1:${estatico.address().port}/oficina/app/`);
+diff --git a/public/aprovar.html b/public/aprovar.html
+new file
+--- /dev/null
++++ b/public/aprovar.html
+@@ -0,0 +1,18 @@
++<!doctype html>
++<html lang="pt-BR">
++<head>
++  <meta charset="utf-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1">
++  <meta name="theme-color" content="#1f3a5f">
++  <meta name="referrer" content="no-referrer">
++  <meta name="robots" content="noindex">
++  <title>Orçamento da oficina</title>
++  <link rel="stylesheet" href="estilo.css">
++</head>
++<body class="cliente">
++  <header class="topo"><span class="marca">Orçamento da oficina</span></header>
++  <main id="tela" tabindex="-1" aria-live="polite"><p class="carregando">Abrindo o orçamento…</p></main>
++  <script src="api.js"></script>
++  <script src="aprovar.js"></script>
++</body>
++</html>
+diff --git a/public/aprovar.js b/public/aprovar.js
+new file
+--- /dev/null
++++ b/public/aprovar.js
+@@ -0,0 +1,47 @@
++// A página que o cliente abre pelo link do WhatsApp: vê o orçamento e aprova com um toque. Sem login: o código
++// sorteado no link é a chave.
++(function () {
++  "use strict";
++  const tela = document.getElementById("tela");
++  const codigo = new URLSearchParams(location.search).get("c") || "";
++  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
++  const reais = (c) => "R$ " + (Number(c) / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
++  const qtdVista = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
++  const quando = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(", ", " às ");
++
++  function mostrar(a) {
++    const resposta = a.aprovada_em
++      ? `<div class="resposta" role="status" id="resposta"><p>✓ Orçamento aprovado em ${esc(quando(a.aprovada_em))}.</p><p>A oficina já pode começar o serviço. Avisamos pelo WhatsApp quando o carro estiver pronto.</p></div>`
++      : a.pode_aprovar
++        ? `<p id="erro" class="erro" role="alert" hidden></p><button type="button" class="botao botao-cheio" id="aprovar">Aprovar orçamento de ${reais(a.total)}</button>
++           <p class="letra-miuda">Quer mudar alguma coisa? Responda a mensagem da oficina no WhatsApp antes de aprovar.</p>`
++        : `<div class="resposta" role="status" id="resposta"><p>Este orçamento não está esperando aprovação agora (${esc(a.status_nome)}). Fale com a oficina.</p></div>`;
++    tela.innerHTML = `
++      <section class="cabeca-cliente">
++        <h1>Olá${a.cliente ? ", " + esc(a.cliente) : ""}!</h1>
++        <p>Orçamento do <strong>${esc(a.modelo || "seu veículo")}</strong>, placa <span class="placa">${esc(a.placa_vista)}</span> · OS ${a.os}</p>
++      </section>
++      <section class="orcamento" aria-labelledby="titulo-orc">
++        <h2 id="titulo-orc">O que vai ser feito</h2>
++        <ul class="itens">${a.itens.map((i) => `
++          <li><span class="item-desc"><span class="etiqueta ${i.tipo}">${i.tipo === "peca" ? "Peça" : "Mão de obra"}</span> ${esc(i.descricao)}</span>
++          <span class="item-valor">${qtdVista(i.qtd)} × ${reais(i.valor_centavos)} = <strong>${reais(i.subtotal)}</strong></span></li>`).join("")}</ul>
++        <dl class="totais">
++          <div><dt>Peças</dt><dd>${reais(a.pecas)}</dd></div>
++          <div><dt>Mão de obra</dt><dd>${reais(a.servicos)}</dd></div>
++          <div class="total"><dt>Total</dt><dd id="total">${reais(a.total)}</dd></div>
++        </dl>
++      </section>
++      ${resposta}`;
++    const botao = document.getElementById("aprovar");
++    if (botao) botao.addEventListener("click", async () => {
++      botao.disabled = true;
++      try { mostrar(await API.aprovar(codigo)); document.getElementById("resposta").focus?.(); }
++      catch (e) { const er = document.getElementById("erro"); er.textContent = e.message; er.hidden = false; botao.disabled = false; }
++    });
++  }
++
++  API.verAprovacao(codigo).then(mostrar).catch((e) => {
++    tela.innerHTML = `<section class="aviso-erro" role="alert"><h1>Não deu pra abrir</h1><p>${esc(e.message)}</p></section>`;
++  });
++})();

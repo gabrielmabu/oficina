@@ -89,11 +89,41 @@ async function caminhoDaOficina(page, base) {
     await alvosGrandes(page);
   });
 
+  await conferir("cliente aprova o orçamento pelo link", async () => {
+    // No servidor, o link da OS que acabou de ser aberta. Na demonstração cada página começa do zero, então o
+    // cliente abre o link fixo da OS de exemplo que está aguardando aprovação.
+    const demo = /\/oficina\/app/.test(page.url());
+    const link = demo ? base + "/aprovar.html?c=demo0000000000000001"
+      : await page.evaluate(() => new URL(document.querySelector("#whats-orcamento").href).searchParams.get("text").match(/toque aqui: (\S+)/)[1]);
+    const [nome, placa, item, total] = demo ? ["Mariana", "RIO2A18", "Troca das pastilhas e sangria", "R$ 381,90"] : ["Ana", "ABC1D23", "Troca das pastilhas", "R$ 150,00"];
+    const cliente = await page.context().newPage();
+    await cliente.goto(link);
+    await cliente.waitForSelector("#aprovar");
+    assert.strictEqual(await cliente.textContent("h1"), `Olá, ${nome}!`);
+    assert.match(await cliente.textContent("main"), new RegExp(`${placa}[\\s\\S]*${item}`));
+    assert.doesNotMatch(await cliente.textContent("main"), /98765|Dias|Souza|21987/, "sem telefone nem sobrenome na página pública");
+    assert.strictEqual(await cliente.textContent("#aprovar"), `Aprovar orçamento de ${total}`);
+    await semRolagemLateral(cliente);
+    await alvosGrandes(cliente);
+    await cliente.click("#aprovar");
+    await cliente.waitForSelector("#resposta");
+    assert.match(await cliente.textContent("#resposta"), /Orçamento aprovado em/);
+    await cliente.close();
+    if (!demo) {
+      await page.reload();
+      await page.waitForSelector("#aprovado-em");
+      assert.match(await page.textContent(".andamento"), /execução/);
+      assert.strictEqual(await page.$("#whats-orcamento"), null, "aprovado não pede de novo");
+    }
+  });
+
   await conferir("ordem anda de orçamento até pronto e aparece no pátio", async () => {
-    await page.click("[data-status-para=aguardando]");
-    await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Aguardando"));
-    await page.click("[data-status-para=execucao]");
-    await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("execução"));
+    if (await page.$("[data-status-para=aguardando]")) {
+      await page.click("[data-status-para=aguardando]");
+      await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Aguardando"));
+      await page.click("[data-status-para=execucao]");
+      await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("execução"));
+    }
     assert.strictEqual(await page.$("#whats-orcamento"), null, "aprovado não pede de novo");
     await page.click("[data-status-para=pronto]");
     await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Pronto"));
@@ -116,7 +146,7 @@ async function caminhoDaOficina(page, base) {
   const servidor = await ouvir(montarApp({ dbPath: ":memory:", demo: true }));
   const saida = path.join(__dirname, "..", "demo");
   try {
-    const page = await navegador.newPage(contexto);
+    const page = await (await navegador.newContext(contexto)).newPage();
     const erros = [];
     page.on("pageerror", (e) => erros.push(e.message));
     await caminhoDaOficina(page, `http://127.0.0.1:${servidor.address().port}`);
@@ -131,7 +161,7 @@ async function caminhoDaOficina(page, base) {
     execFileSync(process.execPath, [path.join(__dirname, "..", "scripts", "demo.js")], { env: { ...process.env, DEMO_SAIDA: saida }, stdio: "pipe" });
     const estatico = await ouvir(express().use("/oficina/app", express.static(saida)));
     try {
-      const demo = await navegador.newPage(contexto);
+      const demo = await (await navegador.newContext(contexto)).newPage();
       demo.on("pageerror", (e) => erros.push(e.message));
       await conferir("demonstração do Pages abre o pátio e uma ordem nova sem servidor", async () => {
         await demo.goto(`http://127.0.0.1:${estatico.address().port}/oficina/app/`);

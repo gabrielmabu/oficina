@@ -115,6 +115,7 @@
         <p>${esc(o.cliente)}${o.telefone ? ` · <a href="tel:${esc(o.telefone)}">${esc(telVisto(o.telefone))}</a>` : ""}</p>
         <p class="queixa"><strong>Relato:</strong> ${esc(o.queixa)}</p>
         <p class="andamento" data-status="${o.status}">${esc(o.status_nome)}</p>
+        ${o.aprovada_em ? `<p class="aprovado" id="aprovado-em">✓ Aprovado pelo cliente pelo link em ${esc(new Date(o.aprovada_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</p>` : ""}
         <div class="acoes">${o.whatsapp_pronto ? `<a class="botao botao-whats" id="whats-pronto" href="${esc(o.whatsapp_pronto)}" target="_blank" rel="noopener">Avisar que está pronto pelo WhatsApp</a>` : ""}${o.whatsapp_orcamento ? `<a class="botao botao-whats" id="whats-orcamento" href="${esc(o.whatsapp_orcamento)}" target="_blank" rel="noopener">Mandar orçamento pelo WhatsApp</a>` : ""}${PROXIMO[o.status].map((p) => `<button type="button" class="botao ${p.claro ? "botao-claro" : "botao-cheio"}" data-status-para="${p.para}">${esc(p.texto)}</button>`).join("")}</div>
         <p id="erro-status" class="erro" role="alert" hidden></p>
       </section>

@@ -29,6 +29,11 @@
           "caminho": "/#/nova",
           "nome": "Nova ordem",
           "faz": "abrir a OS com placa, cliente e o que ele relatou"
+        },
+        {
+          "caminho": "/aprovar.html?c=demo0000000000000001",
+          "nome": "Aprovação do cliente",
+          "faz": "o que o cliente vê no link do WhatsApp: o orçamento e o botão de aprovar"
         }
       ],
       "evolucao": "/evolucao",
@@ -165,6 +170,20 @@
             "esperar": "#form-nova"
           }
         ]
+      },
+      {
+        "arquivo": "4-aprovar.jpg",
+        "nome": "Aprovação do cliente",
+        "aparelho": "celular",
+        "pagina_inteira": true,
+        "passos": [
+          {
+            "ir": "/aprovar.html?c=demo0000000000000001"
+          },
+          {
+            "esperar": "#aprovar"
+          }
+        ]
       }
     ]
   },
@@ -209,7 +228,8 @@
       "telas": {
         "Pátio": "auto repair shop app job board mobile",
         "Ordem de serviço": "auto repair order estimate mobile app",
-        "Nova ordem": "auto repair check-in form mobile"
+        "Nova ordem": "auto repair check-in form mobile",
+        "Aprovação do cliente": "customer estimate approval page mobile auto repair"
       },
       "galerias": [
         {
@@ -229,7 +249,8 @@
     "telas": {
       "Pátio": "painel-operador",
       "Ordem de serviço": null,
-      "Nova ordem": "formulario-curto"
+      "Nova ordem": "formulario-curto",
+      "Aprovação do cliente": "tela-publica"
     },
     "acabamento": "acabamento-visual"
   }

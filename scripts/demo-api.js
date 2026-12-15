@@ -13,6 +13,7 @@
     oficina.semear();
     return oficina;
   });
+  const comLinks = (os) => Oficina.enfeitar(os, new URL("aprovar.html?c=", location.href).href);
   const chamar = (fn) => (...a) => pronto.then((o) => {
     try { return JSON.parse(JSON.stringify(fn(o, ...a))); }
     catch (e) { throw new Error(e instanceof Oficina.ErroOficina ? e.message : "Algo deu errado. Tente de novo."); }
@@ -20,9 +21,11 @@
   window.API = {
     listar: chamar((o) => o.listar()),
     abrir: chamar((o, d) => o.abrir(d)),
-    obter: chamar((o, id) => o.obter(id)),
-    adicionarItem: chamar((o, id, d) => o.adicionarItem(id, d)),
-    removerItem: chamar((o, id, item) => o.removerItem(id, item)),
-    mudarStatus: chamar((o, id, s) => o.mudarStatus(id, s)),
+    obter: chamar((o, id) => comLinks(o.obter(id))),
+    adicionarItem: chamar((o, id, d) => comLinks(o.adicionarItem(id, d))),
+    removerItem: chamar((o, id, item) => comLinks(o.removerItem(id, item))),
+    mudarStatus: chamar((o, id, s) => comLinks(o.mudarStatus(id, s))),
+    verAprovacao: chamar((o, c) => o.verAprovacao(c)),
+    aprovar: chamar((o, c) => o.aprovar(c)),
   };
 })();

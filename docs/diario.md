@@ -2,6 +2,18 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-15 15:44 — Cliente aprova o orçamento pelo link (Dev + Designer)
+
+- **O que entrou:** a mensagem de orçamento no WhatsApp agora leva um link (`aprovar.html?c=<código sorteado de
+  20 letras>`). O cliente abre, vê o orçamento e aprova com um toque, sem login; a OS vai sozinha pra Em execução e
+  mostra "Aprovado pelo cliente pelo link em…". Se o orçamento mudar depois, a aprovação cai e precisa ser pedida de
+  novo. A página pública não mostra telefone nem sobrenome. Bancos antigos ganham o código na hora (migração).
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/aprovar.html?c=demo0000000000000001` — toque em Aprovar.
+- **Apoio (designer):** juiz cego chamado (3 rodadas sem medir); o resultado entra no commit seguinte. As galerias de
+  referência não chegam pela rede da nuvem (atrito anotado). Observação: o botão de aprovar está colado no total.
+- **Prova:** `node loop/cli.js verificar` → `# fail 0` (17 testes) · `16 conferências — tudo certo` · `tudo verde`. Portão: PASSA (cobertura 34% → 40%).
+- Commit desta entrada.
+
 ## 2026-12-15 14:55 — Aviso de carro pronto pelo WhatsApp (Dev + Teste)
 
 - **O que entrou:** na OS pronta pra retirar, o botão "Avisar que está pronto pelo WhatsApp" abre a conversa com o

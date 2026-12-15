@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-15T17:55:31.660Z",
+  "atualizado": "2026-12-15T18:44:11.468Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,15 +19,16 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 2,
+      "rodadas": 3,
       "pastas": [
+        "2026-12-15-1544-dev",
         "2026-12-15-1455-dev",
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Aviso de carro pronto pelo WhatsApp",
-        "data": "2026-12-15T17:55:27.963Z",
-        "pasta": "2026-12-15-1455-dev",
+        "titulo": "Cliente aprova o orçamento pelo link",
+        "data": "2026-12-15T18:44:04.616Z",
+        "pasta": "2026-12-15-1544-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -91,9 +92,16 @@
     {
       "papel": "Designer",
       "faz": "De 6 em 6 horas: critica as telas contra uma régua de fora (guia público, tokens ou Figma) e é julgado.",
-      "rodadas": 0,
-      "pastas": [],
-      "ultima": null,
+      "rodadas": 1,
+      "pastas": [
+        "2026-12-15-1544-dev"
+      ],
+      "ultima": {
+        "titulo": "Cliente aprova o orçamento pelo link",
+        "data": "2026-12-15T18:44:04.616Z",
+        "pasta": "2026-12-15-1544-dev",
+        "print": "1-patio.jpg"
+      },
       "placar": {
         "rodadas": 0,
         "propostas": 0,

@@ -16,6 +16,11 @@
    "caminho": "app/#/nova",
    "nome": "Nova ordem",
    "faz": "abrir a OS com placa, cliente e o que ele relatou"
+  },
+  {
+   "caminho": "app/aprovar.html?c=demo0000000000000001",
+   "nome": "Aprovação do cliente",
+   "faz": "o que o cliente vê no link do WhatsApp: o orçamento e o botão de aprovar"
   }
  ],
  "demo": "app/",

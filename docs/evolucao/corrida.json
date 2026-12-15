@@ -1,67 +1,28 @@
 {
  "eventos": [
   {
-   "hora": "2026-12-15T17:41:58.217Z",
-   "tipo": "inicio",
-   "limite": {
-    "status": "allowed_warning",
-    "tipo": "seven_day",
-    "volta_em": 1797530400000,
-    "excedente": false
-   }
+   "hora": "2026-12-15T18:41:50.249Z",
+   "tipo": "inicio"
   },
   {
-   "hora": "2026-12-15T17:47:46.699Z",
-   "tipo": "rodada",
-   "entrega": "montagem",
-   "item": "montar o app mínimo e ensinar o loop a vê-lo",
-   "rodada": 1
-  },
-  {
-   "hora": "2026-12-15T17:48:54.250Z",
-   "tipo": "fim_rodada",
-   "texto": "Montagem: pátio, ordem de serviço e orçamento",
-   "commit": "0a7de9c",
-   "portao": "PASSA",
-   "pra_ver": "app/",
-   "rodada": 1
-  },
-  {
-   "hora": "2026-12-15T17:54:14.271Z",
+   "hora": "2026-12-15T18:41:52.642Z",
    "tipo": "rodada",
    "entrega": "dev",
-   "apoio": "produto",
-   "item": "Mandar o orçamento pelo WhatsApp",
-   "rodada": 2
-  },
-  {
-   "hora": "2026-12-15T17:54:57.153Z",
-   "tipo": "fim_rodada",
-   "texto": "Orçamento pelo WhatsApp",
-   "commit": "02dc65a",
-   "portao": "PASSA",
-   "pra_ver": "app/#/os/1",
-   "rodada": 2
-  },
-  {
-   "hora": "2026-12-15T17:55:18.060Z",
-   "tipo": "rodada",
-   "entrega": "dev",
-   "apoio": "teste",
-   "item": "Aviso de carro pronto pelo WhatsApp",
-   "rodada": 3
-  },
-  {
-   "hora": "2026-12-15T17:55:41.357Z",
-   "tipo": "fim_rodada",
-   "texto": "Aviso de carro pronto pelo WhatsApp",
-   "commit": "9cf51e2",
-   "portao": "PASSA",
-   "pra_ver": "app/#/os/4",
-   "rodada": 3
+   "apoio": "designer",
+   "item": "Página do cliente pra aprovar o orçamento num link",
+   "rodada": 1
   }
  ],
- "anteriores": [],
- "id": "2026-12-15T17:41:58.217Z",
- "atualizado": "2026-12-15T17:55:41.357Z"
+ "anteriores": [
+  {
+   "id": "2026-12-15T17:41:58.217Z",
+   "inicio": "2026-12-15T17:41:58.217Z",
+   "fim": "2026-12-15T17:55:41.357Z",
+   "motivo": "caiu no meio, sem fim (o crédito acabou ou a sessão parou) — retomada pelo agendamento",
+   "rodadas": 3,
+   "tokens": null
+  }
+ ],
+ "id": "2026-12-15T18:41:50.249Z",
+ "atualizado": "2026-12-15T18:41:52.642Z"
 }

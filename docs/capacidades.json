@@ -153,13 +153,14 @@
       "problema": "Aprovação por telefone sem registro vira briga na hora de pagar",
       "apps_com": 6,
       "reclamada": 2,
-      "estado": "falta",
+      "estado": "tem",
       "fontes": [
         "tekmetric",
         "shopmonkey",
         "socialhub"
       ],
-      "serve": "tarefa 4"
+      "serve": "tarefa 4",
+      "prova": "cliente aprova o orçamento pelo link"
     },
     {
       "id": "estoque-pecas",

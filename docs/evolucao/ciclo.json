@@ -1,5 +1,5 @@
 {
-  "topo": "Aviso de \"carro pronto\" pelo WhatsApp quando a OS vai pra Pronto, com o valor a pagar. Serve: tarefa 4. Pronto quando: o e2e confere o texto",
-  "rodadas": 2,
+  "topo": "Página do cliente pra aprovar o orçamento num link (sem login, com um código difícil de adivinhar na URL), que registra a aprovação com data",
+  "rodadas": 3,
   "vezes": 1
 }

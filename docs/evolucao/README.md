@@ -3,6 +3,34 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-15 15:44 — Dev + Designer: Cliente aprova o orçamento pelo link
+
+Commit `924de13 (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Designer: primeira medida do juiz cego (3 rodadas sem medir)
+- a aprovação por telefone não deixava registro
+
+**Implementado**
+
+- Página do cliente (aprovar.html?c=<código sorteado>): vê o orçamento e aprova com um toque, sem login
+- A mensagem do WhatsApp leva o link de aprovar
+- Aprovar move a OS pra Em execução e a OS mostra 'Aprovado pelo cliente pelo link em…'
+- Mudar o orçamento depois pede a aprovação de novo
+- Página pública sem telefone nem sobrenome
+- 4 testes de servidor e 1 conferência no navegador
+
+**Pra ver no app:** app/aprovar.html?c=demo0000000000000001 — o que o cliente vê; toque em Aprovar
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 0 espaços fora da grade
+
+**Saúde do código:** 789 linhas · maior arquivo lib/oficina.js (259) · 17 testes do servidor · 9 conferências no navegador · 8 rotas (0 sem teste aparente)
+
+**Código:** +281 −30 em 14 arquivo(s) ([o que mudou](2026-12-15-1544-dev/mudancas.diff))
+
+<img src="2026-12-15-1544-dev/4-aprovar.jpg" width="160" alt="Aprovação do cliente">
+
 ## 2026-12-15 14:55 — Dev + Teste: Aviso de carro pronto pelo WhatsApp
 
 Commit `14548d6 (a rodada sobe no commit seguinte)`

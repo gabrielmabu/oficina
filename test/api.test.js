@@ -166,3 +166,71 @@ test("relato com HTML e nome com aspas e emoji voltam como texto, cortados no li
   assert.ok(r.dados.cliente.startsWith('Zé "Bigode" 🔧'));
   assert.strictEqual(r.dados.queixa, "<script>alert(1)</script> barulho no motor");
 });
+
+test("cliente aprova o orçamento pelo link", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  assert.match(os.codigo, /^[a-z0-9]{20}$/);
+  const r = await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "servico", descricao: "Diagnóstico", valor: "90" });
+  const link = new URL(r.dados.link_aprovacao);
+  assert.strictEqual(link.pathname, "/aprovar.html");
+  assert.strictEqual(link.searchParams.get("c"), os.codigo);
+  assert.match(new URL(r.dados.whatsapp_orcamento).searchParams.get("text"), new RegExp("Pra aprovar, toque aqui: " + r.dados.link_aprovacao.replace(/[.?]/g, "\\$&")));
+
+  const ver = await s.pedir("GET", `/api/aprovacao/${os.codigo}`);
+  assert.strictEqual(ver.dados.cliente, "Ana");
+  assert.strictEqual(ver.dados.total, 9000);
+  assert.strictEqual(ver.dados.pode_aprovar, true);
+  assert.strictEqual(ver.dados.telefone, undefined, "a página pública não mostra o telefone");
+  assert.strictEqual(ver.dados.codigo, undefined);
+
+  const ok = await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
+  assert.ok(ok.dados.aprovada_em);
+  assert.strictEqual(ok.dados.pode_aprovar, false);
+  const na_oficina = await s.pedir("GET", `/api/os/${os.id}`);
+  assert.strictEqual(na_oficina.dados.status, "execucao");
+  assert.strictEqual(na_oficina.dados.aprovada_em, ok.dados.aprovada_em);
+  const de_novo = await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
+  assert.strictEqual(de_novo.dados.aprovada_em, ok.dados.aprovada_em, "tocar duas vezes não muda a hora");
+});
+
+test("link de aprovação errado, vazio ou fora de hora volta frase inteira", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  for (const c of ["nao-existe", "a".repeat(20), "1%27%20OR%201%3D1"]) {
+    const r = await s.pedir("GET", `/api/aprovacao/${c}`);
+    assert.strictEqual(r.status, 404, c);
+    assert.match(r.dados.erro, /Não achei esse orçamento/);
+  }
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  let r = await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
+  assert.strictEqual(r.status, 400);
+  assert.match(r.dados.erro, /vazio/);
+  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "X", valor: "10" });
+  await s.pedir("POST", `/api/os/${os.id}/status`, { status: "pronto" });
+  r = await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
+  assert.strictEqual(r.status, 400);
+  assert.match(r.dados.erro, /não está mais esperando/);
+});
+
+test("mudar o orçamento depois de aprovado pede a aprovação de novo", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "X", valor: "10" });
+  await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
+  await s.pedir("POST", `/api/os/${os.id}/status`, { status: "orcamento" });
+  const r = await s.pedir("GET", `/api/aprovacao/${os.codigo}`);
+  assert.strictEqual(r.dados.aprovada_em, null);
+  assert.strictEqual(r.dados.pode_aprovar, true);
+});
+
+test("banco de antes do link de aprovação ganha código nas ordens antigas", () => {
+  const { abrirBanco } = require("../lib/banco");
+  const db = abrirBanco(":memory:");
+  db.exec(`CREATE TABLE clientes (id INTEGER PRIMARY KEY, nome TEXT NOT NULL, telefone TEXT NOT NULL DEFAULT '');
+    CREATE TABLE veiculos (id INTEGER PRIMARY KEY, placa TEXT NOT NULL UNIQUE, modelo TEXT NOT NULL DEFAULT '', cliente_id INTEGER NOT NULL);
+    CREATE TABLE ordens (id INTEGER PRIMARY KEY, veiculo_id INTEGER NOT NULL, queixa TEXT NOT NULL, km INTEGER, status TEXT NOT NULL DEFAULT 'orcamento', criada_em TEXT NOT NULL, atualizada_em TEXT NOT NULL);
+    INSERT INTO clientes VALUES (1, 'Velho', ''); INSERT INTO veiculos VALUES (1, 'AAA1111', '', 1);
+    INSERT INTO ordens VALUES (1, 1, 'antiga', NULL, 'orcamento', '2026-01-01', '2026-01-01');`);
+  const o = Oficina.criar(db);
+  assert.match(o.obter(1).codigo, /^[a-z0-9]{20}$/);
+});
