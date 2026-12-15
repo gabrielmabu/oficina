@@ -16,9 +16,18 @@
    "entrega": "montagem",
    "item": "montar o app mínimo e ensinar o loop a vê-lo",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-15T17:48:54.250Z",
+   "tipo": "fim_rodada",
+   "texto": "Montagem: pátio, ordem de serviço e orçamento",
+   "commit": "0a7de9c",
+   "portao": "PASSA",
+   "pra_ver": "app/",
+   "rodada": 1
   }
  ],
  "anteriores": [],
  "id": "2026-12-15T17:41:58.217Z",
- "atualizado": "2026-12-15T17:47:46.699Z"
+ "atualizado": "2026-12-15T17:48:54.250Z"
 }
