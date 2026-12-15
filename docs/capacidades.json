@@ -134,7 +134,7 @@
       "problema": "Ligação que ninguém atende; o carro fica pronto e o cliente não sabe",
       "apps_com": 7,
       "reclamada": 2,
-      "estado": "parcial",
+      "estado": "tem",
       "fontes": [
         "una",
         "whatsapp-orcamento",
@@ -142,8 +142,10 @@
         "tekmetric"
       ],
       "serve": "tarefa 4",
-      "prova": "manda orçamento pelo WhatsApp",
-      "_parcial": "o orçamento já vai pelo WhatsApp; falta o aviso de carro pronto"
+      "prova": [
+        "manda orçamento pelo WhatsApp",
+        "avisa carro pronto pelo WhatsApp"
+      ]
     },
     {
       "id": "aprovacao-link",

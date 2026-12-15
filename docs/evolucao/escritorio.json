@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-15T17:54:46.207Z",
+  "atualizado": "2026-12-15T17:55:31.660Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,14 +19,15 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 1,
+      "rodadas": 2,
       "pastas": [
+        "2026-12-15-1455-dev",
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Orçamento pelo WhatsApp",
-        "data": "2026-12-15T17:54:42.293Z",
-        "pasta": "2026-12-15-1454-dev",
+        "titulo": "Aviso de carro pronto pelo WhatsApp",
+        "data": "2026-12-15T17:55:27.963Z",
+        "pasta": "2026-12-15-1455-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -34,9 +35,16 @@
     {
       "papel": "Teste",
       "faz": "Tenta quebrar o que a rodada mudou e abre defeito com o passo a passo.",
-      "rodadas": 0,
-      "pastas": [],
-      "ultima": null,
+      "rodadas": 1,
+      "pastas": [
+        "2026-12-15-1455-dev"
+      ],
+      "ultima": {
+        "titulo": "Aviso de carro pronto pelo WhatsApp",
+        "data": "2026-12-15T17:55:27.963Z",
+        "pasta": "2026-12-15-1455-dev",
+        "print": "1-patio.jpg"
+      },
       "placar": null
     },
     {

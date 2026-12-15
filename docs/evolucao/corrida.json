@@ -42,9 +42,17 @@
    "portao": "PASSA",
    "pra_ver": "app/#/os/1",
    "rodada": 2
+  },
+  {
+   "hora": "2026-12-15T17:55:18.060Z",
+   "tipo": "rodada",
+   "entrega": "dev",
+   "apoio": "teste",
+   "item": "Aviso de carro pronto pelo WhatsApp",
+   "rodada": 3
   }
  ],
  "anteriores": [],
  "id": "2026-12-15T17:41:58.217Z",
- "atualizado": "2026-12-15T17:54:57.153Z"
+ "atualizado": "2026-12-15T17:55:18.060Z"
 }

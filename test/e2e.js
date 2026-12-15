@@ -42,7 +42,7 @@ async function caminhoDaOficina(page, base) {
     assert.strictEqual(await page.getAttribute("#placa", "aria-invalid"), "true");
     await page.fill("#placa", "1234");
     await page.fill("#nome", "Ana Dias");
-    await page.fill("#queixa", "Barulho no freio ao parar");
+    await page.fill("#queixa", "<b>Barulho</b> no freio ao parar");
     await page.click("#form-nova button[type=submit]");
     await page.waitForFunction(() => /Confira a placa/.test(document.querySelector("#erro-nova").textContent));
     await page.fill("#placa", "abc1d23");
@@ -53,7 +53,8 @@ async function caminhoDaOficina(page, base) {
     await page.click("#form-nova button[type=submit]");
     await page.waitForSelector(".cabeca-os");
     assert.match(await page.textContent(".cabeca-os h1"), /ABC1D23/);
-    assert.match(await page.textContent(".cabeca-os"), /Ana Dias[\s\S]*Barulho no freio/);
+    assert.match(await page.textContent(".cabeca-os"), /Ana Dias[\s\S]*<b>Barulho<\/b> no freio/);
+    assert.strictEqual(await page.$(".cabeca-os .queixa b"), null, "HTML do relato vira texto, não marcação");
     assert.strictEqual((await page.textContent(".andamento")).trim(), "Em orçamento");
   });
 
@@ -96,6 +97,13 @@ async function caminhoDaOficina(page, base) {
     assert.strictEqual(await page.$("#whats-orcamento"), null, "aprovado não pede de novo");
     await page.click("[data-status-para=pronto]");
     await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Pronto"));
+  });
+
+  await conferir("avisa carro pronto pelo WhatsApp", async () => {
+    const link = new URL(await page.getAttribute("#whats-pronto", "href"));
+    assert.strictEqual(link.origin + link.pathname, "https://wa.me/5511987654321");
+    assert.match(link.searchParams.get("text"), /está pronto pra retirar[\s\S]*R\$ 150,00/);
+    await alvosGrandes(page);
     await page.click(".voltar a");
     await page.waitForSelector(".grupo[data-status=pronto] .cartao");
     assert.match(await page.textContent(".grupo[data-status=pronto]"), /ABC1D23/);

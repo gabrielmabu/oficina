@@ -1,0 +1,155 @@
+diff --git a/docs/backlog.md b/docs/backlog.md
+index bf7311d..05ff817 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -7,7 +7,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ ## Prioridade alta
+ 
+ - [x] (2026-12-15, commit da rodada 2) Mandar o orçamento pelo WhatsApp: botão na OS que abre o WhatsApp do cliente (link wa.me, sem chave) com placa, itens e total. Serve: tarefa 4. Pronto quando: o e2e confere o link com o telefone e o total certos ("manda orçamento pelo WhatsApp").
+-- [ ] Aviso de "carro pronto" pelo WhatsApp quando a OS vai pra Pronto, com o valor a pagar. Serve: tarefa 4. Pronto quando: o e2e confere o texto do link na OS pronta.
++- [x] (2026-12-15, commit da rodada 3) Aviso de "carro pronto" pelo WhatsApp quando a OS vai pra Pronto, com o valor a pagar. Serve: tarefa 4. Pronto quando: o e2e confere o texto do link na OS pronta.
+ - [ ] Página do cliente pra aprovar o orçamento num link (sem login, com um código difícil de adivinhar na URL), que registra a aprovação com data e hora e move a OS pra Em execução. Serve: tarefa 4. Pronto quando: teste da rota e e2e "cliente aprova o orçamento pelo link"; a prova vai pro capacidades.json (aprovacao-link).
+ - [ ] Histórico pela placa: buscar a placa no pátio e ver as OS anteriores do veículo (data, km, total, itens). Serve: tarefa 5. Pronto quando: e2e "histórico do veículo pela placa"; a prova vai pro capacidades.json (historico-placa).
+ - [ ] Ver as OS entregues (hoje elas somem do pátio): uma aba "Entregues" com as dos últimos 30 dias. Serve: tarefa 3. Pronto quando: e2e confere a OS entregue na aba.
+diff --git a/docs/capacidades.json b/docs/capacidades.json
+index ae9c62e..8033579 100644
+--- a/docs/capacidades.json
++++ b/docs/capacidades.json
+@@ -134,7 +134,7 @@
+       "problema": "Ligação que ninguém atende; o carro fica pronto e o cliente não sabe",
+       "apps_com": 7,
+       "reclamada": 2,
+-      "estado": "parcial",
++      "estado": "tem",
+       "fontes": [
+         "una",
+         "whatsapp-orcamento",
+@@ -142,8 +142,10 @@
+         "tekmetric"
+       ],
+       "serve": "tarefa 4",
+-      "prova": "manda orçamento pelo WhatsApp",
+-      "_parcial": "o orçamento já vai pelo WhatsApp; falta o aviso de carro pronto"
++      "prova": [
++        "manda orçamento pelo WhatsApp",
++        "avisa carro pronto pelo WhatsApp"
++      ]
+     },
+     {
+       "id": "aprovacao-link",
+diff --git a/lib/oficina.js b/lib/oficina.js
+index 071ad4d..3e69d8f 100644
+--- a/lib/oficina.js
++++ b/lib/oficina.js
+@@ -57,6 +57,15 @@
+     if (t.length < 10) return null;
+     return "https://wa.me/" + (t.length <= 11 ? "55" + t : t) + "?text=" + encodeURIComponent(texto);
+   }
++  function mensagemPronto(o) {
++    const primeiro = String(o.cliente || "").split(" ")[0];
++    return [
++      `Olá${primeiro ? ", " + primeiro : ""}! O ${o.modelo || "seu veículo"} (placa ${o.placa_vista}) está pronto pra retirar. 🚗`,
++      o.total ? `Valor do serviço (OS ${o.id}): *${reais(o.total)}*` : `OS ${o.id}`,
++      "",
++      "Te esperamos na oficina!",
++    ].join("\n");
++  }
+   function mensagemOrcamento(o) {
+     const qtd = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
+     const primeiro = String(o.cliente || "").split(" ")[0];
+@@ -96,6 +105,7 @@
+       const os = { ...o, km: o.km == null ? null : Number(o.km), placa_vista: mostrarPlaca(o.placa), status_nome: NOME_STATUS[o.status], itens, ...totais(o.id) };
+       const podeMandar = itens.length > 0 && (o.status === "orcamento" || o.status === "aguardando");
+       os.whatsapp_orcamento = podeMandar ? linkWhatsapp(o.telefone, mensagemOrcamento(os)) : null;
++      os.whatsapp_pronto = o.status === "pronto" ? linkWhatsapp(o.telefone, mensagemPronto(os)) : null;
+       return os;
+     }
+ 
+@@ -197,5 +207,5 @@
+     return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, semear };
+   }
+ 
+-  return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento };
++  return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto };
+ });
+diff --git a/public/app.js b/public/app.js
+index 86e9627..1e9b21d 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -115,7 +115,7 @@
+         <p>${esc(o.cliente)}${o.telefone ? ` · <a href="tel:${esc(o.telefone)}">${esc(telVisto(o.telefone))}</a>` : ""}</p>
+         <p class="queixa"><strong>Relato:</strong> ${esc(o.queixa)}</p>
+         <p class="andamento" data-status="${o.status}">${esc(o.status_nome)}</p>
+-        <div class="acoes">${o.whatsapp_orcamento ? `<a class="botao botao-whats" id="whats-orcamento" href="${esc(o.whatsapp_orcamento)}" target="_blank" rel="noopener">Mandar orçamento pelo WhatsApp</a>` : ""}${PROXIMO[o.status].map((p) => `<button type="button" class="botao ${p.claro ? "botao-claro" : "botao-cheio"}" data-status-para="${p.para}">${esc(p.texto)}</button>`).join("")}</div>
++        <div class="acoes">${o.whatsapp_pronto ? `<a class="botao botao-whats" id="whats-pronto" href="${esc(o.whatsapp_pronto)}" target="_blank" rel="noopener">Avisar que está pronto pelo WhatsApp</a>` : ""}${o.whatsapp_orcamento ? `<a class="botao botao-whats" id="whats-orcamento" href="${esc(o.whatsapp_orcamento)}" target="_blank" rel="noopener">Mandar orçamento pelo WhatsApp</a>` : ""}${PROXIMO[o.status].map((p) => `<button type="button" class="botao ${p.claro ? "botao-claro" : "botao-cheio"}" data-status-para="${p.para}">${esc(p.texto)}</button>`).join("")}</div>
+         <p id="erro-status" class="erro" role="alert" hidden></p>
+       </section>
+       <section class="orcamento" aria-labelledby="titulo-orc">
+diff --git a/test/api.test.js b/test/api.test.js
+index 2a13aa3..208ad3e 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -143,3 +143,26 @@ test("link do WhatsApp mantém o código do país e recusa telefone curto", () =
+   assert.strictEqual(Oficina.linkWhatsapp("5521999998888", "oi"), "https://wa.me/5521999998888?text=oi");
+   assert.strictEqual(Oficina.linkWhatsapp("1199999", "oi"), null);
+ });
++
++test("avisa carro pronto pelo WhatsApp com o valor a pagar", async (t) => {
++  const s = await subir(); t.after(s.fechar);
++  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
++  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "servico", descricao: "Diagnóstico", valor: "90" });
++  let r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: "execucao" });
++  assert.strictEqual(r.dados.whatsapp_pronto, null, "em execução ainda não está pronto");
++  r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: "pronto" });
++  const texto = new URL(r.dados.whatsapp_pronto).searchParams.get("text");
++  assert.match(texto, /^Olá, Ana! O Onix 2021 \(placa ABC1D23\) está pronto pra retirar/);
++  assert.match(texto, /\*R\$ 90,00\*/);
++  r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: "entregue" });
++  assert.strictEqual(r.dados.whatsapp_pronto, null, "entregue não avisa de novo");
++});
++
++test("relato com HTML e nome com aspas e emoji voltam como texto, cortados no limite", async (t) => {
++  const s = await subir(); t.after(s.fechar);
++  const r = await s.pedir("POST", "/api/os", { ...NOVA, nome: 'Zé "Bigode" 🔧 ' + "x".repeat(100), queixa: "<script>alert(1)</script>   barulho\n\nno motor" });
++  assert.strictEqual(r.status, 200);
++  assert.strictEqual(r.dados.cliente.length, 80);
++  assert.ok(r.dados.cliente.startsWith('Zé "Bigode" 🔧'));
++  assert.strictEqual(r.dados.queixa, "<script>alert(1)</script> barulho no motor");
++});
+diff --git a/test/e2e.js b/test/e2e.js
+index bcd96c3..ce979ab 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -42,7 +42,7 @@ async function caminhoDaOficina(page, base) {
+     assert.strictEqual(await page.getAttribute("#placa", "aria-invalid"), "true");
+     await page.fill("#placa", "1234");
+     await page.fill("#nome", "Ana Dias");
+-    await page.fill("#queixa", "Barulho no freio ao parar");
++    await page.fill("#queixa", "<b>Barulho</b> no freio ao parar");
+     await page.click("#form-nova button[type=submit]");
+     await page.waitForFunction(() => /Confira a placa/.test(document.querySelector("#erro-nova").textContent));
+     await page.fill("#placa", "abc1d23");
+@@ -53,7 +53,8 @@ async function caminhoDaOficina(page, base) {
+     await page.click("#form-nova button[type=submit]");
+     await page.waitForSelector(".cabeca-os");
+     assert.match(await page.textContent(".cabeca-os h1"), /ABC1D23/);
+-    assert.match(await page.textContent(".cabeca-os"), /Ana Dias[\s\S]*Barulho no freio/);
++    assert.match(await page.textContent(".cabeca-os"), /Ana Dias[\s\S]*<b>Barulho<\/b> no freio/);
++    assert.strictEqual(await page.$(".cabeca-os .queixa b"), null, "HTML do relato vira texto, não marcação");
+     assert.strictEqual((await page.textContent(".andamento")).trim(), "Em orçamento");
+   });
+ 
+@@ -96,6 +97,13 @@ async function caminhoDaOficina(page, base) {
+     assert.strictEqual(await page.$("#whats-orcamento"), null, "aprovado não pede de novo");
+     await page.click("[data-status-para=pronto]");
+     await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Pronto"));
++  });
++
++  await conferir("avisa carro pronto pelo WhatsApp", async () => {
++    const link = new URL(await page.getAttribute("#whats-pronto", "href"));
++    assert.strictEqual(link.origin + link.pathname, "https://wa.me/5511987654321");
++    assert.match(link.searchParams.get("text"), /está pronto pra retirar[\s\S]*R\$ 150,00/);
++    await alvosGrandes(page);
+     await page.click(".voltar a");
+     await page.waitForSelector(".grupo[data-status=pronto] .cartao");
+     assert.match(await page.textContent(".grupo[data-status=pronto]"), /ABC1D23/);

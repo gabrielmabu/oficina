@@ -2,6 +2,16 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-15 14:55 — Aviso de carro pronto pelo WhatsApp (Dev + Teste)
+
+- **O que entrou:** na OS pronta pra retirar, o botão "Avisar que está pronto pelo WhatsApp" abre a conversa com o
+  cliente já com o valor a pagar. Some quando a OS é entregue.
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/os/4` — a Strada pronta.
+- **Apoio (teste):** persona "o curioso" — relato com HTML, nome com aspas, emoji e 100 letras: já viravam texto e
+  eram cortados certo; agora há teste no servidor e no navegador. Cobertura do ramo 30% → 34%, essenciais 3 → 4.
+- **Prova:** `node loop/cli.js verificar` → `# fail 0` (13 testes) · `14 conferências — tudo certo` · `tudo verde`. Portão: PASSA.
+- Commit desta entrada.
+
 ## 2026-12-15 14:54 — Orçamento pelo WhatsApp (Dev + Produto)
 
 - **O que entrou:** na OS em orçamento ou aguardando aprovação, o botão verde "Mandar orçamento pelo WhatsApp" abre a

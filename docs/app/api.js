@@ -272,6 +272,15 @@ else if (typeof exports === 'object'){
     if (t.length < 10) return null;
     return "https://wa.me/" + (t.length <= 11 ? "55" + t : t) + "?text=" + encodeURIComponent(texto);
   }
+  function mensagemPronto(o) {
+    const primeiro = String(o.cliente || "").split(" ")[0];
+    return [
+      `Olá${primeiro ? ", " + primeiro : ""}! O ${o.modelo || "seu veículo"} (placa ${o.placa_vista}) está pronto pra retirar. 🚗`,
+      o.total ? `Valor do serviço (OS ${o.id}): *${reais(o.total)}*` : `OS ${o.id}`,
+      "",
+      "Te esperamos na oficina!",
+    ].join("\n");
+  }
   function mensagemOrcamento(o) {
     const qtd = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
     const primeiro = String(o.cliente || "").split(" ")[0];
@@ -311,6 +320,7 @@ else if (typeof exports === 'object'){
       const os = { ...o, km: o.km == null ? null : Number(o.km), placa_vista: mostrarPlaca(o.placa), status_nome: NOME_STATUS[o.status], itens, ...totais(o.id) };
       const podeMandar = itens.length > 0 && (o.status === "orcamento" || o.status === "aguardando");
       os.whatsapp_orcamento = podeMandar ? linkWhatsapp(o.telefone, mensagemOrcamento(os)) : null;
+      os.whatsapp_pronto = o.status === "pronto" ? linkWhatsapp(o.telefone, mensagemPronto(os)) : null;
       return os;
     }
 
@@ -412,7 +422,7 @@ else if (typeof exports === 'object'){
     return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, semear };
   }
 
-  return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento };
+  return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto };
 });
 
 ;

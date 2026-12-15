@@ -143,3 +143,26 @@ test("link do WhatsApp mantém o código do país e recusa telefone curto", () =
   assert.strictEqual(Oficina.linkWhatsapp("5521999998888", "oi"), "https://wa.me/5521999998888?text=oi");
   assert.strictEqual(Oficina.linkWhatsapp("1199999", "oi"), null);
 });
+
+test("avisa carro pronto pelo WhatsApp com o valor a pagar", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "servico", descricao: "Diagnóstico", valor: "90" });
+  let r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: "execucao" });
+  assert.strictEqual(r.dados.whatsapp_pronto, null, "em execução ainda não está pronto");
+  r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: "pronto" });
+  const texto = new URL(r.dados.whatsapp_pronto).searchParams.get("text");
+  assert.match(texto, /^Olá, Ana! O Onix 2021 \(placa ABC1D23\) está pronto pra retirar/);
+  assert.match(texto, /\*R\$ 90,00\*/);
+  r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: "entregue" });
+  assert.strictEqual(r.dados.whatsapp_pronto, null, "entregue não avisa de novo");
+});
+
+test("relato com HTML e nome com aspas e emoji voltam como texto, cortados no limite", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const r = await s.pedir("POST", "/api/os", { ...NOVA, nome: 'Zé "Bigode" 🔧 ' + "x".repeat(100), queixa: "<script>alert(1)</script>   barulho\n\nno motor" });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.dados.cliente.length, 80);
+  assert.ok(r.dados.cliente.startsWith('Zé "Bigode" 🔧'));
+  assert.strictEqual(r.dados.queixa, "<script>alert(1)</script> barulho no motor");
+});

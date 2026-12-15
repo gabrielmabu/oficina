@@ -3,6 +3,29 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-15 14:55 — Dev + Teste: Aviso de carro pronto pelo WhatsApp
+
+Commit `14548d6 (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Teste: relato com HTML e nome com aspas, emoji e 100 letras (persona 'o curioso') — já viravam texto e eram cortados certo; agora têm teste
+- o cliente não sabia que o carro ficou pronto
+
+**Implementado**
+
+- Na OS pronta, botão 'Avisar que está pronto pelo WhatsApp' com o valor a pagar
+- Some quando a OS é entregue
+- 2 testes de servidor e 1 conferência no navegador; o e2e digita HTML no relato e confere que aparece como texto
+
+**Pra ver no app:** app/#/os/4 — a Strada pronta: o botão verde avisa o cliente
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 0 espaços fora da grade
+
+**Saúde do código:** 656 linhas · maior arquivo lib/oficina.js (212) · 13 testes do servidor · 8 conferências no navegador · 6 rotas (0 sem teste aparente)
+
+**Código:** +51 −8 em 6 arquivo(s) ([o que mudou](2026-12-15-1455-dev/mudancas.diff))
+
 ## 2026-12-15 14:54 — Dev + Produto: Orçamento pelo WhatsApp
 
 Commit `a670dc5 (a rodada sobe no commit seguinte)`
