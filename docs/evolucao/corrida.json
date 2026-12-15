@@ -11,6 +11,15 @@
    "apoio": "designer",
    "item": "Página do cliente pra aprovar o orçamento num link",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-15T18:46:17.365Z",
+   "tipo": "fim_rodada",
+   "texto": "Cliente aprova o orçamento pelo link; juiz cego: 21 não atendem",
+   "commit": "bbb1946",
+   "portao": "PASSA",
+   "pra_ver": "app/aprovar.html?c=demo0000000000000001",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -24,5 +33,5 @@
   }
  ],
  "id": "2026-12-15T18:41:50.249Z",
- "atualizado": "2026-12-15T18:41:52.642Z"
+ "atualizado": "2026-12-15T18:46:17.365Z"
 }
