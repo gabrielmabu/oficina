@@ -2,6 +2,19 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-15 20:42 — Baixa do estoque pela OS (Dev + Produto)
+
+- **O que entrou:** no orçamento, o campo "Do estoque" escolhe a peça e preenche a descrição e o preço. Quando a OS
+  entra em execução (pelo botão ou pela aprovação do cliente no link), a quantidade sai do estoque — uma vez só.
+  Voltar pro orçamento devolve; tirar o item depois da baixa devolve; item novo com a OS andando sai na hora. O item
+  mostra "do estoque" ou "saiu do estoque". Bancos antigos ganham as colunas novas na hora.
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/os/1` — escolha uma peça do estoque, toque em "Cliente
+  aprovou: começar" e abra a aba Estoque.
+- **Apoio (produto):** estoque-pecas passou a "tem" (cobertura 53% → 57%, essenciais 5 → 6 de 9). A Prioridade alta
+  ficou vazia: subiu a próxima essencial do estudo, o caixa da oficina (primeiro pedaço: forma de pagamento e fiado).
+- **Prova:** `node loop/cli.js verificar` → `# fail 0` (25 testes) · `29 conferências — tudo certo` · `tudo verde`. Portão: PASSA.
+- Commit desta entrada.
+
 ## 2026-12-15 19:43 — Ilustração da oficina nas telas (Dev + Teste)
 
 - **O que entrou:** o primeiro passo da proposta de ilustração. Três desenhos feitos pra Rampa (SVG livre, em

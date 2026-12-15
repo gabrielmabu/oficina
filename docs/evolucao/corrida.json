@@ -1,42 +1,27 @@
 {
  "eventos": [
   {
-   "hora": "2026-12-15T22:41:35.388Z",
+   "hora": "2026-12-15T23:41:29.918Z",
    "tipo": "inicio"
   },
   {
-   "hora": "2026-12-15T22:41:35.663Z",
+   "hora": "2026-12-15T23:41:30.050Z",
    "tipo": "rodada",
    "entrega": "dev",
    "apoio": "produto",
-   "item": "(design) Ilustração da oficina",
+   "item": "(produto) Baixa do estoque pela OS",
    "rodada": 1
-  },
-  {
-   "hora": "2026-12-15T22:41:58.890Z",
-   "tipo": "rodada",
-   "entrega": "dev",
-   "apoio": "teste",
-   "item": "(design) Ilustração da oficina",
-   "rodada": 2
-  },
-  {
-   "hora": "2026-12-15T22:43:54.609Z",
-   "tipo": "fim_rodada",
-   "texto": "Ilustração da oficina",
-   "commit": "811e095",
-   "portao": "PASSA",
-   "pra_ver": "app/",
-   "rodada": 2
-  },
-  {
-   "hora": "2026-12-15T22:43:54.716Z",
-   "tipo": "fim",
-   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
-   "rodada": 2
   }
  ],
  "anteriores": [
+  {
+   "id": "2026-12-15T22:41:35.388Z",
+   "inicio": "2026-12-15T22:41:35.388Z",
+   "fim": "2026-12-15T22:43:54.716Z",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodadas": 2,
+   "tokens": null
+  },
   {
    "id": "2026-12-15T21:41:47.201Z",
    "inicio": "2026-12-15T21:41:47.201Z",
@@ -68,16 +53,8 @@
    "motivo": "caiu no meio, sem fim (o crédito acabou ou a sessão parou) — retomada pelo agendamento",
    "rodadas": 2,
    "tokens": null
-  },
-  {
-   "id": "2026-12-15T17:41:58.217Z",
-   "inicio": "2026-12-15T17:41:58.217Z",
-   "fim": "2026-12-15T17:55:41.357Z",
-   "motivo": "caiu no meio, sem fim (o crédito acabou ou a sessão parou) — retomada pelo agendamento",
-   "rodadas": 3,
-   "tokens": null
   }
  ],
- "id": "2026-12-15T22:41:35.388Z",
- "atualizado": "2026-12-15T22:43:54.716Z"
+ "id": "2026-12-15T23:41:29.918Z",
+ "atualizado": "2026-12-15T23:41:30.050Z"
 }

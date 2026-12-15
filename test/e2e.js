@@ -236,6 +236,27 @@ async function caminhoDaOficina(page, base) {
     assert.strictEqual(await page.$$eval("#form-nova svg.icone", (l) => l.length), 3, "ícones em veículo, cliente e relato");
     await semRolagemLateral(page);
   });
+
+  await conferir("baixa do estoque pela OS", async () => {
+    await page.evaluate(() => { location.hash = "#/os/1"; });
+    await page.waitForSelector("#peca-estoque");
+    await page.check("#tipo-servico");
+    assert.strictEqual(await page.isVisible("#peca-estoque"), false, "mão de obra não tem estoque");
+    await page.check("#tipo-peca");
+    await page.selectOption("#peca-estoque", { label: "Filtro de ar · tem 6" });
+    assert.strictEqual(await page.inputValue("#descricao"), "Filtro de ar");
+    assert.strictEqual(await page.inputValue("#valor"), "45,90");
+    await page.fill("#qtd", "2");
+    await page.click("#form-item button[type=submit]");
+    await page.waitForSelector(".itens li:has-text('Filtro de ar') .do-estoque");
+    await page.click("[data-status-para=execucao]");
+    await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("execução"));
+    assert.match(await page.textContent(".itens li:has-text('Filtro de ar') .do-estoque"), /saiu do estoque/);
+    await page.evaluate(() => { location.hash = "#/estoque"; });
+    await page.waitForSelector(".peca:has-text('Filtro de ar')");
+    assert.strictEqual(await page.textContent(".peca:has-text('Filtro de ar') .quantidade"), "4");
+    await alvosGrandes(page);
+  });
 }
 
 (async () => {

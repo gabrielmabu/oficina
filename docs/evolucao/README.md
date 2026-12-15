@@ -3,6 +3,33 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-15 20:42 — Dev + Produto: Baixa do estoque pela OS
+
+Commit `89619ad (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Produto: estoque-pecas passa a tem (cobertura 53% → 57%, essenciais 5 → 6); a Prioridade alta ficou vazia e subiu a próxima essencial do estudo: caixa da oficina (financeiro)
+- o estoque não sabia das peças usadas nas OS
+
+**Implementado**
+
+- No orçamento, 'Do estoque' escolhe a peça e preenche descrição e preço
+- Na execução (pelo botão ou pela aprovação do cliente no link) a quantidade sai do estoque, uma vez só
+- Voltar pro orçamento devolve; tirar o item depois da baixa devolve; item novo com a OS andando sai na hora
+- O item mostra 'do estoque' ou 'saiu do estoque'
+- 2 testes de servidor e 1 conferência no navegador
+
+**Pra ver no app:** app/#/os/1 — escolha uma peça do estoque, toque em 'Cliente aprovou' e veja o Estoque
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 1131 linhas · maior arquivo lib/oficina.js (364) · 25 testes do servidor · 16 conferências no navegador · 13 rotas (0 sem teste aparente)
+
+**Código:** +122 −10 em 7 arquivo(s) ([o que mudou](2026-12-15-2042-dev/mudancas.diff))
+
+<img src="2026-12-15-2042-dev/2-os.jpg" width="160" alt="Ordem de serviço">
+
 ## 2026-12-15 19:43 — Dev + Teste: Ilustração da oficina nas telas
 
 Commit `c77acfa (a rodada sobe no commit seguinte)`

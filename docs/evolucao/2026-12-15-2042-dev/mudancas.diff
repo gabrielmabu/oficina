@@ -1,0 +1,279 @@
+diff --git a/docs/backlog.md b/docs/backlog.md
+index 324778a..4d69d18 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -14,12 +14,12 @@ cadastro ou decisão do dono — a linha diz o quê).
+ - [x] (2026-12-15, commit da rodada 6) Histórico pela placa: buscar a placa no pátio e ver as OS anteriores do veículo (data, km, total, itens). Serve: tarefa 5. Pronto quando: e2e "histórico do veículo pela placa"; a prova vai pro capacidades.json (historico-placa).
+ - [x] (2026-12-15, commit da rodada 7) Ver as OS entregues (hoje elas somem do pátio): uma aba "Entregues" com as dos últimos 30 dias. Serve: tarefa 3. Pronto quando: e2e confere a OS entregue na aba.
+ - [x] (2026-12-15, commit da rodada 8) (produto) Estoque de peças — primeiro pedaço: aba Estoque com cadastro, + e − da quantidade e aviso de "acabando" (e2e "estoque de peças").
+-- [ ] (produto) Baixa do estoque pela OS: no orçamento, escolher a peça do estoque (preenche descrição e preço), e a quantidade sai do estoque quando a OS vai pra execução (volta se a OS voltar pro orçamento). Serve: tarefa 2. Pronto quando: teste da rota e e2e "baixa do estoque pela OS"; aí estoque-pecas vira "tem" no capacidades.json.
++- [x] (2026-12-15, commit da rodada 10) (produto) Baixa do estoque pela OS: no orçamento, escolher a peça do estoque (preenche descrição e preço), e a quantidade sai do estoque quando a OS vai pra execução (volta se a OS voltar pro orçamento). Serve: tarefa 2. Pronto quando: teste da rota e e2e "baixa do estoque pela OS"; aí estoque-pecas vira "tem" no capacidades.json.
++- [ ] (produto) Caixa da oficina — primeiro pedaço: ao entregar, marcar como foi pago (dinheiro, Pix, cartão ou fiado) e ver na aba Entregues o recebido e o que ficou fiado. Serve: tarefa 3. Pronto quando: teste da rota e e2e "caixa da oficina"; aí financeiro vira "parcial" no capacidades.json.
+ 
+ ## Prioridade média
+ 
+ - [ ] (produto) OS e orçamento pra imprimir ou salvar em PDF (folha de impressão do navegador, sem serviço de fora). Serve: tarefa 2. Pronto quando: e2e confere a folha de impressão com itens e total (impressao-os).
+-- [ ] (produto) Caixa da oficina: marcar a OS como paga (dinheiro, Pix, cartão) ao entregar, e o total recebido no dia. Pronto quando: teste e e2e (financeiro).
+ - [ ] (produto) Relatório do mês: faturamento, número de OS, ticket médio, serviços mais feitos. Pronto quando: teste e e2e (relatorios).
+ - [ ] Desfazer a remoção de um item do orçamento (toque errado com a mão suja). Pronto quando: e2e "desfaz remoção de item".
+ 
+diff --git a/docs/capacidades.json b/docs/capacidades.json
+index 4ff1439..f7cc2bd 100644
+--- a/docs/capacidades.json
++++ b/docs/capacidades.json
+@@ -169,14 +169,16 @@
+       "problema": "Peça que acabou só é descoberta com o carro desmontado",
+       "apps_com": 8,
+       "reclamada": 1,
+-      "estado": "parcial",
++      "estado": "tem",
+       "fontes": [
+         "una",
+         "mercadopago",
+         "comparativo-br"
+       ],
+-      "prova": "estoque de peças",
+-      "_parcial": "cadastro, quantidade e aviso de acabando; falta a baixa pela OS"
++      "prova": [
++        "estoque de peças",
++        "baixa do estoque pela OS"
++      ]
+     },
+     {
+       "id": "financeiro",
+diff --git a/lib/oficina.js b/lib/oficina.js
+index 87605ed..ca13f5d 100644
+--- a/lib/oficina.js
++++ b/lib/oficina.js
+@@ -107,6 +107,9 @@
+     if (!colunas.includes("aprovada_em")) db.exec("ALTER TABLE ordens ADD COLUMN aprovada_em TEXT");
+     for (const { id } of db.all("SELECT id FROM ordens WHERE codigo IS NULL", [])) db.run("UPDATE ordens SET codigo = ? WHERE id = ?", [sortearCodigo(), id]);
+     db.exec("CREATE UNIQUE INDEX IF NOT EXISTS ordens_codigo ON ordens(codigo)");
++    // A baixa do estoque: o item lembra de qual peça veio, e a OS lembra se a baixa já foi feita.
++    if (!colunas.includes("estoque_baixado")) db.exec("ALTER TABLE ordens ADD COLUMN estoque_baixado INTEGER NOT NULL DEFAULT 0");
++    if (!db.all("PRAGMA table_info(itens)", []).some((c) => c.name === "peca_id")) db.exec("ALTER TABLE itens ADD COLUMN peca_id INTEGER REFERENCES pecas(id)");
+     const agora = () => relogio().toISOString();
+ 
+     function totais(ordemId) {
+@@ -120,11 +123,11 @@
+ 
+     function obter(id) {
+       const o = db.get(
+-        `SELECT o.id, o.codigo, o.aprovada_em, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
++        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
+            FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id WHERE o.id = ?`, [Number(id)]);
+       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
+-      const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
+-        .map((i) => ({ ...i, qtd: Number(i.qtd), valor_centavos: Number(i.valor_centavos), subtotal: Math.round(Number(i.qtd) * Number(i.valor_centavos)) }));
++      const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos, peca_id FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
++        .map((i) => ({ ...i, peca_id: i.peca_id == null ? null : Number(i.peca_id), qtd: Number(i.qtd), valor_centavos: Number(i.valor_centavos), subtotal: Math.round(Number(i.qtd) * Number(i.valor_centavos)) }));
+       const os = { ...o, km: o.km == null ? null : Number(o.km), placa_vista: mostrarPlaca(o.placa), status_nome: NOME_STATUS[o.status], itens, ...totais(o.id) };
+       return enfeitar(os, null);
+     }
+@@ -230,18 +233,39 @@
+       return peca(db.get("SELECT id, nome, quantidade, minimo, preco_centavos FROM pecas WHERE id = ?", [p.id]));
+     }
+ 
++    // As etapas em que as peças já saíram da prateleira. Entrar nelas dá baixa; voltar pro orçamento devolve.
++    const COM_BAIXA = new Set(["execucao", "pronto", "entregue"]);
++    function moverEstoque(ordemId, sinal, soItem) {
++      const itens = db.all("SELECT peca_id, qtd FROM itens WHERE ordem_id = ? AND peca_id IS NOT NULL" + (soItem ? " AND id = ?" : ""), soItem ? [ordemId, soItem] : [ordemId]);
++      for (const i of itens) db.run("UPDATE pecas SET quantidade = quantidade + ? WHERE id = ?", [sinal * Number(i.qtd), i.peca_id]);
++    }
++    function acertarEstoque(o, novoStatus) {
++      const deve = COM_BAIXA.has(novoStatus);
++      if (deve && !Number(o.estoque_baixado)) { moverEstoque(o.id, -1); db.run("UPDATE ordens SET estoque_baixado = 1 WHERE id = ?", [o.id]); }
++      if (!deve && Number(o.estoque_baixado)) { moverEstoque(o.id, 1); db.run("UPDATE ordens SET estoque_baixado = 0 WHERE id = ?", [o.id]); }
++    }
++
+     function adicionarItem(id, d = {}) {
+       const o = obter(id);
+       if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: não dá mais pra mudar o orçamento.");
+       const tipo = d.tipo === "servico" ? "servico" : d.tipo === "peca" ? "peca" : null;
+       if (!tipo) throw new ErroOficina("Escolha se o item é peça ou mão de obra.");
++      let pecaId = null;
++      if (tipo === "peca" && d.peca_id != null && String(d.peca_id) !== "") {
++        const p = db.get("SELECT id, nome, preco_centavos FROM pecas WHERE id = ?", [Number(d.peca_id)]);
++        if (!p) throw new ErroOficina("Essa peça não está mais no estoque. Escolha outra ou ponha como peça avulsa.");
++        pecaId = p.id;
++        if (!texto(d.descricao, 120)) d = { ...d, descricao: p.nome };
++        if ((d.valor == null || String(d.valor).trim() === "") && d.valor_centavos == null) d = { ...d, valor_centavos: Number(p.preco_centavos) };
++      }
+       const descricao = texto(d.descricao, 120);
+       if (!descricao) throw new ErroOficina("Escreva a descrição do item (ex.: pastilha de freio dianteira).");
+       const qtd = Number(String(d.qtd == null || d.qtd === "" ? "1" : d.qtd).replace(",", "."));
+       if (!Number.isFinite(qtd) || qtd <= 0 || qtd > 999) throw new ErroOficina("A quantidade precisa ser maior que zero.");
+       const valor = d.valor_centavos != null ? Number(d.valor_centavos) : paraCentavos(d.valor);
+       if (!Number.isInteger(valor) || valor < 0 || valor > 100_000_000) throw new ErroOficina("Confira o valor: use só números, como 120,50.");
+-      db.run("INSERT INTO itens (ordem_id, tipo, descricao, qtd, valor_centavos) VALUES (?, ?, ?, ?, ?)", [o.id, tipo, descricao, qtd, valor]);
++      const item = db.run("INSERT INTO itens (ordem_id, tipo, descricao, qtd, valor_centavos, peca_id) VALUES (?, ?, ?, ?, ?, ?)", [o.id, tipo, descricao, qtd, valor, pecaId]).id;
++      if (pecaId && Number(o.estoque_baixado)) moverEstoque(o.id, -1, item);
+       if (o.aprovada_em && (o.status === "orcamento" || o.status === "aguardando")) db.run("UPDATE ordens SET aprovada_em = NULL WHERE id = ?", [o.id]);
+       db.run("UPDATE ordens SET atualizada_em = ? WHERE id = ?", [agora(), o.id]);
+       return obter(o.id);
+@@ -251,6 +275,7 @@
+       const o = obter(id);
+       if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: não dá mais pra mudar o orçamento.");
+       if (!o.itens.some((i) => i.id === Number(itemId))) throw new ErroOficina("Esse item já não está no orçamento.", 404);
++      if (Number(o.estoque_baixado)) moverEstoque(o.id, 1, Number(itemId));
+       db.run("DELETE FROM itens WHERE id = ? AND ordem_id = ?", [Number(itemId), o.id]);
+       db.run("UPDATE ordens SET atualizada_em = ? WHERE id = ?", [agora(), o.id]);
+       return obter(o.id);
+@@ -261,6 +286,7 @@
+       if (!NOME_STATUS[status]) throw new ErroOficina("Esse andamento não existe. Escolha um dos botões da ordem.");
+       if ((status === "orcamento" || status === "aguardando") && o.aprovada_em) db.run("UPDATE ordens SET aprovada_em = NULL WHERE id = ?", [o.id]);
+       if (status === "aguardando" && o.itens.length === 0) throw new ErroOficina("Ponha pelo menos um item no orçamento antes de mandar pra aprovação.");
++      acertarEstoque(o, status);
+       db.run("UPDATE ordens SET status = ?, atualizada_em = ? WHERE id = ?", [status, agora(), o.id]);
+       return obter(o.id);
+     }
+@@ -287,6 +313,7 @@
+       if (!o.itens.length) throw new ErroOficina("Esse orçamento ainda está vazio. A oficina vai mandar de novo quando estiver pronto.");
+       if (o.status !== "orcamento" && o.status !== "aguardando") throw new ErroOficina("Esse orçamento não está mais esperando aprovação. Fale com a oficina.");
+       const t = agora();
++      acertarEstoque(o, "execucao");
+       db.run("UPDATE ordens SET status = 'execucao', aprovada_em = ?, atualizada_em = ? WHERE id = ?", [t, t, o.id]);
+       return verAprovacao(codigo);
+     }
+diff --git a/public/app.js b/public/app.js
+index 1986c41..955f84e 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -208,12 +208,13 @@
+   // ---------- A ordem ----------
+   async function ordem(id) {
+     const o = await API.obter(id);
++    const estoque = o.status === "entregue" ? { pecas: [] } : await API.estoque();
+     const fechada = o.status === "entregue";
+     const itens = o.itens.length
+       ? `<ul class="itens">${o.itens.map((i) => `
+           <li data-item="${i.id}">
+             <span class="item-desc"><span class="etiqueta ${i.tipo}">${icone(i.tipo === "peca" ? "peca" : "mao_de_obra", 16)}${i.tipo === "peca" ? "Peça" : "Mão de obra"}</span> ${esc(i.descricao)}</span>
+-            <span class="item-valor">${qtdVista(i.qtd)} × ${reais(i.valor_centavos)} = <strong>${reais(i.subtotal)}</strong></span>
++            <span class="item-valor">${qtdVista(i.qtd)} × ${reais(i.valor_centavos)} = <strong>${reais(i.subtotal)}</strong>${i.peca_id ? `<span class="do-estoque">${o.estoque_baixado ? "saiu do estoque" : "do estoque"}</span>` : ""}</span>
+             ${fechada ? "" : `<button type="button" class="botao-remover" data-remover="${i.id}" aria-label="Tirar ${esc(i.descricao)} do orçamento">${icone("lixeira", 18)}Tirar</button>`}
+           </li>`).join("")}</ul>`
+       : `<p class="nada">Nenhum item ainda. Ponha as peças e a mão de obra abaixo.</p>`;
+@@ -246,6 +247,13 @@
+           <span><input type="radio" id="tipo-peca" name="tipo" value="peca" checked><label for="tipo-peca">Peça</label></span>
+           <span><input type="radio" id="tipo-servico" name="tipo" value="servico"><label for="tipo-servico">Mão de obra</label></span>
+         </fieldset>
++        <span id="campo-estoque" class="campo-estoque">
++          <label for="peca-estoque">Do estoque</label>
++          <select id="peca-estoque" name="peca_id">
++            <option value="">Peça avulsa (fora do estoque)</option>
++            ${estoque.pecas.map((p) => `<option value="${p.id}" data-nome="${esc(p.nome)}" data-preco="${p.preco_centavos}">${esc(p.nome)} · tem ${qtdVista(p.quantidade)}</option>`).join("")}
++          </select>
++        </span>
+         <label for="descricao">Descrição</label>
+         <input id="descricao" name="descricao" required maxlength="120" placeholder="Pastilha de freio dianteira" enterkeyhint="next">
+         <div class="lado-a-lado">
+@@ -267,6 +275,21 @@
+       catch (e) { falha(e); }
+     }));
+     const form = document.getElementById("form-item");
++    if (form) {
++      // Peça do estoque: escolher preenche a descrição e o preço; mão de obra não tem estoque.
++      const sel = document.getElementById("peca-estoque");
++      sel.addEventListener("change", () => {
++        const op = sel.selectedOptions[0];
++        if (!op.value) return;
++        document.getElementById("descricao").value = op.dataset.nome;
++        if (Number(op.dataset.preco)) document.getElementById("valor").value = (Number(op.dataset.preco) / 100).toFixed(2).replace(".", ",");
++      });
++      form.querySelectorAll("input[name=tipo]").forEach((r) => r.addEventListener("change", () => {
++        const peca = form.querySelector("input[name=tipo]:checked").value === "peca";
++        document.getElementById("campo-estoque").hidden = !peca;
++        if (!peca) sel.value = "";
++      }));
++    }
+     if (form) form.addEventListener("submit", async (ev) => {
+       ev.preventDefault();
+       const erro = document.getElementById("erro-item");
+diff --git a/public/estilo.css b/public/estilo.css
+index c1ba5d3..2d3bbb5 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -131,3 +131,7 @@ legend .icone, label .icone { vertical-align: -4px; margin-right: 8px; color: va
+ .topo-sub { font-size: 14px; opacity: .9; }
+ .cliente .resposta { text-align: center; }
+ .cliente .resposta p:first-child { justify-content: center; }
++.campo-estoque { display: grid; gap: 4px; }
++.campo-estoque[hidden] { display: none; }
++select { font: inherit; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid #8a94a3; border-radius: 8px; background: var(--branco); color: var(--texto); }
++.do-estoque { display: block; font-size: 12px; color: var(--suave); }
+diff --git a/test/api.test.js b/test/api.test.js
+index e9adc46..1d71a08 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -315,3 +315,38 @@ test("estoque com dado errado volta frase inteira", async (t) => {
+   r = await s.pedir("POST", `/api/estoque/${p.id}/ajuste`, { delta: "zero" });
+   assert.strictEqual(r.status, 400);
+ });
++
++test("baixa do estoque pela OS: sai na execução, volta se a OS voltar pro orçamento", async (t) => {
++  const s = await subir(); t.after(s.fechar);
++  const { dados: peca } = await s.pedir("POST", "/api/estoque", { nome: "Filtro de óleo", quantidade: 5, minimo: 1, preco: "35,00" });
++  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
++  let r = await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", peca_id: peca.id, qtd: 2 });
++  assert.strictEqual(r.dados.itens[0].descricao, "Filtro de óleo", "a descrição vem do estoque");
++  assert.strictEqual(r.dados.itens[0].valor_centavos, 3500, "o preço vem do estoque");
++  const qtd = async () => (await s.pedir("GET", "/api/estoque")).dados.pecas.find((p) => p.id === peca.id).quantidade;
++  assert.strictEqual(await qtd(), 5, "no orçamento ainda não sai");
++  await s.pedir("POST", `/api/os/${os.id}/status`, { status: "execucao" });
++  assert.strictEqual(await qtd(), 3, "na execução sai");
++  await s.pedir("POST", `/api/os/${os.id}/status`, { status: "pronto" });
++  assert.strictEqual(await qtd(), 3, "não sai duas vezes");
++  r = await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", peca_id: peca.id, qtd: 1 });
++  assert.strictEqual(await qtd(), 2, "item novo com a OS andando sai na hora");
++  await s.pedir("DELETE", `/api/os/${os.id}/itens/${r.dados.itens[1].id}`);
++  assert.strictEqual(await qtd(), 3, "tirar o item devolve");
++  await s.pedir("POST", `/api/os/${os.id}/status`, { status: "orcamento" });
++  assert.strictEqual(await qtd(), 5, "voltar pro orçamento devolve tudo");
++});
++
++test("aprovação do cliente pelo link também dá baixa no estoque", async (t) => {
++  const s = await subir(); t.after(s.fechar);
++  const { dados: peca } = await s.pedir("POST", "/api/estoque", { nome: "Vela", quantidade: 4 });
++  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
++  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", peca_id: peca.id, qtd: 4, valor: "20" });
++  await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
++  const { dados } = await s.pedir("GET", "/api/estoque");
++  assert.strictEqual(dados.pecas[0].quantidade, 0);
++  assert.strictEqual(dados.pecas[0].acabando, true);
++  const r = await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", peca_id: 999, valor: "1" });
++  assert.strictEqual(r.status, 400);
++  assert.match(r.dados.erro, /não está mais no estoque/);
++});
+diff --git a/test/e2e.js b/test/e2e.js
+index d5c1c1c..e77f282 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -236,6 +236,27 @@ async function caminhoDaOficina(page, base) {
+     assert.strictEqual(await page.$$eval("#form-nova svg.icone", (l) => l.length), 3, "ícones em veículo, cliente e relato");
+     await semRolagemLateral(page);
+   });
++
++  await conferir("baixa do estoque pela OS", async () => {
++    await page.evaluate(() => { location.hash = "#/os/1"; });
++    await page.waitForSelector("#peca-estoque");
++    await page.check("#tipo-servico");
++    assert.strictEqual(await page.isVisible("#peca-estoque"), false, "mão de obra não tem estoque");
++    await page.check("#tipo-peca");
++    await page.selectOption("#peca-estoque", { label: "Filtro de ar · tem 6" });
++    assert.strictEqual(await page.inputValue("#descricao"), "Filtro de ar");
++    assert.strictEqual(await page.inputValue("#valor"), "45,90");
++    await page.fill("#qtd", "2");
++    await page.click("#form-item button[type=submit]");
++    await page.waitForSelector(".itens li:has-text('Filtro de ar') .do-estoque");
++    await page.click("[data-status-para=execucao]");
++    await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("execução"));
++    assert.match(await page.textContent(".itens li:has-text('Filtro de ar') .do-estoque"), /saiu do estoque/);
++    await page.evaluate(() => { location.hash = "#/estoque"; });
++    await page.waitForSelector(".peca:has-text('Filtro de ar')");
++    assert.strictEqual(await page.textContent(".peca:has-text('Filtro de ar') .quantidade"), "4");
++    await alvosGrandes(page);
++  });
+ }
+ 
+ (async () => {

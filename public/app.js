@@ -208,12 +208,13 @@
   // ---------- A ordem ----------
   async function ordem(id) {
     const o = await API.obter(id);
+    const estoque = o.status === "entregue" ? { pecas: [] } : await API.estoque();
     const fechada = o.status === "entregue";
     const itens = o.itens.length
       ? `<ul class="itens">${o.itens.map((i) => `
           <li data-item="${i.id}">
             <span class="item-desc"><span class="etiqueta ${i.tipo}">${icone(i.tipo === "peca" ? "peca" : "mao_de_obra", 16)}${i.tipo === "peca" ? "Peça" : "Mão de obra"}</span> ${esc(i.descricao)}</span>
-            <span class="item-valor">${qtdVista(i.qtd)} × ${reais(i.valor_centavos)} = <strong>${reais(i.subtotal)}</strong></span>
+            <span class="item-valor">${qtdVista(i.qtd)} × ${reais(i.valor_centavos)} = <strong>${reais(i.subtotal)}</strong>${i.peca_id ? `<span class="do-estoque">${o.estoque_baixado ? "saiu do estoque" : "do estoque"}</span>` : ""}</span>
             ${fechada ? "" : `<button type="button" class="botao-remover" data-remover="${i.id}" aria-label="Tirar ${esc(i.descricao)} do orçamento">${icone("lixeira", 18)}Tirar</button>`}
           </li>`).join("")}</ul>`
       : `<p class="nada">Nenhum item ainda. Ponha as peças e a mão de obra abaixo.</p>`;
@@ -246,6 +247,13 @@
           <span><input type="radio" id="tipo-peca" name="tipo" value="peca" checked><label for="tipo-peca">Peça</label></span>
           <span><input type="radio" id="tipo-servico" name="tipo" value="servico"><label for="tipo-servico">Mão de obra</label></span>
         </fieldset>
+        <span id="campo-estoque" class="campo-estoque">
+          <label for="peca-estoque">Do estoque</label>
+          <select id="peca-estoque" name="peca_id">
+            <option value="">Peça avulsa (fora do estoque)</option>
+            ${estoque.pecas.map((p) => `<option value="${p.id}" data-nome="${esc(p.nome)}" data-preco="${p.preco_centavos}">${esc(p.nome)} · tem ${qtdVista(p.quantidade)}</option>`).join("")}
+          </select>
+        </span>
         <label for="descricao">Descrição</label>
         <input id="descricao" name="descricao" required maxlength="120" placeholder="Pastilha de freio dianteira" enterkeyhint="next">
         <div class="lado-a-lado">
@@ -267,6 +275,21 @@
       catch (e) { falha(e); }
     }));
     const form = document.getElementById("form-item");
+    if (form) {
+      // Peça do estoque: escolher preenche a descrição e o preço; mão de obra não tem estoque.
+      const sel = document.getElementById("peca-estoque");
+      sel.addEventListener("change", () => {
+        const op = sel.selectedOptions[0];
+        if (!op.value) return;
+        document.getElementById("descricao").value = op.dataset.nome;
+        if (Number(op.dataset.preco)) document.getElementById("valor").value = (Number(op.dataset.preco) / 100).toFixed(2).replace(".", ",");
+      });
+      form.querySelectorAll("input[name=tipo]").forEach((r) => r.addEventListener("change", () => {
+        const peca = form.querySelector("input[name=tipo]:checked").value === "peca";
+        document.getElementById("campo-estoque").hidden = !peca;
+        if (!peca) sel.value = "";
+      }));
+    }
     if (form) form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const erro = document.getElementById("erro-item");

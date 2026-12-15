@@ -169,14 +169,16 @@
       "problema": "Peça que acabou só é descoberta com o carro desmontado",
       "apps_com": 8,
       "reclamada": 1,
-      "estado": "parcial",
+      "estado": "tem",
       "fontes": [
         "una",
         "mercadopago",
         "comparativo-br"
       ],
-      "prova": "estoque de peças",
-      "_parcial": "cadastro, quantidade e aviso de acabando; falta a baixa pela OS"
+      "prova": [
+        "estoque de peças",
+        "baixa do estoque pela OS"
+      ]
     },
     {
       "id": "financeiro",

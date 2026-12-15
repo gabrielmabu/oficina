@@ -322,6 +322,9 @@ else if (typeof exports === 'object'){
     if (!colunas.includes("aprovada_em")) db.exec("ALTER TABLE ordens ADD COLUMN aprovada_em TEXT");
     for (const { id } of db.all("SELECT id FROM ordens WHERE codigo IS NULL", [])) db.run("UPDATE ordens SET codigo = ? WHERE id = ?", [sortearCodigo(), id]);
     db.exec("CREATE UNIQUE INDEX IF NOT EXISTS ordens_codigo ON ordens(codigo)");
+    // A baixa do estoque: o item lembra de qual peça veio, e a OS lembra se a baixa já foi feita.
+    if (!colunas.includes("estoque_baixado")) db.exec("ALTER TABLE ordens ADD COLUMN estoque_baixado INTEGER NOT NULL DEFAULT 0");
+    if (!db.all("PRAGMA table_info(itens)", []).some((c) => c.name === "peca_id")) db.exec("ALTER TABLE itens ADD COLUMN peca_id INTEGER REFERENCES pecas(id)");
     const agora = () => relogio().toISOString();
 
     function totais(ordemId) {
@@ -335,11 +338,11 @@ else if (typeof exports === 'object'){
 
     function obter(id) {
       const o = db.get(
-        `SELECT o.id, o.codigo, o.aprovada_em, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
+        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
            FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id WHERE o.id = ?`, [Number(id)]);
       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
-      const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
-        .map((i) => ({ ...i, qtd: Number(i.qtd), valor_centavos: Number(i.valor_centavos), subtotal: Math.round(Number(i.qtd) * Number(i.valor_centavos)) }));
+      const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos, peca_id FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
+        .map((i) => ({ ...i, peca_id: i.peca_id == null ? null : Number(i.peca_id), qtd: Number(i.qtd), valor_centavos: Number(i.valor_centavos), subtotal: Math.round(Number(i.qtd) * Number(i.valor_centavos)) }));
       const os = { ...o, km: o.km == null ? null : Number(o.km), placa_vista: mostrarPlaca(o.placa), status_nome: NOME_STATUS[o.status], itens, ...totais(o.id) };
       return enfeitar(os, null);
     }
@@ -445,18 +448,39 @@ else if (typeof exports === 'object'){
       return peca(db.get("SELECT id, nome, quantidade, minimo, preco_centavos FROM pecas WHERE id = ?", [p.id]));
     }
 
+    // As etapas em que as peças já saíram da prateleira. Entrar nelas dá baixa; voltar pro orçamento devolve.
+    const COM_BAIXA = new Set(["execucao", "pronto", "entregue"]);
+    function moverEstoque(ordemId, sinal, soItem) {
+      const itens = db.all("SELECT peca_id, qtd FROM itens WHERE ordem_id = ? AND peca_id IS NOT NULL" + (soItem ? " AND id = ?" : ""), soItem ? [ordemId, soItem] : [ordemId]);
+      for (const i of itens) db.run("UPDATE pecas SET quantidade = quantidade + ? WHERE id = ?", [sinal * Number(i.qtd), i.peca_id]);
+    }
+    function acertarEstoque(o, novoStatus) {
+      const deve = COM_BAIXA.has(novoStatus);
+      if (deve && !Number(o.estoque_baixado)) { moverEstoque(o.id, -1); db.run("UPDATE ordens SET estoque_baixado = 1 WHERE id = ?", [o.id]); }
+      if (!deve && Number(o.estoque_baixado)) { moverEstoque(o.id, 1); db.run("UPDATE ordens SET estoque_baixado = 0 WHERE id = ?", [o.id]); }
+    }
+
     function adicionarItem(id, d = {}) {
       const o = obter(id);
       if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: não dá mais pra mudar o orçamento.");
       const tipo = d.tipo === "servico" ? "servico" : d.tipo === "peca" ? "peca" : null;
       if (!tipo) throw new ErroOficina("Escolha se o item é peça ou mão de obra.");
+      let pecaId = null;
+      if (tipo === "peca" && d.peca_id != null && String(d.peca_id) !== "") {
+        const p = db.get("SELECT id, nome, preco_centavos FROM pecas WHERE id = ?", [Number(d.peca_id)]);
+        if (!p) throw new ErroOficina("Essa peça não está mais no estoque. Escolha outra ou ponha como peça avulsa.");
+        pecaId = p.id;
+        if (!texto(d.descricao, 120)) d = { ...d, descricao: p.nome };
+        if ((d.valor == null || String(d.valor).trim() === "") && d.valor_centavos == null) d = { ...d, valor_centavos: Number(p.preco_centavos) };
+      }
       const descricao = texto(d.descricao, 120);
       if (!descricao) throw new ErroOficina("Escreva a descrição do item (ex.: pastilha de freio dianteira).");
       const qtd = Number(String(d.qtd == null || d.qtd === "" ? "1" : d.qtd).replace(",", "."));
       if (!Number.isFinite(qtd) || qtd <= 0 || qtd > 999) throw new ErroOficina("A quantidade precisa ser maior que zero.");
       const valor = d.valor_centavos != null ? Number(d.valor_centavos) : paraCentavos(d.valor);
       if (!Number.isInteger(valor) || valor < 0 || valor > 100_000_000) throw new ErroOficina("Confira o valor: use só números, como 120,50.");
-      db.run("INSERT INTO itens (ordem_id, tipo, descricao, qtd, valor_centavos) VALUES (?, ?, ?, ?, ?)", [o.id, tipo, descricao, qtd, valor]);
+      const item = db.run("INSERT INTO itens (ordem_id, tipo, descricao, qtd, valor_centavos, peca_id) VALUES (?, ?, ?, ?, ?, ?)", [o.id, tipo, descricao, qtd, valor, pecaId]).id;
+      if (pecaId && Number(o.estoque_baixado)) moverEstoque(o.id, -1, item);
       if (o.aprovada_em && (o.status === "orcamento" || o.status === "aguardando")) db.run("UPDATE ordens SET aprovada_em = NULL WHERE id = ?", [o.id]);
       db.run("UPDATE ordens SET atualizada_em = ? WHERE id = ?", [agora(), o.id]);
       return obter(o.id);
@@ -466,6 +490,7 @@ else if (typeof exports === 'object'){
       const o = obter(id);
       if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: não dá mais pra mudar o orçamento.");
       if (!o.itens.some((i) => i.id === Number(itemId))) throw new ErroOficina("Esse item já não está no orçamento.", 404);
+      if (Number(o.estoque_baixado)) moverEstoque(o.id, 1, Number(itemId));
       db.run("DELETE FROM itens WHERE id = ? AND ordem_id = ?", [Number(itemId), o.id]);
       db.run("UPDATE ordens SET atualizada_em = ? WHERE id = ?", [agora(), o.id]);
       return obter(o.id);
@@ -476,6 +501,7 @@ else if (typeof exports === 'object'){
       if (!NOME_STATUS[status]) throw new ErroOficina("Esse andamento não existe. Escolha um dos botões da ordem.");
       if ((status === "orcamento" || status === "aguardando") && o.aprovada_em) db.run("UPDATE ordens SET aprovada_em = NULL WHERE id = ?", [o.id]);
       if (status === "aguardando" && o.itens.length === 0) throw new ErroOficina("Ponha pelo menos um item no orçamento antes de mandar pra aprovação.");
+      acertarEstoque(o, status);
       db.run("UPDATE ordens SET status = ?, atualizada_em = ? WHERE id = ?", [status, agora(), o.id]);
       return obter(o.id);
     }
@@ -502,6 +528,7 @@ else if (typeof exports === 'object'){
       if (!o.itens.length) throw new ErroOficina("Esse orçamento ainda está vazio. A oficina vai mandar de novo quando estiver pronto.");
       if (o.status !== "orcamento" && o.status !== "aguardando") throw new ErroOficina("Esse orçamento não está mais esperando aprovação. Fale com a oficina.");
       const t = agora();
+      acertarEstoque(o, "execucao");
       db.run("UPDATE ordens SET status = 'execucao', aprovada_em = ?, atualizada_em = ? WHERE id = ?", [t, t, o.id]);
       return verAprovacao(codigo);
     }
