@@ -1,0 +1,121 @@
+const { test } = require("node:test");
+const assert = require("node:assert");
+const { montarApp } = require("../server");
+const Oficina = require("../lib/oficina");
+
+async function subir(demo = false) {
+  const app = montarApp({ dbPath: ":memory:", demo });
+  const srv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const pedir = async (metodo, url, corpo) => {
+    const r = await fetch(base + url, { method: metodo, headers: { "Content-Type": "application/json" }, body: corpo ? JSON.stringify(corpo) : undefined });
+    return { status: r.status, dados: await r.json() };
+  };
+  return { pedir, fechar: () => new Promise((ok) => srv.close(ok)) };
+}
+
+const NOVA = { placa: "abc-1d23", modelo: "Onix 2021", nome: "Ana Dias", telefone: "(11) 98765-4321", km: "48.210", queixa: "Barulho no freio" };
+
+test("abre ordem de serviço com cliente, veículo e relato", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const r = await s.pedir("POST", "/api/os", NOVA);
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.dados.placa, "ABC1D23");
+  assert.strictEqual(r.dados.cliente, "Ana Dias");
+  assert.strictEqual(r.dados.telefone, "11987654321");
+  assert.strictEqual(r.dados.km, 48210);
+  assert.strictEqual(r.dados.status, "orcamento");
+  const lida = await s.pedir("GET", "/api/os/" + r.dados.id);
+  assert.strictEqual(lida.dados.queixa, "Barulho no freio");
+});
+
+test("ordem sem placa válida, nome ou relato volta frase inteira", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  for (const [campo, valor, trecho] of [["placa", "12", "placa"], ["nome", " ", "nome do cliente"], ["queixa", "", "relatou"], ["telefone", "1234", "DDD"]]) {
+    const r = await s.pedir("POST", "/api/os", { ...NOVA, [campo]: valor });
+    assert.strictEqual(r.status, 400, campo);
+    assert.match(r.dados.erro, new RegExp(trecho), campo);
+    assert.match(r.dados.erro, /\.$/, "frase inteira");
+  }
+});
+
+test("mesma placa volta reaproveita o veículo e o cliente", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  await s.pedir("POST", "/api/os", NOVA);
+  const r = await s.pedir("POST", "/api/os", { ...NOVA, placa: "ABC1D23", telefone: "", queixa: "Revisão" });
+  assert.strictEqual(r.dados.telefone, "11987654321");
+  assert.strictEqual(r.dados.id, 2);
+});
+
+test("orçamento soma peças e mão de obra", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "Óleo 5W30", qtd: "4", valor: "48,50" });
+  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "Filtro", valor: "1.035,00" });
+  const r = await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "servico", descricao: "Troca", qtd: "1,5", valor: "100" });
+  assert.strictEqual(r.dados.pecas, 4 * 4850 + 103500);
+  assert.strictEqual(r.dados.servicos, 15000);
+  assert.strictEqual(r.dados.total, 4 * 4850 + 103500 + 15000);
+  assert.strictEqual(r.dados.itens.length, 3);
+  const sem = await s.pedir("DELETE", `/api/os/${os.id}/itens/${r.dados.itens[0].id}`);
+  assert.strictEqual(sem.dados.pecas, 103500);
+  const de_novo = await s.pedir("DELETE", `/api/os/${os.id}/itens/${r.dados.itens[0].id}`);
+  assert.strictEqual(de_novo.status, 404);
+});
+
+test("item com valor ou descrição errados volta frase inteira", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  for (const corpo of [{ tipo: "peca", descricao: "X", valor: "abc" }, { tipo: "peca", descricao: "", valor: "10" }, { tipo: "x", descricao: "X", valor: "10" }, { tipo: "peca", descricao: "X", qtd: "0", valor: "10" }]) {
+    const r = await s.pedir("POST", `/api/os/${os.id}/itens`, corpo);
+    assert.strictEqual(r.status, 400, JSON.stringify(corpo));
+    assert.match(r.dados.erro, /\.$/);
+  }
+});
+
+test("andamento da ordem: aprovação pede orçamento e entregue trava o orçamento", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  let r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: "aguardando" });
+  assert.strictEqual(r.status, 400);
+  assert.match(r.dados.erro, /pelo menos um item/);
+  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "servico", descricao: "Diagnóstico", valor: "90" });
+  for (const st of ["aguardando", "execucao", "pronto", "entregue"]) {
+    r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: st });
+    assert.strictEqual(r.dados.status, st);
+  }
+  r = await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "X", valor: "1" });
+  assert.strictEqual(r.status, 400);
+  r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: "voando" });
+  assert.strictEqual(r.status, 400);
+});
+
+test("pátio agrupa as ordens por andamento", async (t) => {
+  const s = await subir(true); t.after(s.fechar);
+  const { dados } = await s.pedir("GET", "/api/os");
+  assert.deepStrictEqual(dados.grupos.map((g) => g.id), ["orcamento", "aguardando", "execucao", "pronto"]);
+  assert.strictEqual(dados.abertas, 4);
+  const aguardando = dados.grupos.find((g) => g.id === "aguardando").ordens[0];
+  assert.strictEqual(aguardando.placa_vista, "RIO2A18");
+  assert.strictEqual(aguardando.total, 18990 + 4200 + 15000);
+});
+
+test("ordem que não existe e rota desconhecida voltam frase inteira", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const r = await s.pedir("GET", "/api/os/999");
+  assert.strictEqual(r.status, 404);
+  assert.match(r.dados.erro, /Não achei/);
+  const x = await s.pedir("GET", "/api/nada");
+  assert.strictEqual(x.status, 404);
+});
+
+test("placa antiga e Mercosul, e valores em reais", () => {
+  assert.strictEqual(Oficina.normalizarPlaca("ghi-4521"), "GHI4521");
+  assert.strictEqual(Oficina.normalizarPlaca("BRA 3E45"), "BRA3E45");
+  assert.strictEqual(Oficina.normalizarPlaca("AB12345"), null);
+  assert.strictEqual(Oficina.mostrarPlaca("GHI4521"), "GHI-4521");
+  assert.strictEqual(Oficina.paraCentavos("1.234,56"), 123456);
+  assert.strictEqual(Oficina.paraCentavos("R$ 89,9"), 8990);
+  assert.strictEqual(Oficina.paraCentavos("12,345"), null);
+  assert.strictEqual(Oficina.reais(123456), "R$ 1.234,56");
+});

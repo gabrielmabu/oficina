@@ -1,0 +1,858 @@
+[
+  {
+    "pasta": "2026-12-15-1448-montagem",
+    "diff": {
+      "mais": 11068,
+      "menos": 0,
+      "arquivos": [
+        {
+          "arquivo": ".claude/settings.json",
+          "mais": 5,
+          "menos": 0
+        },
+        {
+          "arquivo": ".gitignore",
+          "mais": 3,
+          "menos": 0
+        },
+        {
+          "arquivo": ".mcp.json",
+          "mais": 11,
+          "menos": 0
+        },
+        {
+          "arquivo": "CLAUDE.md",
+          "mais": 27,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/.nojekyll",
+          "mais": 1,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/app/api.js",
+          "mais": 421,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/app/app.js",
+          "mais": 182,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/app/estilo.css",
+          "mais": 96,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/app/index.html",
+          "mais": 20,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/app/sql-wasm.wasm",
+          "mais": 3881,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/backlog.md",
+          "mais": 33,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/capacidades.json",
+          "mais": 35,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/decisoes/2026-12-15-montagem.md",
+          "mais": 38,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/decisoes/atritos-do-loop.md",
+          "mais": 6,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/decisoes/placar.md",
+          "mais": 36,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/diario.md",
+          "mais": 3,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/index.html",
+          "mais": 264,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/projeto.json",
+          "mais": 35,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/regua.md",
+          "mais": 7,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/rotina.md",
+          "mais": 3,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/visao.md",
+          "mais": 11,
+          "menos": 0
+        },
+        {
+          "arquivo": "docs/widget.js",
+          "mais": 164,
+          "menos": 0
+        },
+        {
+          "arquivo": "lib/banco.js",
+          "mais": 16,
+          "menos": 0
+        },
+        {
+          "arquivo": "lib/oficina.js",
+          "mais": 176,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop.config.json",
+          "mais": 234,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/CONTRIBUINDO.md",
+          "mais": 35,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/PARTIDA.md",
+          "mais": 102,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/PROTOCOLO.md",
+          "mais": 49,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/README.md",
+          "mais": 87,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/REVISAO.md",
+          "mais": 18,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/capacidades.js",
+          "mais": 84,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/captura.js",
+          "mais": 127,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/ciclo.js",
+          "mais": 94,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/cli.js",
+          "mais": 81,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/contribuir.js",
+          "mais": 137,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/corrida.js",
+          "mais": 221,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/critico/busca.js",
+          "mais": 67,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/critico/design.js",
+          "mais": 67,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/critico/referencias.js",
+          "mais": 199,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/doutor.js",
+          "mais": 46,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/evolucao.html",
+          "mais": 263,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/evolucao.js",
+          "mais": 326,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/exemplos/fila-viva.loop.config.json",
+          "mais": 634,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/imagem.js",
+          "mais": 24,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/init.js",
+          "mais": 229,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/juiz.js",
+          "mais": 195,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/mcp.js",
+          "mais": 105,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/nichos/personal-trainer/capacidades.json",
+          "mais": 332,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/nichos/pet-shop/backlog.md",
+          "mais": 26,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/nichos/pet-shop/decisao.md",
+          "mais": 41,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/nichos/pet-shop/nicho.json",
+          "mais": 20,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/package.json",
+          "mais": 12,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/padroes.js",
+          "mais": 117,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/painel-widget.js",
+          "mais": 164,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/painel.html",
+          "mais": 17,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/painel.js",
+          "mais": 103,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/papeis/arquiteto.md",
+          "mais": 25,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/papeis/designer.md",
+          "mais": 23,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/papeis/dev.md",
+          "mais": 12,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/papeis/dono.md",
+          "mais": 4,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/papeis/juiz.md",
+          "mais": 14,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/papeis/montagem.md",
+          "mais": 58,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/papeis/produto.md",
+          "mais": 22,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/papeis/teste.md",
+          "mais": 8,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/portao.js",
+          "mais": 90,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/rotina.md",
+          "mais": 141,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/saude.js",
+          "mais": 41,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/site.js",
+          "mais": 90,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/verificar.js",
+          "mais": 47,
+          "menos": 0
+        },
+        {
+          "arquivo": "loop/vigia.js",
+          "mais": 68,
+          "menos": 0
+        },
+        {
+          "arquivo": "package.json",
+          "mais": 25,
+          "menos": 0
+        },
+        {
+          "arquivo": "public/api.js",
+          "mais": 23,
+          "menos": 0
+        },
+        {
+          "arquivo": "public/app.js",
+          "mais": 182,
+          "menos": 0
+        },
+        {
+          "arquivo": "public/estilo.css",
+          "mais": 98,
+          "menos": 0
+        },
+        {
+          "arquivo": "public/index.html",
+          "mais": 19,
+          "menos": 0
+        },
+        {
+          "arquivo": "scripts/demo-api.js",
+          "mais": 28,
+          "menos": 0
+        },
+        {
+          "arquivo": "scripts/demo.js",
+          "mais": 23,
+          "menos": 0
+        },
+        {
+          "arquivo": "server.js",
+          "mais": 45,
+          "menos": 0
+        },
+        {
+          "arquivo": "test/api.test.js",
+          "mais": 121,
+          "menos": 0
+        },
+        {
+          "arquivo": "test/e2e.js",
+          "mais": 131,
+          "menos": 0
+        }
+      ],
+      "cortado": true,
+      "tem_patch": true
+    },
+    "data": "2026-12-15T17:48:25.579Z",
+    "papel": "Montagem",
+    "titulo": "Rampa: pátio, ordem de serviço e orçamento no celular",
+    "commit": null,
+    "identificado": [
+      "Produto: estudo do ramo com 10 apps de oficina — cobertura 26%, essenciais 3 de 9",
+      "sem app: o loop não tinha o que ver"
+    ],
+    "implementado": [
+      "Pátio por etapa (orçamento, aprovação, execução, pronto)",
+      "Nova ordem de serviço com placa antiga e Mercosul, cliente e relato",
+      "Orçamento com peças e mão de obra somados, e o andamento da OS",
+      "Demonstração estática pro Pages (sql.js)",
+      "npm test (9) e e2e a 327px (10 conferências)"
+    ],
+    "pra_ver": "app/ — abra 'Pátio', toque num carro, ponha um item no orçamento",
+    "prints": [
+      {
+        "arquivo": "1-patio.jpg",
+        "tela": "Pátio",
+        "caminho": "2026-12-15-1448-montagem/1-patio.jpg",
+        "mudou": "nova"
+      },
+      {
+        "arquivo": "2-os.jpg",
+        "tela": "Ordem de serviço",
+        "caminho": "2026-12-15-1448-montagem/2-os.jpg",
+        "mudou": "nova"
+      },
+      {
+        "arquivo": "3-nova.jpg",
+        "tela": "Nova ordem",
+        "caminho": "2026-12-15-1448-montagem/3-nova.jpg",
+        "mudou": "nova"
+      }
+    ],
+    "saude": {
+      "linhas_total": 619,
+      "maior_arquivo": "public/app.js (183)",
+      "arquivos_acima_600": [],
+      "testes_servidor": 9,
+      "conferencias_navegador": 6,
+      "rotas_api": 6,
+      "rotas_sem_teste_aparente": 0,
+      "quais_sem_teste": []
+    },
+    "produto": {
+      "arquivo": "docs/capacidades.json",
+      "apps": 10,
+      "capacidades": 14,
+      "pontos": 9,
+      "pontos_max": 35,
+      "cobertura": 26,
+      "essenciais_cobertas": 3,
+      "essenciais": 9,
+      "sem_prova": [],
+      "fora_da_conta": [
+        "nota-fiscal (bloqueado)"
+      ],
+      "proximas": [
+        "historico-placa (essencial, 9 de 10, reclamada 1x)",
+        "estoque-pecas (essencial, 8 de 10, reclamada 1x)",
+        "financeiro (essencial, 8 de 10, reclamada 1x)",
+        "relatorios (essencial, 8 de 10)",
+        "impressao-os (essencial, 8 de 10)"
+      ],
+      "tabela": [
+        {
+          "id": "ordem-servico",
+          "nome": "Ordem de serviço com cliente, veículo e relato",
+          "nivel": "essencial",
+          "apps_com": 10,
+          "reclamada": 1,
+          "declarado": "tem",
+          "estado": "tem",
+          "sem_prova": false
+        },
+        {
+          "id": "orcamento",
+          "nome": "Orçamento com peças e mão de obra somados",
+          "nivel": "essencial",
+          "apps_com": 10,
+          "reclamada": 1,
+          "declarado": "tem",
+          "estado": "tem",
+          "sem_prova": false
+        },
+        {
+          "id": "patio-status",
+          "nome": "Pátio por etapa (orçamento, aprovação, execução, pronto)",
+          "nivel": "essencial",
+          "apps_com": 7,
+          "reclamada": 1,
+          "declarado": "tem",
+          "estado": "tem",
+          "sem_prova": false
+        },
+        {
+          "id": "historico-placa",
+          "nome": "Histórico do veículo pela placa",
+          "nivel": "essencial",
+          "apps_com": 9,
+          "reclamada": 1,
+          "declarado": "falta",
+          "estado": "falta",
+          "sem_prova": false
+        },
+        {
+          "id": "aviso-cliente",
+          "nome": "Mandar orçamento e aviso de pronto pelo WhatsApp",
+          "nivel": "essencial",
+          "apps_com": 7,
+          "reclamada": 2,
+          "declarado": "falta",
+          "estado": "falta",
+          "sem_prova": false
+        },
+        {
+          "id": "aprovacao-link",
+          "nome": "Cliente aprova o orçamento pelo celular, num link",
+          "nivel": "comum",
+          "apps_com": 6,
+          "reclamada": 2,
+          "declarado": "falta",
+          "estado": "falta",
+          "sem_prova": false
+        },
+        {
+          "id": "estoque-pecas",
+          "nome": "Estoque de peças",
+          "nivel": "essencial",
+          "apps_com": 8,
+          "reclamada": 1,
+          "declarado": "falta",
+          "estado": "falta",
+          "sem_prova": false
+        },
+        {
+          "id": "financeiro",
+          "nome": "Recebimento e contas (caixa da oficina)",
+          "nivel": "essencial",
+          "apps_com": 8,
+          "reclamada": 1,
+          "declarado": "falta",
+          "estado": "falta",
+          "sem_prova": false
+        },
+        {
+          "id": "relatorios",
+          "nome": "Relatórios (faturamento, serviços mais feitos, ticket médio)",
+          "nivel": "essencial",
+          "apps_com": 8,
+          "reclamada": 0,
+          "declarado": "falta",
+          "estado": "falta",
+          "sem_prova": false
+        },
+        {
+          "id": "inspecao-fotos",
+          "nome": "Checklist de entrada e fotos do veículo",
+          "nivel": "comum",
+          "apps_com": 6,
+          "reclamada": 1,
+          "declarado": "falta",
+          "estado": "falta",
+          "sem_prova": false
+        },
+        {
+          "id": "agenda",
+          "nome": "Agenda de entrada de veículos",
+          "nivel": "comum",
+          "apps_com": 6,
+          "reclamada": 0,
+          "declarado": "falta",
+          "estado": "falta",
+          "sem_prova": false
+        },
+        {
+          "id": "lembrete-revisao",
+          "nome": "Lembrete de revisão pelo histórico",
+          "nivel": "comum",
+          "apps_com": 5,
+          "reclamada": 1,
+          "declarado": "falta",
+          "estado": "falta",
+          "sem_prova": false
+        },
+        {
+          "id": "impressao-os",
+          "nome": "OS e orçamento em PDF ou impressos pra assinar",
+          "nivel": "essencial",
+          "apps_com": 8,
+          "reclamada": 0,
+          "declarado": "falta",
+          "estado": "falta",
+          "sem_prova": false
+        },
+        {
+          "id": "nota-fiscal",
+          "nome": "Emissão de NF-e e NFS-e",
+          "nivel": "comum",
+          "apps_com": 6,
+          "reclamada": 1,
+          "declarado": "bloqueado",
+          "estado": "bloqueado",
+          "sem_prova": false
+        }
+      ]
+    },
+    "design": {
+      "referencia": {
+        "nome": "Material Design 3",
+        "alvo_toque_min": 48,
+        "grade_espaco": 4,
+        "escala_fonte": [
+          11,
+          12,
+          14,
+          16,
+          22,
+          24,
+          28,
+          32,
+          36,
+          45,
+          57
+        ],
+        "contraste_min": 4.5,
+        "fontes_consultadas": [
+          "material3"
+        ]
+      },
+      "por_tela": {
+        "Pátio": {
+          "acessibilidade": 0,
+          "acessibilidade_graves": 0,
+          "quais_acessibilidade": [],
+          "contraste_baixo": 0,
+          "rolagem_lateral": false,
+          "alvos_pequenos": 0,
+          "quais_alvos_pequenos": [],
+          "textos_cortados": 0,
+          "tamanhos_de_fonte": 4,
+          "fontes_fora_da_escala": [],
+          "espacos_distintos": 5,
+          "espacos_fora_da_grade": 0,
+          "cores_distintas": 5,
+          "cores_fora_da_paleta": 0
+        },
+        "Ordem de serviço": {
+          "acessibilidade": 0,
+          "acessibilidade_graves": 0,
+          "quais_acessibilidade": [],
+          "contraste_baixo": 0,
+          "rolagem_lateral": false,
+          "alvos_pequenos": 0,
+          "quais_alvos_pequenos": [],
+          "textos_cortados": 0,
+          "tamanhos_de_fonte": 5,
+          "fontes_fora_da_escala": [],
+          "espacos_distintos": 5,
+          "espacos_fora_da_grade": 0,
+          "cores_distintas": 9,
+          "cores_fora_da_paleta": 0
+        },
+        "Nova ordem": {
+          "acessibilidade": 0,
+          "acessibilidade_graves": 0,
+          "quais_acessibilidade": [],
+          "contraste_baixo": 0,
+          "rolagem_lateral": false,
+          "alvos_pequenos": 0,
+          "quais_alvos_pequenos": [],
+          "textos_cortados": 0,
+          "tamanhos_de_fonte": 4,
+          "fontes_fora_da_escala": [],
+          "espacos_distintos": 4,
+          "espacos_fora_da_grade": 0,
+          "cores_distintas": 6,
+          "cores_fora_da_paleta": 0
+        }
+      },
+      "total": {
+        "acessibilidade": 0,
+        "acessibilidade_graves": 0,
+        "contraste_baixo": 0,
+        "alvos_pequenos": 0,
+        "textos_cortados": 0,
+        "telas_com_rolagem_lateral": 0,
+        "fontes_fora_da_escala": 0,
+        "espacos_fora_da_grade": 0,
+        "cores_fora_da_paleta": 0
+      },
+      "padroes": {
+        "Pátio": {
+          "nome": "Painel de quem opera (andar a fila, atender, dar baixa) + Acabamento visual (vale pra qualquer tela)",
+          "itens": [
+            [
+              "A ação mais frequente (chamar o próximo) é o maior botão da tela, no alcance do polegar, sem rolar",
+              "M3: botão de ênfase alta; HIG: alcance"
+            ],
+            [
+              "Cada item da lista tem UMA ação principal destacada; as outras são secundárias e menores",
+              "M3: hierarquia de botões"
+            ],
+            [
+              "Ação que não se desfaz pede confirmação ou oferece desfazer",
+              "NN: prevenção de erro; M3: snackbar com desfazer"
+            ],
+            [
+              "O estado atual (quem está sendo atendido, quantos esperam) se lê de relance, no topo",
+              "NN: visibilidade do status"
+            ],
+            [
+              "A lista longa não empurra a ação principal pra fora da tela",
+              "M3: botão fixo / barra inferior"
+            ],
+            [
+              "Alvos de toque de pelo menos 48px e separados entre si",
+              "M3; WCAG 2.5.8"
+            ],
+            [
+              "A lista é compacta: dá pra ver vários itens numa tela de celular sem rolar, e os botões grandes ficam só no item em que se está agindo agora",
+              "M3: listas e densidade; NN: divulgação progressiva"
+            ],
+            [
+              "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+              "M3: cor de ênfase; HIG: cor de destaque"
+            ],
+            [
+              "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+              "M3: tema; NN: consistência"
+            ],
+            [
+              "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+              "M3: formas e elevação"
+            ],
+            [
+              "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+              "M3: escala tipográfica"
+            ],
+            [
+              "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+              "M3: ícones; HIG: SF Symbols"
+            ],
+            [
+              "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+              "M3: ilustração; NN: estados vazios"
+            ],
+            [
+              "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+              "comparação com as referências da rodada"
+            ]
+          ]
+        },
+        "Ordem de serviço": {
+          "tipo": "acabamento-visual",
+          "nome": "Acabamento visual (vale pra qualquer tela)",
+          "itens": [
+            [
+              "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+              "M3: cor de ênfase; HIG: cor de destaque"
+            ],
+            [
+              "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+              "M3: tema; NN: consistência"
+            ],
+            [
+              "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+              "M3: formas e elevação"
+            ],
+            [
+              "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+              "M3: escala tipográfica"
+            ],
+            [
+              "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+              "M3: ícones; HIG: SF Symbols"
+            ],
+            [
+              "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+              "M3: ilustração; NN: estados vazios"
+            ],
+            [
+              "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+              "comparação com as referências da rodada"
+            ]
+          ]
+        },
+        "Nova ordem": {
+          "nome": "Formulário curto (entrar numa lista, cadastro rápido) + Acabamento visual (vale pra qualquer tela)",
+          "itens": [
+            [
+              "Pede só o que é indispensável; o opcional diz que é opcional",
+              "GOVUK: pergunte só o necessário"
+            ],
+            [
+              "Cada campo tem rótulo visível em cima (não só o texto de exemplo dentro)",
+              "GOVUK; WCAG 3.3.2"
+            ],
+            [
+              "O teclado certo abre (número pra telefone) e o campo não fica atrás do teclado",
+              "HIG: tipos de teclado"
+            ],
+            [
+              "O erro aparece junto do campo, em frase que diz como corrigir",
+              "GOVUK: mensagens de erro; NN: ajudar a se recuperar"
+            ],
+            [
+              "Um botão principal só, com o verbo do que vai acontecer (\"Entrar na fila\")",
+              "GOVUK: botões; M3: botão de ênfase alta"
+            ],
+            [
+              "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+              "M3: cor de ênfase; HIG: cor de destaque"
+            ],
+            [
+              "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+              "M3: tema; NN: consistência"
+            ],
+            [
+              "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+              "M3: formas e elevação"
+            ],
+            [
+              "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+              "M3: escala tipográfica"
+            ],
+            [
+              "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+              "M3: ícones; HIG: SF Symbols"
+            ],
+            [
+              "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+              "M3: ilustração; NN: estados vazios"
+            ],
+            [
+              "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+              "comparação com as referências da rodada"
+            ]
+          ]
+        }
+      },
+      "referencias_visuais": []
+    }
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "name": "rampa-oficina",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rampa — o app da oficina mecânica: ordem de serviço, orçamento e pátio no celular",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "e2e": "node --disable-warning=ExperimentalWarning test/e2e.js",
+    "demo": "node scripts/demo.js",
+    "loop": "node loop/cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.22.3",
+    "sql.js": "^1.17.0"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1"
+  }
+}

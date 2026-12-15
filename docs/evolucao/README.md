@@ -1,0 +1,29 @@
+# A evolução da Fila Viva
+
+Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
+das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
+
+## 2026-12-15 14:48 — Montagem: Rampa: pátio, ordem de serviço e orçamento no celular
+
+**Identificado**
+
+- Produto: estudo do ramo com 10 apps de oficina — cobertura 26%, essenciais 3 de 9
+- sem app: o loop não tinha o que ver
+
+**Implementado**
+
+- Pátio por etapa (orçamento, aprovação, execução, pronto)
+- Nova ordem de serviço com placa antiga e Mercosul, cliente e relato
+- Orçamento com peças e mão de obra somados, e o andamento da OS
+- Demonstração estática pro Pages (sql.js)
+- npm test (9) e e2e a 327px (10 conferências)
+
+**Pra ver no app:** app/ — abra 'Pátio', toque num carro, ponha um item no orçamento
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 0 espaços fora da grade
+
+**Saúde do código:** 619 linhas · maior arquivo public/app.js (183) · 9 testes do servidor · 6 conferências no navegador · 6 rotas (0 sem teste aparente)
+
+**Código:** +11068 −0 em 80 arquivo(s) ([o que mudou](2026-12-15-1448-montagem/mudancas.diff))
+
+<img src="2026-12-15-1448-montagem/1-patio.jpg" width="160" alt="Pátio"> <img src="2026-12-15-1448-montagem/2-os.jpg" width="160" alt="Ordem de serviço"> <img src="2026-12-15-1448-montagem/3-nova.jpg" width="160" alt="Nova ordem">

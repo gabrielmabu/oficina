@@ -1,0 +1,35 @@
+{
+ "nome": "Rampa",
+ "nicho": "oficina mecânica de veículos",
+ "ver": [
+  {
+   "caminho": "app/",
+   "nome": "Pátio",
+   "faz": "os carros da oficina por etapa: orçamento, aprovação, execução, pronto"
+  },
+  {
+   "caminho": "app/#/os/1",
+   "nome": "Ordem de serviço",
+   "faz": "o orçamento com peças e mão de obra, e o andamento"
+  },
+  {
+   "caminho": "app/#/nova",
+   "nome": "Nova ordem",
+   "faz": "abrir a OS com placa, cliente e o que ele relatou"
+  }
+ ],
+ "demo": "app/",
+ "ver_texto": "A Rampa roda inteira no navegador, com um pátio de exemplo: toque à vontade — o que mudar volta ao começo quando a página recarrega.",
+ "repositorio": "gabrielmabu/oficina",
+ "ramo": "claude/jolly-knuth-p8go0d",
+ "documentos": {
+  "instrucoes": "CLAUDE.md",
+  "visao": "docs/visao.md",
+  "regua": "docs/regua.md",
+  "diario": "docs/diario.md",
+  "backlog": "docs/backlog.md",
+  "decisoes": "docs/decisoes",
+  "placar": "docs/decisoes/placar.md",
+  "evolucao": "docs/evolucao"
+ }
+}

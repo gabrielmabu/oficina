@@ -1,0 +1,23 @@
+// A ponte das telas com a oficina: aqui, pelo servidor. A demonstração do Pages troca este arquivo por um que
+// atende tudo dentro do navegador, com as mesmas regras (lib/oficina.js).
+(function () {
+  async function chamar(metodo, url, corpo) {
+    let r;
+    try {
+      r = await fetch(url, { method: metodo, headers: corpo ? { "Content-Type": "application/json" } : {}, body: corpo ? JSON.stringify(corpo) : undefined });
+    } catch {
+      throw new Error("Sem conexão com a oficina. Confira a internet e tente de novo.");
+    }
+    const dados = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(dados.erro || "Algo deu errado. Tente de novo.");
+    return dados;
+  }
+  window.API = {
+    listar: () => chamar("GET", "/api/os"),
+    abrir: (d) => chamar("POST", "/api/os", d),
+    obter: (id) => chamar("GET", "/api/os/" + id),
+    adicionarItem: (id, d) => chamar("POST", "/api/os/" + id + "/itens", d),
+    removerItem: (id, item) => chamar("DELETE", "/api/os/" + id + "/itens/" + item),
+    mudarStatus: (id, status) => chamar("POST", "/api/os/" + id + "/status", { status }),
+  };
+})();

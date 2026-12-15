@@ -1,0 +1,131 @@
+// O caminho de quem usa, no Chromium, num celular de 327px: primeiro no servidor, depois na demonstração do Pages.
+const assert = require("node:assert");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const express = require("express");
+const { chromium } = require("playwright");
+const { montarApp } = require("../server");
+
+let conferidas = 0;
+async function conferir(nome, fn) {
+  try { await fn(); conferidas++; console.log("ok  " + nome); }
+  catch (e) { console.error("FALHOU  " + nome + "\n" + e.stack); process.exitCode = 1; throw e; }
+}
+const ouvir = (app) => new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
+
+async function semRolagemLateral(page) {
+  const largo = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(largo <= 0, "rolagem lateral de " + largo + "px");
+}
+async function alvosGrandes(page) {
+  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input", (els) =>
+    els.filter((e) => e.offsetParent).map((e) => [e.textContent.trim().slice(0, 30), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 48));
+  assert.deepStrictEqual(pequenos, [], "alvos de toque menores que 48px");
+}
+
+async function caminhoDaOficina(page, base) {
+  await conferir("pátio agrupa as ordens por andamento", async () => {
+    await page.goto(base + "/");
+    await page.waitForSelector(".grupo[data-status=aguardando] .cartao");
+    const titulos = await page.$$eval(".grupo h2", (h) => h.map((x) => x.firstChild.textContent.trim()));
+    assert.deepStrictEqual(titulos, ["Em orçamento", "Aguardando aprovação", "Em execução", "Pronto pra retirar"]);
+    assert.match(await page.textContent(".grupo[data-status=aguardando] .cartao"), /RIO2A18[\s\S]*R\$ 381,90/);
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
+  });
+
+  await conferir("abre ordem de serviço com cliente, veículo e relato", async () => {
+    await page.click("#nova-os");
+    await page.waitForSelector("#form-nova");
+    await page.click("#form-nova button[type=submit]");
+    assert.match(await page.textContent("#erro-nova"), /Preencha placa/);
+    assert.strictEqual(await page.getAttribute("#placa", "aria-invalid"), "true");
+    await page.fill("#placa", "1234");
+    await page.fill("#nome", "Ana Dias");
+    await page.fill("#queixa", "Barulho no freio ao parar");
+    await page.click("#form-nova button[type=submit]");
+    await page.waitForFunction(() => /Confira a placa/.test(document.querySelector("#erro-nova").textContent));
+    await page.fill("#placa", "abc1d23");
+    await page.fill("#modelo", "Onix 1.0 2021");
+    await page.fill("#km", "48210");
+    await page.fill("#telefone", "11 98765-4321");
+    await semRolagemLateral(page);
+    await page.click("#form-nova button[type=submit]");
+    await page.waitForSelector(".cabeca-os");
+    assert.match(await page.textContent(".cabeca-os h1"), /ABC1D23/);
+    assert.match(await page.textContent(".cabeca-os"), /Ana Dias[\s\S]*Barulho no freio/);
+    assert.strictEqual((await page.textContent(".andamento")).trim(), "Em orçamento");
+  });
+
+  await conferir("orçamento soma peças e mão de obra", async () => {
+    await page.fill("#descricao", "Pastilha de freio");
+    await page.fill("#valor", "189,90");
+    await page.click("#form-item button[type=submit]");
+    await page.waitForFunction(() => document.querySelectorAll(".itens li").length === 1);
+    await page.check("#tipo-servico");
+    await page.fill("#descricao", "Troca das pastilhas");
+    await page.fill("#qtd", "1");
+    await page.fill("#valor", "150");
+    await page.click("#form-item button[type=submit]");
+    await page.waitForFunction(() => document.querySelectorAll(".itens li").length === 2);
+    assert.strictEqual(await page.textContent("#total"), "R$ 339,90");
+    await page.fill("#descricao", "Coisa");
+    await page.fill("#valor", "abc");
+    await page.click("#form-item button[type=submit]");
+    await page.waitForFunction(() => /Confira o valor/.test(document.querySelector("#erro-item").textContent));
+    await page.click(".itens li:first-child [data-remover]");
+    await page.waitForFunction(() => document.querySelectorAll(".itens li").length === 1);
+    assert.strictEqual(await page.textContent("#total"), "R$ 150,00");
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
+  });
+
+  await conferir("ordem anda de orçamento até pronto e aparece no pátio", async () => {
+    await page.click("[data-status-para=aguardando]");
+    await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Aguardando"));
+    await page.click("[data-status-para=execucao]");
+    await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("execução"));
+    await page.click("[data-status-para=pronto]");
+    await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Pronto"));
+    await page.click(".voltar a");
+    await page.waitForSelector(".grupo[data-status=pronto] .cartao");
+    assert.match(await page.textContent(".grupo[data-status=pronto]"), /ABC1D23/);
+  });
+}
+
+(async () => {
+  const navegador = await chromium.launch();
+  const contexto = { viewport: { width: 327, height: 740 }, isMobile: true, hasTouch: true };
+  const servidor = await ouvir(montarApp({ dbPath: ":memory:", demo: true }));
+  const saida = path.join(__dirname, "..", "demo");
+  try {
+    const page = await navegador.newPage(contexto);
+    const erros = [];
+    page.on("pageerror", (e) => erros.push(e.message));
+    await caminhoDaOficina(page, `http://127.0.0.1:${servidor.address().port}`);
+    await conferir("ordem que não existe mostra frase inteira", async () => {
+      await page.goto(`http://127.0.0.1:${servidor.address().port}/#/os/999`);
+      await page.waitForSelector(".aviso-erro");
+      assert.match(await page.textContent(".aviso-erro"), /Não achei essa ordem de serviço/);
+    });
+    assert.deepStrictEqual(erros, []);
+
+    // A demonstração do Pages: sem servidor de API, tudo no navegador.
+    execFileSync(process.execPath, [path.join(__dirname, "..", "scripts", "demo.js")], { env: { ...process.env, DEMO_SAIDA: saida }, stdio: "pipe" });
+    const estatico = await ouvir(express().use("/oficina/app", express.static(saida)));
+    try {
+      const demo = await navegador.newPage(contexto);
+      demo.on("pageerror", (e) => erros.push(e.message));
+      await conferir("demonstração do Pages abre o pátio e uma ordem nova sem servidor", async () => {
+        await demo.goto(`http://127.0.0.1:${estatico.address().port}/oficina/app/`);
+        await caminhoDaOficina(demo, `http://127.0.0.1:${estatico.address().port}/oficina/app`);
+        assert.match(await demo.textContent(".faixa-demo"), /Demonstração/);
+      });
+      assert.deepStrictEqual(erros, []);
+    } finally { estatico.close(); }
+  } finally {
+    await navegador.close();
+    servidor.close();
+  }
+  console.log(`${conferidas} conferências — tudo certo`);
+})().catch((e) => { console.error(e.message); process.exit(1); });

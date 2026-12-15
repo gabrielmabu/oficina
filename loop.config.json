@@ -1,0 +1,234 @@
+{
+  "produto": {
+    "nome": "Rampa",
+    "nicho": "oficina mecânica de veículos",
+    "quem_usa": "o dono ou o recepcionista de uma oficina mecânica pequena (1 a 6 boxes), no celular, no balcão e no pátio",
+    "decidido_pelo_dono": {},
+    "capacidades": "docs/capacidades.json"
+  },
+  "projeto": {
+    "repositorio": "gabrielmabu/oficina",
+    "dono_github": "gabrielmabu",
+    "ramo": "claude/jolly-knuth-p8go0d",
+    "publicado": {
+      "endereco": null,
+      "ver": [
+        {
+          "caminho": "/",
+          "nome": "Pátio",
+          "faz": "os carros da oficina por etapa: orçamento, aprovação, execução, pronto"
+        },
+        {
+          "caminho": "/#/os/1",
+          "nome": "Ordem de serviço",
+          "faz": "o orçamento com peças e mão de obra, e o andamento"
+        },
+        {
+          "caminho": "/#/nova",
+          "nome": "Nova ordem",
+          "faz": "abrir a OS com placa, cliente e o que ele relatou"
+        }
+      ],
+      "evolucao": "/evolucao",
+      "painel": "/corrida",
+      "demo": {
+        "comando": "npm run demo",
+        "pasta": "app"
+      },
+      "_demo": "o app de demonstração no Pages (sem servidor nem conta): a montagem escreve o comando que gera a versão estática em $DEMO_SAIDA",
+      "ver_texto": "A Rampa roda inteira no navegador, com um pátio de exemplo: toque à vontade — o que mudar volta ao começo quando a página recarrega."
+    },
+    "documentos": {
+      "instrucoes": "CLAUDE.md",
+      "visao": "docs/visao.md",
+      "regua": "docs/regua.md",
+      "diario": "docs/diario.md",
+      "backlog": "docs/backlog.md",
+      "decisoes": "docs/decisoes",
+      "placar": "docs/decisoes/placar.md",
+      "evolucao": "docs/evolucao"
+    },
+    "personas_de_teste": [
+      "Recepcionista com a mão suja de graxa (327px): toca duas vezes no mesmo botão, digita a placa com traço e minúscula.",
+      "Cliente que volta: a mesma placa com outra queixa, telefone novo ou em branco.",
+      "Orçamento no limite: vírgula e ponto no valor, quantidade quebrada (1,5 hora), item de R$ 10.000.",
+      "O curioso: nome com emoji, aspas, 80 letras, HTML no relato, OS de número que não existe."
+    ]
+  },
+  "ciclo": {
+    "max_rodadas_por_corrida": null,
+    "_max_rodadas_por_corrida": "sem teto: a corrida vai até a meta. Quer frear o crédito? Ponha um número (ex.: 3).",
+    "medir_a_cada": 3,
+    "arquiteto_a_cada": 6,
+    "apoio": [
+      "teste",
+      "produto"
+    ],
+    "travado_depois_de": 3,
+    "fila": [
+      "Prioridade alta",
+      "Prioridade média",
+      "Prioridade baixa"
+    ],
+    "parar_quando": {
+      "juiz_nao_atende_max": 4,
+      "fila_vazia": true
+    }
+  },
+  "painel": {
+    "rota": "/corrida",
+    "chave": "EHVR_DQ9UOK3Zs83mSW6s1JC",
+    "_chave": "não guarda dinheiro nem dado de ninguém: só impede que um estranho escreva no painel. LOOP_PAINEL_CHAVE no servidor ganha desta."
+  },
+  "escala": {
+    "fuso_horas": -3,
+    "entrega": "dev",
+    "apoio": {
+      "par": "teste",
+      "impar": "produto"
+    },
+    "no_lugar_do_apoio": {}
+  },
+  "verificar": [
+    {
+      "comando": "npm test",
+      "verde": "^# fail 0$"
+    },
+    {
+      "comando": "npm run e2e",
+      "verde": "tudo certo"
+    }
+  ],
+  "app": {
+    "iniciar": {
+      "comando": "node --disable-warning=ExperimentalWarning server.js",
+      "ambiente": {
+        "PORT": "{porta}",
+        "DB_PATH": ":memory:",
+        "DEMO": "1"
+      },
+      "pronto": "/api/os"
+    },
+    "variaveis": {},
+    "aparelhos": {
+      "celular": {
+        "viewport": {
+          "width": 327,
+          "height": 740
+        },
+        "deviceScaleFactor": 2,
+        "isMobile": true,
+        "hasTouch": true
+      }
+    },
+    "telas": [
+      {
+        "arquivo": "1-patio.jpg",
+        "nome": "Pátio",
+        "aparelho": "celular",
+        "pagina_inteira": true,
+        "passos": [
+          {
+            "ir": "/"
+          },
+          {
+            "esperar": ".grupo .cartao"
+          }
+        ]
+      },
+      {
+        "arquivo": "2-os.jpg",
+        "nome": "Ordem de serviço",
+        "aparelho": "celular",
+        "pagina_inteira": true,
+        "passos": [
+          {
+            "ir": "/#/os/1"
+          },
+          {
+            "esperar": ".cabeca-os"
+          }
+        ]
+      },
+      {
+        "arquivo": "3-nova.jpg",
+        "nome": "Nova ordem",
+        "aparelho": "celular",
+        "pagina_inteira": true,
+        "passos": [
+          {
+            "ir": "/#/nova"
+          },
+          {
+            "esperar": "#form-nova"
+          }
+        ]
+      }
+    ]
+  },
+  "saude": {
+    "arquivos": [
+      "server.js"
+    ],
+    "pastas": [
+      "lib",
+      "public",
+      "scripts"
+    ],
+    "rotas": {
+      "arquivo": "server.js",
+      "padrao": "app\\.(?:get|post|put|delete|patch)\\(\"([^\"]+)\"",
+      "prefixo": "/api/",
+      "pedacos_ignorados": [
+        "api"
+      ]
+    },
+    "extensoes": [
+      "js",
+      "ts",
+      "html",
+      "css"
+    ],
+    "ignorar": [],
+    "limite_linhas": 600,
+    "testes": "test",
+    "contar": {
+      "testes_servidor": "^test\\(",
+      "conferencias_navegador": "^\\s*(await\\s+)?conferir\\("
+    }
+  },
+  "design": {
+    "preset": "material3",
+    "tokens": null,
+    "figma": null,
+    "visuais": [],
+    "busca": {
+      "quantas_por_tela": 1,
+      "telas": {
+        "Pátio": "auto repair shop app job board mobile",
+        "Ordem de serviço": "auto repair order estimate mobile app",
+        "Nova ordem": "auto repair check-in form mobile"
+      },
+      "galerias": [
+        {
+          "modelo": "https://www.bing.com/images/search?q={q}",
+          "consulta": "oficina mecânica de veículos app ui"
+        },
+        {
+          "modelo": "https://www.bing.com/images/search?q={q}",
+          "consulta": "oficina mecânica de veículos app mobile design"
+        },
+        {
+          "modelo": "https://dribbble.com/search/{q-}",
+          "consulta": "oficina mecânica de veículos app"
+        }
+      ]
+    },
+    "telas": {
+      "Pátio": "painel-operador",
+      "Ordem de serviço": null,
+      "Nova ordem": "formulario-curto"
+    },
+    "acabamento": "acabamento-visual"
+  }
+}

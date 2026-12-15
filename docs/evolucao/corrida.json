@@ -1,0 +1,24 @@
+{
+ "eventos": [
+  {
+   "hora": "2026-12-15T17:41:58.217Z",
+   "tipo": "inicio",
+   "limite": {
+    "status": "allowed_warning",
+    "tipo": "seven_day",
+    "volta_em": 1797530400000,
+    "excedente": false
+   }
+  },
+  {
+   "hora": "2026-12-15T17:47:46.699Z",
+   "tipo": "rodada",
+   "entrega": "montagem",
+   "item": "montar o app mínimo e ensinar o loop a vê-lo",
+   "rodada": 1
+  }
+ ],
+ "anteriores": [],
+ "id": "2026-12-15T17:41:58.217Z",
+ "atualizado": "2026-12-15T17:47:46.699Z"
+}

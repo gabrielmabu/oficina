@@ -1,0 +1,45 @@
+// Rampa — o servidor: entrega as telas (public/) e a API da oficina.
+const path = require("node:path");
+const express = require("express");
+const { abrirBanco } = require("./lib/banco");
+const Oficina = require("./lib/oficina");
+
+function montarApp({ dbPath, demo } = {}) {
+  const banco = abrirBanco(dbPath);
+  const oficina = Oficina.criar(banco);
+  if (demo) oficina.semear();
+
+  const app = express();
+  require("./loop/painel").montar(app, { raiz: __dirname });
+  app.use(express.json({ limit: "20kb" }));
+
+  // Cada rota chama uma regra da oficina; erro de regra vira frase inteira, nunca código.
+  const responder = (fn) => (req, res) => {
+    try { res.json(fn(req)); }
+    catch (e) {
+      if (e instanceof Oficina.ErroOficina) return res.status(e.status).json({ erro: e.message });
+      console.error(e);
+      res.status(500).json({ erro: "Algo deu errado do nosso lado. Tente de novo em instantes." });
+    }
+  };
+
+  app.get("/api/os", responder(() => oficina.listar()));
+  app.post("/api/os", responder((req) => oficina.abrir(req.body)));
+  app.get("/api/os/:id", responder((req) => oficina.obter(req.params.id)));
+  app.post("/api/os/:id/itens", responder((req) => oficina.adicionarItem(req.params.id, req.body)));
+  app.delete("/api/os/:id/itens/:item", responder((req) => oficina.removerItem(req.params.id, req.params.item)));
+  app.post("/api/os/:id/status", responder((req) => oficina.mudarStatus(req.params.id, (req.body || {}).status)));
+  app.use("/api", (req, res) => res.status(404).json({ erro: "Esse endereço da API não existe." }));
+
+  app.use(express.static(path.join(__dirname, "public")));
+  app.locals.banco = banco;
+  return app;
+}
+
+if (require.main === module) {
+  const porta = Number(process.env.PORT) || 3000;
+  montarApp({ dbPath: process.env.DB_PATH, demo: process.env.DEMO === "1" })
+    .listen(porta, () => console.log(`Rampa no ar em http://localhost:${porta}`));
+}
+
+module.exports = { montarApp };
