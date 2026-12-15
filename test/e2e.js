@@ -150,6 +150,31 @@ async function caminhoDaOficina(page, base) {
     await page.waitForSelector(".grupo[data-status=pronto] .cartao");
     assert.match(await page.textContent(".grupo[data-status=pronto]"), /ABC1D23/);
   });
+
+  await conferir("histórico do veículo pela placa", async () => {
+    await page.goto(base + "/");
+    await page.waitForSelector("#busca-placa");
+    await page.fill("#placa-busca", "zzz9z99");
+    await page.click("#busca-placa button");
+    await page.waitForSelector(".aviso-erro");
+    assert.match(await page.textContent(".aviso-erro"), /ZZZ9Z99 ainda não passou pela oficina/);
+    await page.goto(base + "/");
+    await page.waitForSelector("#busca-placa");
+    await page.fill("#placa-busca", "rio-2a18");
+    await page.click("#busca-placa button");
+    await page.waitForSelector(".historico .cartao");
+    assert.match(await page.textContent("#resumo-historico"), /2 visitas/);
+    const cartoes = await page.$$eval(".historico .cartao", (l) => l.map((c) => c.textContent));
+    assert.match(cartoes[0], /Aguardando aprovação/);
+    assert.match(cartoes[1], /38\.950 km[\s\S]*Entregue[\s\S]*Revisão dos 40 mil km[\s\S]*Filtro de óleo/);
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
+    await page.click(".historico li:first-child .cartao");
+    await page.waitForSelector("#ver-historico");
+    assert.match(await page.textContent(".cabeca-os h1"), /RIO2A18/);
+    await page.click("#ver-historico");
+    await page.waitForSelector(".historico .cartao");
+  });
 }
 
 (async () => {

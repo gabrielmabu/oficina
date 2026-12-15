@@ -2,6 +2,19 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-15 16:43 — Histórico do veículo pela placa (Dev + Arquiteto)
+
+- **O que entrou:** no pátio, a busca "Histórico pela placa" (aceita traço e minúscula); a tela do histórico lista
+  as visitas do carro, da mais nova pra mais antiga, com data, km, etapa, relato, peças e serviços, e o total gasto
+  na oficina. A OS tem o link "Ver histórico do veículo". Placa que nunca veio diz isso em frase inteira. A
+  demonstração ganhou uma revisão antiga do Onix, já entregue.
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/placa/RIO2A18`.
+- **Apoio (arquiteto, chamado pelo vigia):** as 2 corridas "caídas" não caíram — pararam por limite de uso sem
+  `corrida fim`. Armadilha nº 1 no CLAUDE.md e proposta `docs/decisoes/2026-12-15-1945-corridas-terminam-com-fim.md`.
+  `legacy-scan` da guia web em `public/`: 0 achados. Cobertura do ramo 40% → 49%, essenciais 4 → 5 de 9.
+- **Prova:** `node loop/cli.js verificar` → `# fail 0` (19 testes) · `20 conferências — tudo certo` · `tudo verde`. Portão: PASSA.
+- Commit desta entrada.
+
 ## 2026-12-15 15:47 — Ícones de um conjunto só e uma cor de destaque (Dev + Teste)
 
 - **O que entrou:** o primeiro passo da proposta de design. Ícones Lucide (licença ISC, livre; SVG em linha em

@@ -108,3 +108,8 @@ input:user-invalid, textarea:user-invalid, [aria-invalid="true"] { border: 2px s
 .voltar a .icone { margin-right: 4px; }
 .cliente .totais { margin-bottom: 16px; }
 .resposta p:first-child { display: flex; align-items: center; }
+.busca { display: grid; gap: 4px; margin: 8px 0 0; }
+.busca-linha { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.busca-linha .botao { min-height: 48px; }
+.link-historico { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; }
+.historico .feito { font-size: 14px; overflow-wrap: anywhere; }

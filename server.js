@@ -32,6 +32,7 @@ function montarApp({ dbPath, demo } = {}) {
   app.post("/api/os/:id/itens", responder((req) => comLinks(req, oficina.adicionarItem(req.params.id, req.body))));
   app.delete("/api/os/:id/itens/:item", responder((req) => comLinks(req, oficina.removerItem(req.params.id, req.params.item))));
   app.post("/api/os/:id/status", responder((req) => comLinks(req, oficina.mudarStatus(req.params.id, (req.body || {}).status))));
+  app.get("/api/veiculos/:placa/historico", responder((req) => oficina.historico(req.params.placa)));
   // A página pública do cliente: só o código do link, sem login.
   app.get("/api/aprovacao/:codigo", responder((req) => oficina.verAprovacao(req.params.codigo)));
   app.post("/api/aprovacao/:codigo", responder((req) => oficina.aprovar(req.params.codigo)));

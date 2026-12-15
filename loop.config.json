@@ -26,6 +26,11 @@
           "faz": "o orçamento com peças e mão de obra, e o andamento"
         },
         {
+          "caminho": "/#/placa/RIO2A18",
+          "nome": "Histórico da placa",
+          "faz": "tudo que a oficina já fez no Onix: datas, km, peças e quanto custou"
+        },
+        {
           "caminho": "/#/nova",
           "nome": "Nova ordem",
           "faz": "abrir a OS com placa, cliente e o que ele relatou"
@@ -184,6 +189,20 @@
             "esperar": "#aprovar"
           }
         ]
+      },
+      {
+        "arquivo": "5-historico.jpg",
+        "nome": "Histórico da placa",
+        "aparelho": "celular",
+        "pagina_inteira": true,
+        "passos": [
+          {
+            "ir": "/#/placa/RIO2A18"
+          },
+          {
+            "esperar": ".historico .cartao"
+          }
+        ]
       }
     ]
   },
@@ -229,7 +248,8 @@
         "Pátio": "auto repair shop app job board mobile",
         "Ordem de serviço": "auto repair order estimate mobile app",
         "Nova ordem": "auto repair check-in form mobile",
-        "Aprovação do cliente": "customer estimate approval page mobile auto repair"
+        "Aprovação do cliente": "customer estimate approval page mobile auto repair",
+        "Histórico da placa": "vehicle service history mobile app"
       },
       "galerias": [
         {
@@ -250,7 +270,8 @@
       "Pátio": "painel-operador",
       "Ordem de serviço": null,
       "Nova ordem": "formulario-curto",
-      "Aprovação do cliente": null
+      "Aprovação do cliente": null,
+      "Histórico da placa": "conteudo-detalhe"
     },
     "acabamento": "acabamento-visual"
   }

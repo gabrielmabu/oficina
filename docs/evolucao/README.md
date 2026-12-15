@@ -3,6 +3,33 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-15 16:43 — Dev + Arquiteto: Histórico do veículo pela placa
+
+Commit `de6809e (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Arquiteto: o vigia acusou 2 corridas caídas — não caíram, pararam por limite de uso sem 'corrida fim'; armadilha nº 1 no CLAUDE.md e proposta em docs/decisoes/2026-12-15-1945-corridas-terminam-com-fim.md
+- o cliente volta e ninguém lembra o que foi trocado
+
+**Implementado**
+
+- Busca 'Histórico pela placa' no pátio (aceita traço e minúscula)
+- Tela do histórico: visitas da mais nova pra mais antiga, com data, km, etapa, relato, peças e serviços, e o total gasto
+- Link 'Ver histórico do veículo' na OS
+- Placa que nunca veio diz isso em frase inteira
+- 2 testes de servidor e 1 conferência no navegador
+
+**Pra ver no app:** app/#/placa/RIO2A18 — as duas visitas do Onix
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 0 espaços fora da grade
+
+**Saúde do código:** 886 linhas · maior arquivo lib/oficina.js (281) · 19 testes do servidor · 11 conferências no navegador · 9 rotas (0 sem teste aparente)
+
+**Código:** +172 −9 em 15 arquivo(s) ([o que mudou](2026-12-15-1643-dev/mudancas.diff))
+
+<img src="2026-12-15-1643-dev/1-patio.jpg" width="160" alt="Pátio"> <img src="2026-12-15-1643-dev/2-os.jpg" width="160" alt="Ordem de serviço"> <img src="2026-12-15-1643-dev/5-historico.jpg" width="160" alt="Histórico da placa">
+
 ## 2026-12-15 15:47 — Dev + Teste: Ícones de um conjunto só e uma cor de destaque
 
 Commit `fe97c3b (a rodada sobe no commit seguinte)`

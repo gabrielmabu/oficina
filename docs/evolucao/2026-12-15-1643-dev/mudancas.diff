@@ -1,0 +1,381 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 37826d4..87f8756 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -25,3 +25,7 @@ Este projeto é desenvolvido por um **time de agentes em loop** (a pasta `loop/`
+ ## Armadilhas que já custaram caro
+ 
+ (cada erro deixa rastro aqui, numerado)
++
++1. **Toda corrida termina com `node loop/cli.js corrida fim --motivo "<por quê>"`** — também quando ela para antes
++   da meta (limite de uso do plano perto, pausa pedida pelo dono). Sem isso a corrida fica "caída", a próxima tarefa
++   de hora em hora abre com RETOMANDO e o vigia chama o arquiteto à toa (aconteceu em 2026-12-15: 2 corridas caídas).
+diff --git a/docs/backlog.md b/docs/backlog.md
+index 40f076a..2617471 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -10,7 +10,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ - [x] (2026-12-15, commit da rodada 2) Mandar o orçamento pelo WhatsApp: botão na OS que abre o WhatsApp do cliente (link wa.me, sem chave) com placa, itens e total. Serve: tarefa 4. Pronto quando: o e2e confere o link com o telefone e o total certos ("manda orçamento pelo WhatsApp").
+ - [x] (2026-12-15, commit da rodada 3) Aviso de "carro pronto" pelo WhatsApp quando a OS vai pra Pronto, com o valor a pagar. Serve: tarefa 4. Pronto quando: o e2e confere o texto do link na OS pronta.
+ - [x] (2026-12-15, commit da rodada 4) Página do cliente pra aprovar o orçamento num link (sem login, com um código difícil de adivinhar na URL), que registra a aprovação com data e hora e move a OS pra Em execução. Serve: tarefa 4. Pronto quando: teste da rota e e2e "cliente aprova o orçamento pelo link"; a prova vai pro capacidades.json (aprovacao-link).
+-- [ ] Histórico pela placa: buscar a placa no pátio e ver as OS anteriores do veículo (data, km, total, itens). Serve: tarefa 5. Pronto quando: e2e "histórico do veículo pela placa"; a prova vai pro capacidades.json (historico-placa).
++- [x] (2026-12-15, commit da rodada 6) Histórico pela placa: buscar a placa no pátio e ver as OS anteriores do veículo (data, km, total, itens). Serve: tarefa 5. Pronto quando: e2e "histórico do veículo pela placa"; a prova vai pro capacidades.json (historico-placa).
+ - [ ] Ver as OS entregues (hoje elas somem do pátio): uma aba "Entregues" com as dos últimos 30 dias. Serve: tarefa 3. Pronto quando: e2e confere a OS entregue na aba.
+ - [ ] (produto) Estoque de peças: cadastro simples com quantidade, e a peça do orçamento baixa do estoque quando a OS vai pra execução. Serve: tarefa 2. Pronto quando: teste da rota e e2e "estoque de peças"; a prova vai pro capacidades.json (estoque-pecas).
+ 
+diff --git a/docs/capacidades.json b/docs/capacidades.json
+index 783e970..8332d33 100644
+--- a/docs/capacidades.json
++++ b/docs/capacidades.json
+@@ -120,13 +120,14 @@
+       "problema": "O cliente volta e ninguém lembra o que foi trocado, nem com quantos km",
+       "apps_com": 9,
+       "reclamada": 1,
+-      "estado": "falta",
++      "estado": "tem",
+       "fontes": [
+         "una",
+         "comparativo-br",
+         "mercadopago"
+       ],
+-      "serve": "tarefa 5"
++      "serve": "tarefa 5",
++      "prova": "histórico do veículo pela placa"
+     },
+     {
+       "id": "aviso-cliente",
+diff --git a/docs/decisoes/atritos-do-loop.md b/docs/decisoes/atritos-do-loop.md
+index 6117cad..6b8b48d 100644
+--- a/docs/decisoes/atritos-do-loop.md
++++ b/docs/decisoes/atritos-do-loop.md
+@@ -6,3 +6,4 @@ Uma linha por atrito: o que travou, faltou ou obrigou a adivinhar — com o coma
+ - 2026-12-15 · montagem · o PARTIDA manda perguntar ao dono UMA vez sobre a `main`, mas a sessão do Claude Code na web só permite push no ramo da sessão sem autorização explícita; segui no ramo `claude/...` e perguntei no chat — o dono autorizou a `main` na resposta seguinte.
+ - 2026-12-15 · designer · `loop registrar` com papel designer: as referências visuais (mShots em s0.wp.com, api.microlink.io, html.duckduckgo.com) são recusadas pela rede da sessão na nuvem (HTTP 403 do proxy); a rodada seguiu só com a biblioteca de padrões. Sugestão: dizer no PARTIDA que na nuvem as galerias não chegam, ou um modo sem rede que pule a tentativa.
+ - 2026-12-15 · designer · pus a página de aprovação do cliente como `tela-publica` em design.telas, mas esse padrão é o da TV/QR na parede ("lê-se a 3 metros", "como participar pelo QR"): o juiz cobrou 4 itens que não se aplicam. Troquei pra `null`. Pedido: um tipo "pagina-do-cliente" (o cliente abre um link no celular, decide e confirma), e o nome `tela-publica` dizer que é de parede.
++- 2026-12-15 · orquestrador · o PARTIDA/rotina não dizem o que fazer quando a corrida para antes da meta por limite de uso do plano (status `allowed_warning` no get_session): parei sem `corrida fim` e o vigia leu as corridas como caídas e chamou o arquiteto. Sugestão: a rotina mandar `corrida fim --motivo "limite de uso"` nesse caso, e o `corrida inicio` ler o `rate_limit_info` e dizer ESPERAR quando o limite estiver perto.
+diff --git a/docs/decisoes/placar.md b/docs/decisoes/placar.md
+index 848d586..297eb3a 100644
+--- a/docs/decisoes/placar.md
++++ b/docs/decisoes/placar.md
+@@ -38,3 +38,7 @@ O loop lê as tabelas de contagem de cada seção (o nome da linha e o número);
+ ## Designer
+ 
+ - 2026-12-15 15:50 · proposta "ícones de um conjunto só e uma cor de destaque" — prometeu: ícones 4 → 0 telas que não atendem, cor de destaque 3 → 0, juiz 21 → ≤14. Julgamento: na próxima medida do juiz.
++
++## Arquiteto
++
++- 2026-12-15 19:45 · proposta "toda corrida termina com corrida fim" — prometeu: vigia sem novas corridas caídas. Julgamento: na próxima corrida.
+diff --git a/lib/oficina.js b/lib/oficina.js
+index e0e4c34..31986e9 100644
+--- a/lib/oficina.js
++++ b/lib/oficina.js
+@@ -157,6 +157,20 @@
+       return obter(id);
+     }
+ 
++    // Tudo que a oficina já fez neste carro, da OS mais nova pra mais antiga (as entregues também).
++    function historico(placaDigitada) {
++      const placa = normalizarPlaca(placaDigitada);
++      if (!placa) throw new ErroOficina("Confira a placa: são 3 letras e 4 números (ABC-1234) ou o padrão Mercosul (ABC1D23).");
++      const v = db.get("SELECT v.id, v.placa, v.modelo, c.nome AS cliente FROM veiculos v JOIN clientes c ON c.id = v.cliente_id WHERE v.placa = ?", [placa]);
++      if (!v) throw new ErroOficina(`A placa ${mostrarPlaca(placa)} ainda não passou pela oficina.`, 404);
++      const ordens = db.all("SELECT id FROM ordens WHERE veiculo_id = ? ORDER BY criada_em DESC, id DESC", [v.id]).map(({ id }) => {
++        const o = obter(id);
++        return { id: o.id, criada_em: o.criada_em, km: o.km, queixa: o.queixa, status: o.status, status_nome: o.status_nome, total: o.total,
++          itens: o.itens.map((i) => ({ tipo: i.tipo, descricao: i.descricao, qtd: i.qtd })) };
++      });
++      return { placa: v.placa, placa_vista: mostrarPlaca(v.placa), modelo: v.modelo, cliente: v.cliente, ordens, gasto_total: ordens.reduce((s, o) => s + o.total, 0) };
++    }
++
+     function listar() {
+       const linhas = db.all(
+         `SELECT o.id, o.queixa, o.status, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente
+@@ -249,9 +263,17 @@
+       const os4 = abrir({ placa: "KLM7B90", modelo: "Strada 1.4 2020", nome: "Pedro Alves", telefone: "41988776655", km: 67000, queixa: "Ar-condicionado sem gelar" });
+       adicionarItem(os4.id, { tipo: "servico", descricao: "Higienização e carga de gás", qtd: 1, valor: "220,00" });
+       mudarStatus(os4.id, "pronto");
++      // Uma visita antiga do Onix, já entregue, pra o histórico da placa ter o que mostrar.
++      const antiga = abrir({ placa: "RIO2A18", modelo: "Onix 1.0 2021", nome: "Mariana Souza", telefone: "21987654321", km: 38950, queixa: "Revisão dos 40 mil km" });
++      adicionarItem(antiga.id, { tipo: "peca", descricao: "Óleo 5W30 sintético (litro)", qtd: 4, valor: "45,00" });
++      adicionarItem(antiga.id, { tipo: "peca", descricao: "Filtro de óleo", qtd: 1, valor: "32,00" });
++      adicionarItem(antiga.id, { tipo: "servico", descricao: "Revisão completa", qtd: 1, valor: "250,00" });
++      mudarStatus(antiga.id, "entregue");
++      const meses = new Date(relogio().getTime() - 180 * 864e5).toISOString();
++      db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [meses, meses, antiga.id]);
+     }
+ 
+-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, semear };
++    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, semear };
+   }
+ 
+   return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, enfeitar };
+diff --git a/loop.config.json b/loop.config.json
+index c33461a..79f4c89 100644
+--- a/loop.config.json
++++ b/loop.config.json
+@@ -25,6 +25,11 @@
+           "nome": "Ordem de serviço",
+           "faz": "o orçamento com peças e mão de obra, e o andamento"
+         },
++        {
++          "caminho": "/#/placa/RIO2A18",
++          "nome": "Histórico da placa",
++          "faz": "tudo que a oficina já fez no Onix: datas, km, peças e quanto custou"
++        },
+         {
+           "caminho": "/#/nova",
+           "nome": "Nova ordem",
+@@ -184,6 +189,20 @@
+             "esperar": "#aprovar"
+           }
+         ]
++      },
++      {
++        "arquivo": "5-historico.jpg",
++        "nome": "Histórico da placa",
++        "aparelho": "celular",
++        "pagina_inteira": true,
++        "passos": [
++          {
++            "ir": "/#/placa/RIO2A18"
++          },
++          {
++            "esperar": ".historico .cartao"
++          }
++        ]
+       }
+     ]
+   },
+@@ -229,7 +248,8 @@
+         "Pátio": "auto repair shop app job board mobile",
+         "Ordem de serviço": "auto repair order estimate mobile app",
+         "Nova ordem": "auto repair check-in form mobile",
+-        "Aprovação do cliente": "customer estimate approval page mobile auto repair"
++        "Aprovação do cliente": "customer estimate approval page mobile auto repair",
++        "Histórico da placa": "vehicle service history mobile app"
+       },
+       "galerias": [
+         {
+@@ -250,7 +270,8 @@
+       "Pátio": "painel-operador",
+       "Ordem de serviço": null,
+       "Nova ordem": "formulario-curto",
+-      "Aprovação do cliente": null
++      "Aprovação do cliente": null,
++      "Histórico da placa": "conteudo-detalhe"
+     },
+     "acabamento": "acabamento-visual"
+   }
+diff --git a/public/api.js b/public/api.js
+index 493f894..6d4c87c 100644
+--- a/public/api.js
++++ b/public/api.js
+@@ -19,6 +19,7 @@
+     adicionarItem: (id, d) => chamar("POST", "/api/os/" + id + "/itens", d),
+     removerItem: (id, item) => chamar("DELETE", "/api/os/" + id + "/itens/" + item),
+     mudarStatus: (id, status) => chamar("POST", "/api/os/" + id + "/status", { status }),
++    historico: (placa) => chamar("GET", "/api/veiculos/" + encodeURIComponent(placa) + "/historico"),
+     verAprovacao: (codigo) => chamar("GET", "/api/aprovacao/" + encodeURIComponent(codigo)),
+     aprovar: (codigo) => chamar("POST", "/api/aprovacao/" + encodeURIComponent(codigo)),
+   };
+diff --git a/public/app.js b/public/app.js
+index 4c0cdcf..fbde339 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -30,7 +30,11 @@
+   async function patio() {
+     const { grupos, abertas } = await API.listar();
+     if (!abertas) {
+-      return mostrar(`<h1>Pátio</h1><section class="vazio"><p>Nenhum veículo no pátio agora.</p><p>Quando um cliente chegar, abra a ordem de serviço.</p><a class="botao" href="#/nova">Abrir ordem de serviço</a></section>`, "Pátio");
++      mostrar(`<h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
++        <label for="placa-busca">Histórico pela placa</label>
++        <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
++      </form><section class="vazio"><p>Nenhum veículo no pátio agora.</p><p>Quando um cliente chegar, abra a ordem de serviço.</p><a class="botao" href="#/nova">Abrir ordem de serviço</a></section>`, "Pátio");
++      return ligarBusca();
+     }
+     const blocos = grupos.map((g) => `
+       <section class="grupo" data-status="${g.id}">
+@@ -42,7 +46,40 @@
+             <span class="queixa">${esc(o.queixa)}</span>
+           </a></li>`).join("")}</ul>` : `<p class="nada">Nenhum veículo nesta etapa.</p>`}
+       </section>`).join("");
+-    mostrar(`<h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1>${blocos}`, "Pátio");
++    mostrar(`<h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1><form id="busca-placa" class="busca" role="search" novalidate>
++        <label for="placa-busca">Histórico pela placa</label>
++        <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
++      </form>${blocos}`, "Pátio");
++    ligarBusca();
++  }
++
++  function ligarBusca() {
++    document.getElementById("busca-placa").addEventListener("submit", (ev) => {
++      ev.preventDefault();
++      const p = document.getElementById("placa-busca").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
++      location.hash = "#/placa/" + encodeURIComponent(p);
++    });
++  }
++
++  // ---------- Histórico do veículo ----------
++  async function historico(placa) {
++    const h = await API.historico(placa);
++    const data = (iso) => new Date(iso).toLocaleDateString("pt-BR");
++    mostrar(`
++      <p class="voltar"><a href="#/">${icone("voltar")}Pátio</a></p>
++      <section class="cabeca-os">
++        <h1><span class="placa">${icone("carro", 24)}${esc(h.placa_vista)}</span></h1>
++        <p class="modelo">${esc(h.modelo || "Veículo")} · ${esc(h.cliente)}</p>
++        <p id="resumo-historico">${h.ordens.length} ${h.ordens.length === 1 ? "visita" : "visitas"} · ${reais(h.gasto_total)} no total</p>
++      </section>
++      <h2>Histórico</h2>
++      <ul class="cartoes historico">${h.ordens.map((o) => `
++        <li><a class="cartao" href="#/os/${o.id}">
++          <span class="linha1"><strong>${data(o.criada_em)}${o.km != null ? ` · ${o.km.toLocaleString("pt-BR")} km` : ""}</strong><span class="valor">${o.total ? reais(o.total) : "sem orçamento"}</span></span>
++          <span class="modelo">OS ${o.id} · ${esc(o.status_nome)}</span>
++          <span class="queixa">${esc(o.queixa)}</span>
++          ${o.itens.length ? `<span class="feito">${esc(o.itens.map((i) => i.descricao).join(" · "))}</span>` : ""}
++        </a></li>`).join("")}</ul>`, "Histórico " + h.placa_vista);
+   }
+ 
+   // ---------- Nova ordem ----------
+@@ -113,6 +150,7 @@
+       <section class="cabeca-os">
+         <h1><span class="placa">${icone("carro", 24)}${esc(o.placa_vista)}</span> <span class="numero-os">OS ${o.id}</span></h1>
+         <p class="modelo">${esc(o.modelo || "Veículo")}${o.km != null ? ` · ${o.km.toLocaleString("pt-BR")} km` : ""}</p>
++        <p><a class="link-historico" id="ver-historico" href="#/placa/${esc(o.placa)}">Ver histórico do veículo</a></p>
+         <p>${esc(o.cliente)}${o.telefone ? ` · <a href="tel:${esc(o.telefone)}">${esc(telVisto(o.telefone))}</a>` : ""}</p>
+         <p class="queixa">${icone("relato")}<strong>Relato:</strong> ${esc(o.queixa)}</p>
+         <p class="andamento" data-status="${o.status}">${esc(o.status_nome)}</p>
+@@ -177,7 +215,8 @@
+   function rotear() {
+     const h = location.hash.replace(/^#/, "") || "/";
+     const m = h.match(/^\/os\/(\d+)$/);
+-    const feito = m ? ordem(m[1]) : h === "/nova" ? Promise.resolve(nova()) : patio();
++    const p = h.match(/^\/placa\/([^/]*)$/);
++    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : patio();
+     Promise.resolve(feito).catch(falha).then(() => window.scrollTo(0, 0));
+   }
+   window.addEventListener("hashchange", rotear);
+diff --git a/public/estilo.css b/public/estilo.css
+index b6512db..2e922bc 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -108,3 +108,8 @@ input:user-invalid, textarea:user-invalid, [aria-invalid="true"] { border: 2px s
+ .voltar a .icone { margin-right: 4px; }
+ .cliente .totais { margin-bottom: 16px; }
+ .resposta p:first-child { display: flex; align-items: center; }
++.busca { display: grid; gap: 4px; margin: 8px 0 0; }
++.busca-linha { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
++.busca-linha .botao { min-height: 48px; }
++.link-historico { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; }
++.historico .feito { font-size: 14px; overflow-wrap: anywhere; }
+diff --git a/scripts/demo-api.js b/scripts/demo-api.js
+index 9b13088..6364343 100644
+--- a/scripts/demo-api.js
++++ b/scripts/demo-api.js
+@@ -25,6 +25,7 @@
+     adicionarItem: chamar((o, id, d) => comLinks(o.adicionarItem(id, d))),
+     removerItem: chamar((o, id, item) => comLinks(o.removerItem(id, item))),
+     mudarStatus: chamar((o, id, s) => comLinks(o.mudarStatus(id, s))),
++    historico: chamar((o, p) => o.historico(p)),
+     verAprovacao: chamar((o, c) => o.verAprovacao(c)),
+     aprovar: chamar((o, c) => o.aprovar(c)),
+   };
+diff --git a/server.js b/server.js
+index 7e7a8a5..4c4ed4a 100644
+--- a/server.js
++++ b/server.js
+@@ -32,6 +32,7 @@ function montarApp({ dbPath, demo } = {}) {
+   app.post("/api/os/:id/itens", responder((req) => comLinks(req, oficina.adicionarItem(req.params.id, req.body))));
+   app.delete("/api/os/:id/itens/:item", responder((req) => comLinks(req, oficina.removerItem(req.params.id, req.params.item))));
+   app.post("/api/os/:id/status", responder((req) => comLinks(req, oficina.mudarStatus(req.params.id, (req.body || {}).status))));
++  app.get("/api/veiculos/:placa/historico", responder((req) => oficina.historico(req.params.placa)));
+   // A página pública do cliente: só o código do link, sem login.
+   app.get("/api/aprovacao/:codigo", responder((req) => oficina.verAprovacao(req.params.codigo)));
+   app.post("/api/aprovacao/:codigo", responder((req) => oficina.aprovar(req.params.codigo)));
+diff --git a/test/api.test.js b/test/api.test.js
+index 6fe2466..70ced7b 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -234,3 +234,26 @@ test("banco de antes do link de aprovação ganha código nas ordens antigas", (
+   const o = Oficina.criar(db);
+   assert.match(o.obter(1).codigo, /^[a-z0-9]{20}$/);
+ });
++
++test("histórico do veículo pela placa", async (t) => {
++  const s = await subir(true); t.after(s.fechar);
++  const r = await s.pedir("GET", "/api/veiculos/rio-2a18/historico");
++  assert.strictEqual(r.status, 200);
++  assert.strictEqual(r.dados.placa, "RIO2A18");
++  assert.strictEqual(r.dados.cliente, "Mariana Souza");
++  assert.deepStrictEqual(r.dados.ordens.map((o) => o.status), ["aguardando", "entregue"], "a mais nova primeiro, com as entregues");
++  assert.strictEqual(r.dados.ordens[1].km, 38950);
++  assert.ok(r.dados.ordens[1].itens.some((i) => i.descricao === "Filtro de óleo"));
++  assert.strictEqual(r.dados.gasto_total, 38190 + (4 * 4500 + 3200 + 25000));
++  assert.strictEqual(r.dados.ordens[0].telefone, undefined);
++});
++
++test("histórico de placa inválida ou que nunca veio volta frase inteira", async (t) => {
++  const s = await subir(); t.after(s.fechar);
++  let r = await s.pedir("GET", "/api/veiculos/12/historico");
++  assert.strictEqual(r.status, 400);
++  assert.match(r.dados.erro, /Confira a placa/);
++  r = await s.pedir("GET", "/api/veiculos/ZZZ9Z99/historico");
++  assert.strictEqual(r.status, 404);
++  assert.match(r.dados.erro, /ainda não passou pela oficina\.$/);
++});
+diff --git a/test/e2e.js b/test/e2e.js
+index 8f27296..10a930e 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -150,6 +150,31 @@ async function caminhoDaOficina(page, base) {
+     await page.waitForSelector(".grupo[data-status=pronto] .cartao");
+     assert.match(await page.textContent(".grupo[data-status=pronto]"), /ABC1D23/);
+   });
++
++  await conferir("histórico do veículo pela placa", async () => {
++    await page.goto(base + "/");
++    await page.waitForSelector("#busca-placa");
++    await page.fill("#placa-busca", "zzz9z99");
++    await page.click("#busca-placa button");
++    await page.waitForSelector(".aviso-erro");
++    assert.match(await page.textContent(".aviso-erro"), /ZZZ9Z99 ainda não passou pela oficina/);
++    await page.goto(base + "/");
++    await page.waitForSelector("#busca-placa");
++    await page.fill("#placa-busca", "rio-2a18");
++    await page.click("#busca-placa button");
++    await page.waitForSelector(".historico .cartao");
++    assert.match(await page.textContent("#resumo-historico"), /2 visitas/);
++    const cartoes = await page.$$eval(".historico .cartao", (l) => l.map((c) => c.textContent));
++    assert.match(cartoes[0], /Aguardando aprovação/);
++    assert.match(cartoes[1], /38\.950 km[\s\S]*Entregue[\s\S]*Revisão dos 40 mil km[\s\S]*Filtro de óleo/);
++    await semRolagemLateral(page);
++    await alvosGrandes(page);
++    await page.click(".historico li:first-child .cartao");
++    await page.waitForSelector("#ver-historico");
++    assert.match(await page.textContent(".cabeca-os h1"), /RIO2A18/);
++    await page.click("#ver-historico");
++    await page.waitForSelector(".historico .cartao");
++  });
+ }
+ 
+ (async () => {
+diff --git a/docs/decisoes/2026-12-15-1945-corridas-terminam-com-fim.md b/docs/decisoes/2026-12-15-1945-corridas-terminam-com-fim.md
+new file
+--- /dev/null
++++ b/docs/decisoes/2026-12-15-1945-corridas-terminam-com-fim.md
+@@ -0,0 +1,15 @@
++# Proposta do arquiteto: toda corrida termina com `corrida fim` (2026-12-15 19:45)
++
++**Sinal (do vigia):** "as últimas 2 corridas terminaram travadas ou caídas (caiu no meio, caiu no meio)". Nenhuma
++caiu de verdade: o orquestrador parou as duas por causa do limite semanal de uso do plano perto (a sessão dizia
++`allowed_warning`), fez commit e push de tudo, mas não rodou `corrida fim`. O diário de bordo ficou aberto e a
++tarefa de hora em hora seguinte leu como queda.
++
++**Opções:** (a) pôr `ciclo.max_rodadas_por_corrida` — não: é decisão do dono, que trava o crédito; (b) fechar toda
++corrida com `corrida fim --motivo`, inclusive a parada por limite de uso — escolhida; custo zero.
++
++**Plano:** 1. armadilha nº 1 no `CLAUDE.md` (feito nesta rodada); 2. esta corrida já termina com `corrida fim`.
++
++**Número que vai mudar:** o vigia deixa de acusar "corridas caídas" na próxima corrida (2 caídas → 0 novas).
++Saúde do código: nada muda (rotas sem teste 0, arquivos acima de 600 linhas 0). Atrito no loop: o PARTIDA não diz o
++que fazer quando o orquestrador para por limite de uso antes da meta.

@@ -25,3 +25,7 @@ Este projeto é desenvolvido por um **time de agentes em loop** (a pasta `loop/`
 ## Armadilhas que já custaram caro
 
 (cada erro deixa rastro aqui, numerado)
+
+1. **Toda corrida termina com `node loop/cli.js corrida fim --motivo "<por quê>"`** — também quando ela para antes
+   da meta (limite de uso do plano perto, pausa pedida pelo dono). Sem isso a corrida fica "caída", a próxima tarefa
+   de hora em hora abre com RETOMANDO e o vigia chama o arquiteto à toa (aconteceu em 2026-12-15: 2 corridas caídas).

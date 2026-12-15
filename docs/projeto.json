@@ -13,6 +13,11 @@
    "faz": "o orçamento com peças e mão de obra, e o andamento"
   },
   {
+   "caminho": "app/#/placa/RIO2A18",
+   "nome": "Histórico da placa",
+   "faz": "tudo que a oficina já fez no Onix: datas, km, peças e quanto custou"
+  },
+  {
    "caminho": "app/#/nova",
    "nome": "Nova ordem",
    "faz": "abrir a OS com placa, cliente e o que ele relatou"

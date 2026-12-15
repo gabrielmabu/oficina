@@ -120,13 +120,14 @@
       "problema": "O cliente volta e ninguém lembra o que foi trocado, nem com quantos km",
       "apps_com": 9,
       "reclamada": 1,
-      "estado": "falta",
+      "estado": "tem",
       "fontes": [
         "una",
         "comparativo-br",
         "mercadopago"
       ],
-      "serve": "tarefa 5"
+      "serve": "tarefa 5",
+      "prova": "histórico do veículo pela placa"
     },
     {
       "id": "aviso-cliente",

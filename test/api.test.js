@@ -234,3 +234,26 @@ test("banco de antes do link de aprovação ganha código nas ordens antigas", (
   const o = Oficina.criar(db);
   assert.match(o.obter(1).codigo, /^[a-z0-9]{20}$/);
 });
+
+test("histórico do veículo pela placa", async (t) => {
+  const s = await subir(true); t.after(s.fechar);
+  const r = await s.pedir("GET", "/api/veiculos/rio-2a18/historico");
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.dados.placa, "RIO2A18");
+  assert.strictEqual(r.dados.cliente, "Mariana Souza");
+  assert.deepStrictEqual(r.dados.ordens.map((o) => o.status), ["aguardando", "entregue"], "a mais nova primeiro, com as entregues");
+  assert.strictEqual(r.dados.ordens[1].km, 38950);
+  assert.ok(r.dados.ordens[1].itens.some((i) => i.descricao === "Filtro de óleo"));
+  assert.strictEqual(r.dados.gasto_total, 38190 + (4 * 4500 + 3200 + 25000));
+  assert.strictEqual(r.dados.ordens[0].telefone, undefined);
+});
+
+test("histórico de placa inválida ou que nunca veio volta frase inteira", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  let r = await s.pedir("GET", "/api/veiculos/12/historico");
+  assert.strictEqual(r.status, 400);
+  assert.match(r.dados.erro, /Confira a placa/);
+  r = await s.pedir("GET", "/api/veiculos/ZZZ9Z99/historico");
+  assert.strictEqual(r.status, 404);
+  assert.match(r.dados.erro, /ainda não passou pela oficina\.$/);
+});

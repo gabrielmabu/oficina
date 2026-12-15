@@ -30,7 +30,11 @@
   async function patio() {
     const { grupos, abertas } = await API.listar();
     if (!abertas) {
-      return mostrar(`<h1>Pátio</h1><section class="vazio"><p>Nenhum veículo no pátio agora.</p><p>Quando um cliente chegar, abra a ordem de serviço.</p><a class="botao" href="#/nova">Abrir ordem de serviço</a></section>`, "Pátio");
+      mostrar(`<h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
+        <label for="placa-busca">Histórico pela placa</label>
+        <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
+      </form><section class="vazio"><p>Nenhum veículo no pátio agora.</p><p>Quando um cliente chegar, abra a ordem de serviço.</p><a class="botao" href="#/nova">Abrir ordem de serviço</a></section>`, "Pátio");
+      return ligarBusca();
     }
     const blocos = grupos.map((g) => `
       <section class="grupo" data-status="${g.id}">
@@ -42,7 +46,40 @@
             <span class="queixa">${esc(o.queixa)}</span>
           </a></li>`).join("")}</ul>` : `<p class="nada">Nenhum veículo nesta etapa.</p>`}
       </section>`).join("");
-    mostrar(`<h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1>${blocos}`, "Pátio");
+    mostrar(`<h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1><form id="busca-placa" class="busca" role="search" novalidate>
+        <label for="placa-busca">Histórico pela placa</label>
+        <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
+      </form>${blocos}`, "Pátio");
+    ligarBusca();
+  }
+
+  function ligarBusca() {
+    document.getElementById("busca-placa").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const p = document.getElementById("placa-busca").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      location.hash = "#/placa/" + encodeURIComponent(p);
+    });
+  }
+
+  // ---------- Histórico do veículo ----------
+  async function historico(placa) {
+    const h = await API.historico(placa);
+    const data = (iso) => new Date(iso).toLocaleDateString("pt-BR");
+    mostrar(`
+      <p class="voltar"><a href="#/">${icone("voltar")}Pátio</a></p>
+      <section class="cabeca-os">
+        <h1><span class="placa">${icone("carro", 24)}${esc(h.placa_vista)}</span></h1>
+        <p class="modelo">${esc(h.modelo || "Veículo")} · ${esc(h.cliente)}</p>
+        <p id="resumo-historico">${h.ordens.length} ${h.ordens.length === 1 ? "visita" : "visitas"} · ${reais(h.gasto_total)} no total</p>
+      </section>
+      <h2>Histórico</h2>
+      <ul class="cartoes historico">${h.ordens.map((o) => `
+        <li><a class="cartao" href="#/os/${o.id}">
+          <span class="linha1"><strong>${data(o.criada_em)}${o.km != null ? ` · ${o.km.toLocaleString("pt-BR")} km` : ""}</strong><span class="valor">${o.total ? reais(o.total) : "sem orçamento"}</span></span>
+          <span class="modelo">OS ${o.id} · ${esc(o.status_nome)}</span>
+          <span class="queixa">${esc(o.queixa)}</span>
+          ${o.itens.length ? `<span class="feito">${esc(o.itens.map((i) => i.descricao).join(" · "))}</span>` : ""}
+        </a></li>`).join("")}</ul>`, "Histórico " + h.placa_vista);
   }
 
   // ---------- Nova ordem ----------
@@ -113,6 +150,7 @@
       <section class="cabeca-os">
         <h1><span class="placa">${icone("carro", 24)}${esc(o.placa_vista)}</span> <span class="numero-os">OS ${o.id}</span></h1>
         <p class="modelo">${esc(o.modelo || "Veículo")}${o.km != null ? ` · ${o.km.toLocaleString("pt-BR")} km` : ""}</p>
+        <p><a class="link-historico" id="ver-historico" href="#/placa/${esc(o.placa)}">Ver histórico do veículo</a></p>
         <p>${esc(o.cliente)}${o.telefone ? ` · <a href="tel:${esc(o.telefone)}">${esc(telVisto(o.telefone))}</a>` : ""}</p>
         <p class="queixa">${icone("relato")}<strong>Relato:</strong> ${esc(o.queixa)}</p>
         <p class="andamento" data-status="${o.status}">${esc(o.status_nome)}</p>
@@ -177,7 +215,8 @@
   function rotear() {
     const h = location.hash.replace(/^#/, "") || "/";
     const m = h.match(/^\/os\/(\d+)$/);
-    const feito = m ? ordem(m[1]) : h === "/nova" ? Promise.resolve(nova()) : patio();
+    const p = h.match(/^\/placa\/([^/]*)$/);
+    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : patio();
     Promise.resolve(feito).catch(falha).then(() => window.scrollTo(0, 0));
   }
   window.addEventListener("hashchange", rotear);

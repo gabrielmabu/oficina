@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-15T18:47:30.787Z",
+  "atualizado": "2026-12-15T19:43:11.020Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,17 +19,18 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 4,
+      "rodadas": 5,
       "pastas": [
+        "2026-12-15-1643-dev",
         "2026-12-15-1547-dev",
         "2026-12-15-1544-dev",
         "2026-12-15-1455-dev",
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Ícones de um conjunto só e uma cor de destaque",
-        "data": "2026-12-15T18:47:26.262Z",
-        "pasta": "2026-12-15-1547-dev",
+        "titulo": "Histórico do veículo pela placa",
+        "data": "2026-12-15T19:43:05.243Z",
+        "pasta": "2026-12-15-1643-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -68,19 +69,17 @@
     {
       "papel": "Arquiteto",
       "faz": "De 6 em 6 horas: mede a saúde do código, propõe uma mudança com número prometido e é julgado.",
-      "rodadas": 0,
-      "pastas": [],
-      "ultima": null,
-      "placar": {
-        "rodadas": 0,
-        "propostas": 0,
-        "nada_a_propor": 0,
-        "acertou": 0,
-        "em_parte": 0,
-        "nao_mexeu": 0,
-        "piorou": 0,
-        "entregas_gastas": 0
-      }
+      "rodadas": 1,
+      "pastas": [
+        "2026-12-15-1643-dev"
+      ],
+      "ultima": {
+        "titulo": "Histórico do veículo pela placa",
+        "data": "2026-12-15T19:43:05.243Z",
+        "pasta": "2026-12-15-1643-dev",
+        "print": "1-patio.jpg"
+      },
+      "placar": {}
     },
     {
       "papel": "Juiz",
