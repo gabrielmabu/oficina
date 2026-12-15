@@ -28,6 +28,15 @@
    "apoio": "teste",
    "item": "(design) Ícones de um conjunto só e uma cor de destaque",
    "rodada": 2
+  },
+  {
+   "hora": "2026-12-15T18:47:44.059Z",
+   "tipo": "fim_rodada",
+   "texto": "Ícones e uma cor de destaque",
+   "commit": "79efd82",
+   "portao": "PASSA",
+   "pra_ver": "app/#/os/1",
+   "rodada": 2
   }
  ],
  "anteriores": [
@@ -41,5 +50,5 @@
   }
  ],
  "id": "2026-12-15T18:41:50.249Z",
- "atualizado": "2026-12-15T18:46:43.200Z"
+ "atualizado": "2026-12-15T18:47:44.059Z"
 }
