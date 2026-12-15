@@ -82,7 +82,8 @@
   "titulo": "Cliente aprova o orçamento pelo link",
   "commit": "924de13 (a rodada sobe no commit seguinte)",
   "identificado": [
-    "Designer: primeira medida do juiz cego (3 rodadas sem medir)",
+    "Designer: juiz cego (2 juízes + tira-teima) — 21 não atendem; ícones faltam nas 4 telas e há mais de uma cor de destaque em 3; proposta em docs/decisoes/2026-12-15-1550-design-icones-e-uma-cor.md, primeiro passo no topo da Prioridade alta",
+    "Designer: a página do cliente estava no padrão de TV (tela-publica), que não se aplica — trocada por null",
     "a aprovação por telefone não deixava registro"
   ],
   "implementado": [
@@ -400,7 +401,8 @@
       "telas_com_rolagem_lateral": 0,
       "fontes_fora_da_escala": 0,
       "espacos_fora_da_grade": 0,
-      "cores_fora_da_paleta": 0
+      "cores_fora_da_paleta": 0,
+      "padroes_nao_atende_juiz": 21
     },
     "padroes": {
       "Pátio": {
@@ -605,7 +607,317 @@
         ]
       }
     },
-    "referencias_visuais": []
+    "referencias_visuais": [],
+    "juiz": {
+      "cego": true,
+      "juizes": 3,
+      "quando": "2026-12-15T18:45:10.117Z",
+      "por_tela": {
+        "Pátio": {
+          "nao_atende": 6,
+          "nao_se_ve": 3,
+          "divergentes": 0,
+          "itens": [
+            {
+              "texto": "A ação mais frequente (chamar o próximo) é o maior botão da tela, no alcance do polegar, sem rolar",
+              "atende": false,
+              "prova": "Não há botão de chamar o próximo; o maior elemento de ação é '+ Nova OS' no topo, e os cartões não têm botão. / Não há botão de chamar o próximo; o único botão é '+ Nova OS' no topo, pequeno, e nenhum botão grande aparece."
+            },
+            {
+              "texto": "Cada item da lista tem UMA ação principal destacada; as outras são secundárias e menores",
+              "atende": false,
+              "prova": "Os cartões mostram só placa, valor, modelo e relato; não há nenhuma ação, principal ou secundária. / Os cartões (GHI-4521, RIO2A18...) só mostram texto; nenhum tem botão de ação, nem principal nem secundário."
+            },
+            {
+              "texto": "Ação que não se desfaz pede confirmação ou oferece desfazer",
+              "atende": "nao_se_ve",
+              "prova": "Nenhuma ação irreversível aparece na imagem parada."
+            },
+            {
+              "texto": "O estado atual (quem está sendo atendido, quantos esperam) se lê de relance, no topo",
+              "atende": false,
+              "prova": "O topo diz 'Pátio 4 veículos', mas não mostra quem está em atendimento; o estado está espalhado nas seções abaixo. / No topo só há 'Pátio' e '4 veículos'; quem está em execução aparece só na terceira seção, sem destaque de 'atendendo agora'."
+            },
+            {
+              "texto": "A lista longa não empurra a ação principal pra fora da tela",
+              "atende": "nao_se_ve",
+              "prova": "A lista tem só 4 cartões e não há ação principal na lista; não dá pra ver o que uma lista longa faria. / A lista tem só 4 cartões e não há ação principal fixa; não dá pra saber o que acontece com lista longa."
+            },
+            {
+              "texto": "Alvos de toque de pelo menos 48px e separados entre si",
+              "atende": true,
+              "prova": "O botão '+ Nova OS' tem cerca de 95px de altura na imagem (cerca de 48px de tela) e os cartões são largos e altos, separados entre si. / O botão '+ Nova OS' tem cerca de 95px de altura na imagem 2x (~48px) e os cartões têm ~100px, com espaço entre eles."
+            },
+            {
+              "texto": "A lista é compacta: dá pra ver vários itens numa tela de celular sem rolar, e os botões grandes ficam só no item em que se está agindo agora",
+              "atende": true,
+              "prova": "Os 4 cartões, de 4 seções, cabem na tela sem rolar e nenhum tem botão grande. / Os 4 cartões cabem na tela sem rolar e nenhum tem botão grande."
+            },
+            {
+              "texto": "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+              "atende": false,
+              "prova": "Aparecem azul-marinho no cabeçalho, laranja na borda do cartão de aprovação e verde na borda de 'Pronto pra retirar': mais de uma cor de destaque. / Aparecem azul-marinho (cabeçalho), laranja (faixa de Aguardando aprovação) e verde (faixa de Pronto pra retirar): mais de uma cor de destaque."
+            },
+            {
+              "texto": "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+              "atende": true,
+              "prova": "juiz 1: true — O nome 'Rampa' em branco sobre azul-marinho aparece no cabeçalho, igual nas telas de OS e Nova OS. / juiz 2: false — O nome 'Rampa' está no cabeçalho, mas não há logotipo e a cor da marca se mistura a laranja e verde; a tela de aprovação do cliente nem traz o nome Rampa.",
+              "votos": [
+                true,
+                false
+              ],
+              "desempate": {
+                "atende": true,
+                "prova": "O cabeçalho azul-marinho mostra o nome 'Rampa' em branco e o botão '+ Nova OS'. O mesmo cabeçalho, com o mesmo nome e a mesma cor, aparece igual nas telas Ordem de serviço e Nova ordem."
+              },
+              "decidido_por": "desempate"
+            },
+            {
+              "texto": "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+              "atende": true,
+              "prova": "Os cartões têm o mesmo arredondamento, borda cinza fina e espaço interno. / Todos os cartões têm o mesmo raio, borda cinza fina e mesmo espaço interno; as etiquetas de contagem são pílulas iguais."
+            },
+            {
+              "texto": "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+              "atende": true,
+              "prova": "'Pátio' e os títulos de seção são grandes e em negrito, a placa em monoespaçada negrito, o relato em cinza menor. / 'Pátio' e os títulos de seção são grandes e em negrito, a placa em mono negrito/valor, e o detalhe em peso normal cinza e menor."
+            },
+            {
+              "texto": "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+              "atende": false,
+              "prova": "Não há nenhum ícone na tela, só texto, '+' e cartões. / Não há nenhum ícone na tela, só texto e '+' no botão."
+            },
+            {
+              "texto": "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+              "atende": false,
+              "prova": "Não há ilustração nenhuma, nem tema de oficina. / Não há ilustração nenhuma na tela."
+            },
+            {
+              "texto": "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+              "atende": "nao_se_ve",
+              "prova": "Sem imagem de referência no pacote, não dá pra comparar. / Não há imagens de referência no pacote (lista de referencias vazia)."
+            }
+          ]
+        },
+        "Ordem de serviço": {
+          "nao_atende": 3,
+          "nao_se_ve": 1,
+          "divergentes": 0,
+          "itens": [
+            {
+              "texto": "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+              "atende": false,
+              "prova": "Há botão verde (WhatsApp), laranja (aprovou/Pôr no orçamento), azul-marinho no cabeçalho e 'Tirar' em vermelho: várias cores de destaque. / Há botão verde (WhatsApp), laranja (começar e Pôr no orçamento), azul-marinho no cabeçalho e 'Tirar' em vermelho: várias cores de destaque."
+            },
+            {
+              "texto": "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+              "atende": true,
+              "prova": "juiz 1: true — 'Rampa' em branco sobre azul-marinho no cabeçalho, igual ao das outras telas. / juiz 2: false — 'Rampa' no cabeçalho em azul-marinho, sem logotipo, e a cor de destaque varia entre verde e laranja; identidade fraca.",
+              "votos": [
+                true,
+                false
+              ],
+              "desempate": {
+                "atende": true,
+                "prova": "O topo tem a faixa azul-marinho com 'Rampa' em branco e o botão '+ Nova OS', idêntica à do Pátio e à da Nova ordem."
+              },
+              "decidido_por": "desempate"
+            },
+            {
+              "texto": "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+              "atende": true,
+              "prova": "Os botões e os cartões têm cantos arredondados parecidos, borda fina e espaço interno regular. / Cartões, botões e campos têm cantos arredondados parecidos, borda cinza fina e espaçamento interno semelhante."
+            },
+            {
+              "texto": "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+              "atende": true,
+              "prova": "A placa em monoespaçada grande, o nome e os itens em tamanho médio e os detalhes em cinza menor se distinguem por peso e tamanho. / A placa em mono grande, títulos de seção em negrito, e detalhes menores em cinza distinguem três níveis."
+            },
+            {
+              "texto": "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+              "atende": false,
+              "prova": "Só há a seta '←' em 'Pátio' e um '✓' em 'Peça'; não há conjunto de ícones dando contexto às ações. / Só há uma seta de texto '← Pátio' e um '✓' em Peça; não há conjunto de ícones dando contexto."
+            },
+            {
+              "texto": "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+              "atende": false,
+              "prova": "Não há nenhuma ilustração na tela. / Não há ilustração."
+            },
+            {
+              "texto": "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+              "atende": "nao_se_ve",
+              "prova": "Sem imagem de referência no pacote, não dá pra comparar. / Não há imagens de referência no pacote (lista de referencias vazia)."
+            }
+          ]
+        },
+        "Nova ordem": {
+          "nao_atende": 3,
+          "nao_se_ve": 3,
+          "divergentes": 0,
+          "itens": [
+            {
+              "texto": "Pede só o que é indispensável; o opcional diz que é opcional",
+              "atende": false,
+              "prova": "Modelo e ano, quilometragem e WhatsApp não dizem que são opcionais, só os campos indispensáveis dizem '(obrigatório)'; não está claro o que é opcional. / Placa, Nome e relato dizem '(obrigatório)', mas Modelo e ano, Quilometragem e WhatsApp não dizem que são opcionais."
+            },
+            {
+              "texto": "Cada campo tem rótulo visível em cima (não só o texto de exemplo dentro)",
+              "atende": true,
+              "prova": "Cada campo tem rótulo em cima (Placa, Modelo e ano, Nome, WhatsApp...), além do texto de exemplo. / Todos os campos têm rótulo em negrito acima (Placa, Modelo e ano, Nome, WhatsApp...), além do exemplo dentro."
+            },
+            {
+              "texto": "O teclado certo abre (número pra telefone) e o campo não fica atrás do teclado",
+              "atende": "nao_se_ve",
+              "prova": "A imagem parada não mostra o teclado nem o tipo de entrada do campo de WhatsApp. / O teclado e o efeito dele não aparecem na imagem parada."
+            },
+            {
+              "texto": "O erro aparece junto do campo, em frase que diz como corrigir",
+              "atende": "nao_se_ve",
+              "prova": "Nenhum erro aparece na imagem parada."
+            },
+            {
+              "texto": "Um botão principal só, com o verbo do que vai acontecer (\"Entrar na fila\")",
+              "atende": true,
+              "prova": "Há um botão principal só, 'Abrir ordem de serviço', com verbo, em laranja cheio. / Há um só botão principal, 'Abrir ordem de serviço', com verbo do que acontece."
+            },
+            {
+              "texto": "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+              "atende": true,
+              "prova": "O laranja só aparece no botão principal e no campo em foco; o cabeçalho é a cor da marca e o resto é neutro. / O laranja só aparece no foco do campo Placa e no botão principal; o resto é azul-marinho do cabeçalho e neutros."
+            },
+            {
+              "texto": "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+              "atende": true,
+              "prova": "juiz 1: true — 'Rampa' em branco sobre azul-marinho no cabeçalho, igual às outras telas. / juiz 2: false — 'Rampa' no cabeçalho sem logotipo; a marca não ganha forma própria e a tela do cliente não traz o nome.",
+              "votos": [
+                true,
+                false
+              ],
+              "desempate": {
+                "atende": true,
+                "prova": "O topo tem a faixa azul-marinho com 'Rampa' e o botão '+ Nova OS', igual ao das outras telas internas. A tela pública do cliente usa a mesma cor, mas com o título 'Orçamento da oficina'."
+              },
+              "decidido_por": "desempate"
+            },
+            {
+              "texto": "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+              "atende": true,
+              "prova": "Os campos e o botão têm o mesmo arredondamento, borda fina e espaço interno. / Campos têm o mesmo raio, borda e altura; o botão tem o mesmo raio dos campos."
+            },
+            {
+              "texto": "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+              "atende": true,
+              "prova": "O título grande, os rótulos em negrito, as dicas e os '(obrigatório)' em cinza menor formam três níveis claros. / Título grande 'Nova ordem de serviço', seções em negrito, rótulos e dicas menores em cinza: três níveis distintos."
+            },
+            {
+              "texto": "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+              "atende": false,
+              "prova": "Não há nenhum ícone na tela. / Nenhum ícone aparece nos campos nem no botão."
+            },
+            {
+              "texto": "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+              "atende": false,
+              "prova": "Não há ilustração nenhuma na tela. / Não há ilustração."
+            },
+            {
+              "texto": "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+              "atende": "nao_se_ve",
+              "prova": "Sem imagem de referência no pacote, não dá pra comparar. / Não há imagens de referência no pacote (lista de referencias vazia)."
+            }
+          ]
+        },
+        "Aprovação do cliente": {
+          "nao_atende": 9,
+          "nao_se_ve": 1,
+          "divergentes": 0,
+          "itens": [
+            {
+              "texto": "Lê-se a 3 metros: o texto principal é enorme e o contraste é alto",
+              "atende": false,
+              "prova": "O texto principal 'Olá, Mariana!' tem tamanho de celular, não de parede, e os itens são pequenos; não se lê a 3 metros. / O texto é de tamanho de celular (corpo ~20px na tela); o texto principal não é enorme pra leitura a 3 metros."
+            },
+            {
+              "texto": "A chamada importante (próximo atendido) domina a tela e chama atenção quando muda",
+              "atende": false,
+              "prova": "A tela é uma página de celular com orçamento; nenhuma chamada do próximo atendido domina a tela. / Não há chamada de próximo atendido; a tela é um orçamento, e o botão laranja domina só como ação, sem mudança chamando atenção."
+            },
+            {
+              "texto": "Nenhum dado pessoal além do mínimo (primeiro nome e inicial)",
+              "atende": false,
+              "prova": "Além do primeiro nome 'Mariana', a tela mostra a placa RIO2A18, modelo, ano e valores, mais que o mínimo. / Mostra primeiro nome (Mariana), mas também placa RIO2A18, modelo, itens e valores, mais que o mínimo pra uma tela pública."
+            },
+            {
+              "texto": "Como participar (o QR) está explicado em uma frase, perto do código",
+              "atende": false,
+              "prova": "Não há QR nem frase explicando como participar. / Não há QR nem explicação de como participar na tela."
+            },
+            {
+              "texto": "A tela não depende de toque e não tem nada que só funciona com mouse",
+              "atende": false,
+              "prova": "juiz 1: nao_se_ve — A imagem parada não mostra se algo depende de toque; o botão 'Aprovar orçamento' exige toque, mas isso não decide o item. / juiz 2: false — A tela depende de toque: o botão 'Aprovar orçamento de R$ 381,90' é a ação central.",
+              "votos": [
+                "nao_se_ve",
+                false
+              ],
+              "desempate": {
+                "atende": false,
+                "prova": "A tela tem o botão grande 'Aprovar orçamento de R$ 381,90' e o texto pede que o cliente responda no WhatsApp. Ela é feita para tocar e agir, não para ficar sozinha numa parede."
+              },
+              "decidido_por": "desempate"
+            },
+            {
+              "texto": "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+              "atende": false,
+              "prova": "juiz 1: true — O laranja está no botão principal; o cabeçalho é azul-marinho e o resto é neutro, só as etiquetas Peça e Mão de obra trazem azul e laranja claros. / juiz 2: false — O laranja marca o botão e também a etiqueta 'Mão de obra', enquanto 'Peça' usa azul: o destaque não fica numa só cor.",
+              "votos": [
+                true,
+                false
+              ],
+              "desempate": {
+                "atende": false,
+                "prova": "O laranja aparece no botão 'Aprovar orçamento', que é a ação principal. Ele também aparece na etiqueta 'Mão de obra', que não é ação nem estado ativo. Além disso, o azul-marinho do cabeçalho e o azul da etiqueta 'Peça' dão uma segunda cor de destaque."
+              },
+              "decidido_por": "desempate"
+            },
+            {
+              "texto": "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+              "atende": false,
+              "prova": "O cabeçalho diz 'Orçamento da oficina' e não o nome 'Rampa' das outras telas, só a cor azul-marinho se repete. / O cabeçalho diz 'Orçamento da oficina', não 'Rampa'; o nome da marca não se repete."
+            },
+            {
+              "texto": "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+              "atende": true,
+              "prova": "Os cartões dos itens têm o mesmo arredondamento, borda e espaço, e o botão tem cantos arredondados parecidos. / Cartões de item e botão seguem raio, borda e espaçamento iguais; etiquetas são pílulas iguais."
+            },
+            {
+              "texto": "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+              "atende": true,
+              "prova": "'Olá, Mariana!' e os títulos grandes e em negrito, os itens em tamanho médio e os cálculos em cinza menor formam três níveis. / 'Olá, Mariana!' e títulos grandes em negrito, itens em tamanho médio, valores detalhados em cinza menor."
+            },
+            {
+              "texto": "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+              "atende": false,
+              "prova": "Não há nenhum ícone na tela, só texto, etiquetas e botão. / Nenhum ícone aparece na tela."
+            },
+            {
+              "texto": "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+              "atende": false,
+              "prova": "Não há ilustração nenhuma na tela. / Não há ilustração."
+            },
+            {
+              "texto": "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+              "atende": "nao_se_ve",
+              "prova": "Sem imagem de referência no pacote, não dá pra comparar. / Não há imagens de referência no pacote (lista de referencias vazia)."
+            }
+          ]
+        }
+      },
+      "nao_atende": 21,
+      "nao_se_ve": 8,
+      "divergentes": 0,
+      "desempatados": 5,
+      "desempate_quando": "2026-12-15T18:45:41.936Z"
+    }
   },
   "portao": "PASSA"
 }

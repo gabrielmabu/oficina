@@ -250,7 +250,7 @@
       "Pátio": "painel-operador",
       "Ordem de serviço": null,
       "Nova ordem": "formulario-curto",
-      "Aprovação do cliente": "tela-publica"
+      "Aprovação do cliente": null
     },
     "acabamento": "acabamento-visual"
   }

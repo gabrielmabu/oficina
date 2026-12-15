@@ -34,3 +34,7 @@ O loop lê as tabelas de contagem de cada seção (o nome da linha e o número);
 
 | proposta | número que devia mudar | antes | depois | veredito |
 |---|---|---|---|---|
+
+## Designer
+
+- 2026-12-15 15:50 · proposta "ícones de um conjunto só e uma cor de destaque" — prometeu: ícones 4 → 0 telas que não atendem, cor de destaque 3 → 0, juiz 21 → ≤14. Julgamento: na próxima medida do juiz.

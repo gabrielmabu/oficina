@@ -9,7 +9,8 @@ Commit `924de13 (a rodada sobe no commit seguinte)`
 
 **Identificado**
 
-- Designer: primeira medida do juiz cego (3 rodadas sem medir)
+- Designer: juiz cego (2 juízes + tira-teima) — 21 não atendem; ícones faltam nas 4 telas e há mais de uma cor de destaque em 3; proposta em docs/decisoes/2026-12-15-1550-design-icones-e-uma-cor.md, primeiro passo no topo da Prioridade alta
+- Designer: a página do cliente estava no padrão de TV (tela-publica), que não se aplica — trocada por null
 - a aprovação por telefone não deixava registro
 
 **Implementado**
