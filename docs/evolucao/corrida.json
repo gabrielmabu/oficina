@@ -11,6 +11,21 @@
    "apoio": "teste",
    "item": "Ver as OS entregues",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-15T20:43:34.390Z",
+   "tipo": "fim_rodada",
+   "texto": "Aba Entregues",
+   "commit": "6ed9642",
+   "portao": "PASSA",
+   "pra_ver": "app/#/entregues",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-15T20:43:34.521Z",
+   "tipo": "fim",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -40,5 +55,5 @@
   }
  ],
  "id": "2026-12-15T20:41:35.186Z",
- "atualizado": "2026-12-15T20:41:58.713Z"
+ "atualizado": "2026-12-15T20:43:34.521Z"
 }
