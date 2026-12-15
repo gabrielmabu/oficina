@@ -33,9 +33,18 @@
    "apoio": "produto",
    "item": "Mandar o orçamento pelo WhatsApp",
    "rodada": 2
+  },
+  {
+   "hora": "2026-12-15T17:54:57.153Z",
+   "tipo": "fim_rodada",
+   "texto": "Orçamento pelo WhatsApp",
+   "commit": "02dc65a",
+   "portao": "PASSA",
+   "pra_ver": "app/#/os/1",
+   "rodada": 2
   }
  ],
  "anteriores": [],
  "id": "2026-12-15T17:41:58.217Z",
- "atualizado": "2026-12-15T17:54:14.271Z"
+ "atualizado": "2026-12-15T17:54:57.153Z"
 }
