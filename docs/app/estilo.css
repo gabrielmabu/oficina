@@ -113,8 +113,16 @@ input:user-invalid, textarea:user-invalid, [aria-invalid="true"] { border: 2px s
 .busca-linha .botao { min-height: 48px; }
 .link-historico { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; }
 .historico .feito { font-size: 14px; overflow-wrap: anywhere; }
-.abas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 16px 0 0; padding: 4px; background: #eceef1; border-radius: var(--raio); }
+.abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 16px 0 0; padding: 4px; background: #eceef1; border-radius: var(--raio); }
 .abas a { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 8px; font-weight: 600; color: var(--suave); text-decoration: none; }
 .abas a[aria-current="page"] { background: var(--branco); color: var(--texto); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.estoque .peca { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: 8px 12px; }
+.estoque .peca.acabando { border-left: 4px solid var(--laranja); }
+.peca-nome { grid-column: 1 / -1; display: flex; align-items: center; font-weight: 600; overflow-wrap: anywhere; }
+.peca-info { font-size: 14px; color: var(--suave); }
+.alerta { color: #8a3a06; }
+.peca-qtd { display: inline-flex; align-items: center; gap: 4px; }
+.botao-qtd { width: 48px; height: 48px; border-radius: 8px; border: 1px solid var(--linha); background: var(--branco); color: var(--texto); font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
+.quantidade { min-width: 32px; text-align: center; font-weight: 700; font-size: 22px; }
 
 .faixa-demo { margin: 0; padding: 8px 16px; background: #fff4d6; color: #5c4400; font-size: 14px; text-align: center; }

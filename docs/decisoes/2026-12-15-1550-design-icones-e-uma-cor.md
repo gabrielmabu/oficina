@@ -24,3 +24,8 @@ o total do juiz de 21 para 14 ou menos (sem contar os 4 itens de TV que saem com
 cliente para `null`).
 
 Decidido pelo loop — o dono pode trocar em `produto.decidido_pelo_dono`.
+
+**Veredito (2026-12-15 21:50, juiz da rodada `2026-12-15-1843-dev`):** acertou em parte. Nas 4 telas da medida
+anterior, o "não atende" caiu de 21 pra 11 (prometido: 14 ou menos) — acertou. Ícones: de 4 telas pra 1 (a Nova
+ordem ainda não tem ícone nos campos) — não chegou a 0. Uma cor de destaque: de 3 telas pra 2 (Pátio e Ordem de
+serviço: o juiz ainda vê o laranja e o azul de etapa como dois destaques) — não chegou a 0.

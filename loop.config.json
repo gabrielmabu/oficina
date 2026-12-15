@@ -39,6 +39,11 @@
           "caminho": "/aprovar.html?c=demo0000000000000001",
           "nome": "Aprovação do cliente",
           "faz": "o que o cliente vê no link do WhatsApp: o orçamento e o botão de aprovar"
+        },
+        {
+          "caminho": "/#/estoque",
+          "nome": "Estoque",
+          "faz": "as peças da oficina, o que está acabando e o + e − da quantidade"
         }
       ],
       "evolucao": "/evolucao",
@@ -217,6 +222,20 @@
             "esperar": "#resumo-entregues"
           }
         ]
+      },
+      {
+        "arquivo": "7-estoque.jpg",
+        "nome": "Estoque",
+        "aparelho": "celular",
+        "pagina_inteira": true,
+        "passos": [
+          {
+            "ir": "/#/estoque"
+          },
+          {
+            "esperar": "#resumo-estoque"
+          }
+        ]
       }
     ]
   },
@@ -264,7 +283,8 @@
         "Nova ordem": "auto repair check-in form mobile",
         "Aprovação do cliente": "customer estimate approval page mobile auto repair",
         "Histórico da placa": "vehicle service history mobile app",
-        "Entregues": "auto repair completed jobs list mobile"
+        "Entregues": "auto repair completed jobs list mobile",
+        "Estoque": "parts inventory mobile app auto shop"
       },
       "galerias": [
         {
@@ -286,8 +306,9 @@
       "Ordem de serviço": null,
       "Nova ordem": "formulario-curto",
       "Aprovação do cliente": null,
-      "Histórico da placa": "conteudo-detalhe",
-      "Entregues": "painel-operador"
+      "Histórico da placa": null,
+      "Entregues": "painel-operador",
+      "Estoque": "painel-operador"
     },
     "acabamento": "acabamento-visual"
   }

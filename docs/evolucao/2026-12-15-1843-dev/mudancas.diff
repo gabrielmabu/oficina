@@ -1,0 +1,424 @@
+diff --git a/docs/backlog.md b/docs/backlog.md
+index 7765a9c..96beae9 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -12,7 +12,8 @@ cadastro ou decisão do dono — a linha diz o quê).
+ - [x] (2026-12-15, commit da rodada 4) Página do cliente pra aprovar o orçamento num link (sem login, com um código difícil de adivinhar na URL), que registra a aprovação com data e hora e move a OS pra Em execução. Serve: tarefa 4. Pronto quando: teste da rota e e2e "cliente aprova o orçamento pelo link"; a prova vai pro capacidades.json (aprovacao-link).
+ - [x] (2026-12-15, commit da rodada 6) Histórico pela placa: buscar a placa no pátio e ver as OS anteriores do veículo (data, km, total, itens). Serve: tarefa 5. Pronto quando: e2e "histórico do veículo pela placa"; a prova vai pro capacidades.json (historico-placa).
+ - [x] (2026-12-15, commit da rodada 7) Ver as OS entregues (hoje elas somem do pátio): uma aba "Entregues" com as dos últimos 30 dias. Serve: tarefa 3. Pronto quando: e2e confere a OS entregue na aba.
+-- [ ] (produto) Estoque de peças: cadastro simples com quantidade, e a peça do orçamento baixa do estoque quando a OS vai pra execução. Serve: tarefa 2. Pronto quando: teste da rota e e2e "estoque de peças"; a prova vai pro capacidades.json (estoque-pecas).
++- [x] (2026-12-15, commit da rodada 8) (produto) Estoque de peças — primeiro pedaço: aba Estoque com cadastro, + e − da quantidade e aviso de "acabando" (e2e "estoque de peças").
++- [ ] (produto) Baixa do estoque pela OS: no orçamento, escolher a peça do estoque (preenche descrição e preço), e a quantidade sai do estoque quando a OS vai pra execução (volta se a OS voltar pro orçamento). Serve: tarefa 2. Pronto quando: teste da rota e e2e "baixa do estoque pela OS"; aí estoque-pecas vira "tem" no capacidades.json.
+ 
+ ## Prioridade média
+ 
+diff --git a/docs/capacidades.json b/docs/capacidades.json
+index 8332d33..4ff1439 100644
+--- a/docs/capacidades.json
++++ b/docs/capacidades.json
+@@ -169,12 +169,14 @@
+       "problema": "Peça que acabou só é descoberta com o carro desmontado",
+       "apps_com": 8,
+       "reclamada": 1,
+-      "estado": "falta",
++      "estado": "parcial",
+       "fontes": [
+         "una",
+         "mercadopago",
+         "comparativo-br"
+-      ]
++      ],
++      "prova": "estoque de peças",
++      "_parcial": "cadastro, quantidade e aviso de acabando; falta a baixa pela OS"
+     },
+     {
+       "id": "financeiro",
+diff --git a/lib/oficina.js b/lib/oficina.js
+index 99ab2ce..87605ed 100644
+--- a/lib/oficina.js
++++ b/lib/oficina.js
+@@ -22,6 +22,8 @@
+   }
+ 
+   const ESQUEMA = `
++    CREATE TABLE IF NOT EXISTS pecas (id INTEGER PRIMARY KEY, nome TEXT NOT NULL UNIQUE COLLATE NOCASE, quantidade REAL NOT NULL DEFAULT 0,
++      minimo REAL NOT NULL DEFAULT 1, preco_centavos INTEGER NOT NULL DEFAULT 0);
+     CREATE TABLE IF NOT EXISTS clientes (id INTEGER PRIMARY KEY, nome TEXT NOT NULL, telefone TEXT NOT NULL DEFAULT '');
+     CREATE TABLE IF NOT EXISTS veiculos (id INTEGER PRIMARY KEY, placa TEXT NOT NULL UNIQUE, modelo TEXT NOT NULL DEFAULT '',
+       cliente_id INTEGER NOT NULL REFERENCES clientes(id));
+@@ -195,6 +197,39 @@
+       return { grupos, abertas: linhas.length };
+     }
+ 
++    // ---------- Estoque de peças ----------
++    const peca = (p) => ({ ...p, quantidade: Number(p.quantidade), minimo: Number(p.minimo), preco_centavos: Number(p.preco_centavos), acabando: Number(p.quantidade) <= Number(p.minimo) });
++    function listarEstoque() {
++      const pecas = db.all("SELECT id, nome, quantidade, minimo, preco_centavos FROM pecas ORDER BY (quantidade <= minimo) DESC, nome COLLATE NOCASE", []).map(peca);
++      return { pecas, acabando: pecas.filter((p) => p.acabando).length };
++    }
++    function numero(v, padrao) {
++      if (v === undefined || v === null || String(v).trim() === "") return padrao;
++      const n = Number(String(v).replace(",", "."));
++      return Number.isFinite(n) ? n : NaN;
++    }
++    function cadastrarPeca(d = {}) {
++      const nome = texto(d.nome, 80);
++      if (!nome) throw new ErroOficina("Escreva o nome da peça (ex.: filtro de óleo).");
++      const quantidade = numero(d.quantidade, 0), minimo = numero(d.minimo, 1);
++      if (!(quantidade >= 0 && quantidade <= 99999)) throw new ErroOficina("A quantidade precisa ser um número de 0 pra cima.");
++      if (!(minimo >= 0 && minimo <= 99999)) throw new ErroOficina("O mínimo precisa ser um número de 0 pra cima.");
++      const preco = d.preco === undefined || String(d.preco).trim() === "" ? 0 : paraCentavos(d.preco);
++      if (preco == null) throw new ErroOficina("Confira o preço: use só números, como 45,90.");
++      if (db.get("SELECT id FROM pecas WHERE nome = ?", [nome])) throw new ErroOficina(`A peça "${nome}" já está no estoque. Ajuste a quantidade dela na lista.`);
++      const id = db.run("INSERT INTO pecas (nome, quantidade, minimo, preco_centavos) VALUES (?, ?, ?, ?)", [nome, quantidade, minimo, preco]).id;
++      return peca(db.get("SELECT id, nome, quantidade, minimo, preco_centavos FROM pecas WHERE id = ?", [id]));
++    }
++    function ajustarEstoque(id, delta) {
++      const p = db.get("SELECT id, nome, quantidade, minimo, preco_centavos FROM pecas WHERE id = ?", [Number(id)]);
++      if (!p) throw new ErroOficina("Não achei essa peça no estoque.", 404);
++      const d = numero(delta, NaN);
++      if (!Number.isFinite(d) || d === 0 || Math.abs(d) > 99999) throw new ErroOficina("Diga quanto entra ou sai do estoque (ex.: 1 ou -1).");
++      if (Number(p.quantidade) + d < 0) throw new ErroOficina(`Não dá pra tirar ${Math.abs(d)}: só tem ${Number(p.quantidade)} de ${p.nome}.`);
++      db.run("UPDATE pecas SET quantidade = quantidade + ? WHERE id = ?", [d, p.id]);
++      return peca(db.get("SELECT id, nome, quantidade, minimo, preco_centavos FROM pecas WHERE id = ?", [p.id]));
++    }
++
+     function adicionarItem(id, d = {}) {
+       const o = obter(id);
+       if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: não dá mais pra mudar o orçamento.");
+@@ -282,6 +317,9 @@
+       mudarStatus(antiga.id, "entregue");
+       const meses = new Date(relogio().getTime() - 180 * 864e5).toISOString();
+       db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [meses, meses, antiga.id]);
++      for (const [nome, quantidade, minimo, preco] of [["Pastilha de freio dianteira (jogo)", 3, 2, "189,90"], ["Filtro de óleo", 12, 4, "35,00"],
++        ["Óleo 5W30 sintético (litro)", 2, 8, "48,50"], ["Fluido de freio DOT 4 500ml", 5, 2, "42,00"], ["Pneu 175/65 R14", 0, 2, "389,00"]])
++        cadastrarPeca({ nome, quantidade, minimo, preco });
+       // E uma entregue anteontem, pra a aba Entregues não começar vazia.
+       const recente = abrir({ placa: "PQR5C67", modelo: "Argo 1.3 2022", nome: "Lúcia Ramos", telefone: "61977665544", km: 31200, queixa: "Troca de pneus dianteiros" });
+       adicionarItem(recente.id, { tipo: "peca", descricao: "Pneu 175/65 R14", qtd: 2, valor: "389,00" });
+@@ -291,7 +329,7 @@
+       db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [anteontem, anteontem, recente.id]);
+     }
+ 
+-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, semear };
++    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
+   }
+ 
+   return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, enfeitar };
+diff --git a/loop.config.json b/loop.config.json
+index c4f61b3..5519db0 100644
+--- a/loop.config.json
++++ b/loop.config.json
+@@ -39,6 +39,11 @@
+           "caminho": "/aprovar.html?c=demo0000000000000001",
+           "nome": "Aprovação do cliente",
+           "faz": "o que o cliente vê no link do WhatsApp: o orçamento e o botão de aprovar"
++        },
++        {
++          "caminho": "/#/estoque",
++          "nome": "Estoque",
++          "faz": "as peças da oficina, o que está acabando e o + e − da quantidade"
+         }
+       ],
+       "evolucao": "/evolucao",
+@@ -217,6 +222,20 @@
+             "esperar": "#resumo-entregues"
+           }
+         ]
++      },
++      {
++        "arquivo": "7-estoque.jpg",
++        "nome": "Estoque",
++        "aparelho": "celular",
++        "pagina_inteira": true,
++        "passos": [
++          {
++            "ir": "/#/estoque"
++          },
++          {
++            "esperar": "#resumo-estoque"
++          }
++        ]
+       }
+     ]
+   },
+@@ -264,7 +283,8 @@
+         "Nova ordem": "auto repair check-in form mobile",
+         "Aprovação do cliente": "customer estimate approval page mobile auto repair",
+         "Histórico da placa": "vehicle service history mobile app",
+-        "Entregues": "auto repair completed jobs list mobile"
++        "Entregues": "auto repair completed jobs list mobile",
++        "Estoque": "parts inventory mobile app auto shop"
+       },
+       "galerias": [
+         {
+@@ -287,7 +307,8 @@
+       "Nova ordem": "formulario-curto",
+       "Aprovação do cliente": null,
+       "Histórico da placa": "conteudo-detalhe",
+-      "Entregues": "painel-operador"
++      "Entregues": "painel-operador",
++      "Estoque": "painel-operador"
+     },
+     "acabamento": "acabamento-visual"
+   }
+diff --git a/public/api.js b/public/api.js
+index 3c98ab9..4e3f6d1 100644
+--- a/public/api.js
++++ b/public/api.js
+@@ -21,6 +21,9 @@
+     removerItem: (id, item) => chamar("DELETE", "/api/os/" + id + "/itens/" + item),
+     mudarStatus: (id, status) => chamar("POST", "/api/os/" + id + "/status", { status }),
+     historico: (placa) => chamar("GET", "/api/veiculos/" + encodeURIComponent(placa) + "/historico"),
++    estoque: () => chamar("GET", "/api/estoque"),
++    cadastrarPeca: (d) => chamar("POST", "/api/estoque", d),
++    ajustarEstoque: (id, delta) => chamar("POST", "/api/estoque/" + id + "/ajuste", { delta }),
+     verAprovacao: (codigo) => chamar("GET", "/api/aprovacao/" + encodeURIComponent(codigo)),
+     aprovar: (codigo) => chamar("POST", "/api/aprovacao/" + encodeURIComponent(codigo)),
+   };
+diff --git a/public/app.js b/public/app.js
+index b7f2152..8828d3b 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -18,6 +18,10 @@
+     entregue: [],
+   };
+ 
++  // As abas do alto: o pátio, as entregues e o estoque.
++  const ABAS = [["patio", "#/", "No pátio"], ["entregues", "#/entregues", "Entregues"], ["estoque", "#/estoque", "Estoque"]];
++  const abas = (atual) => `<nav class="abas" aria-label="Seções da oficina">${ABAS.map(([id, href, nome]) => `<a href="${href}"${id === atual ? ' aria-current="page"' : ""}>${nome}</a>`).join("")}</nav>`;
++
+   function mostrar(html, titulo) {
+     tela.innerHTML = html;
+     document.title = (titulo ? titulo + " — " : "") + "Rampa";
+@@ -30,7 +34,7 @@
+   async function patio() {
+     const { grupos, abertas } = await API.listar();
+     if (!abertas) {
+-      mostrar(`<nav class="abas" aria-label="Ordens de serviço"><a href="#/" aria-current="page">No pátio</a><a href="#/entregues">Entregues</a></nav><h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
++      mostrar(`${abas("patio")}<h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
+         <label for="placa-busca">Histórico pela placa</label>
+         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
+       </form><section class="vazio"><p>Nenhum veículo no pátio agora.</p><p>Quando um cliente chegar, abra a ordem de serviço.</p><a class="botao" href="#/nova">Abrir ordem de serviço</a></section>`, "Pátio");
+@@ -46,7 +50,7 @@
+             <span class="queixa">${esc(o.queixa)}</span>
+           </a></li>`).join("")}</ul>` : `<p class="nada">Nenhum veículo nesta etapa.</p>`}
+       </section>`).join("");
+-    mostrar(`<nav class="abas" aria-label="Ordens de serviço"><a href="#/" aria-current="page">No pátio</a><a href="#/entregues">Entregues</a></nav><h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1><form id="busca-placa" class="busca" role="search" novalidate>
++    mostrar(`${abas("patio")}<h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1><form id="busca-placa" class="busca" role="search" novalidate>
+         <label for="placa-busca">Histórico pela placa</label>
+         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
+       </form>${blocos}`, "Pátio");
+@@ -65,7 +69,7 @@
+   async function entregues() {
+     const { dias, ordens, faturado } = await API.entregues();
+     const data = (iso) => new Date(iso).toLocaleDateString("pt-BR");
+-    mostrar(`<nav class="abas" aria-label="Ordens de serviço"><a href="#/">No pátio</a><a href="#/entregues" aria-current="page">Entregues</a></nav>
++    mostrar(`${abas("entregues")}
+       <h1>Entregues <span class="contagem">${ordens.length}</span></h1>
+       <p class="modelo" id="resumo-entregues">Últimos ${dias} dias · ${reais(faturado)} em serviços</p>
+       ${ordens.length ? `<ul class="cartoes">${ordens.map((o) => `
+@@ -77,6 +81,58 @@
+         : `<section class="vazio"><p>Nenhum carro entregue nos últimos ${dias} dias.</p></section>`}`, "Entregues");
+   }
+ 
++  // ---------- Estoque ----------
++  async function estoque() {
++    const { pecas, acabando } = await API.estoque();
++    const qtd = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
++    mostrar(`${abas("estoque")}
++      <h1>Estoque <span class="contagem">${pecas.length} ${pecas.length === 1 ? "peça" : "peças"}</span></h1>
++      <p class="modelo" id="resumo-estoque">${acabando ? `${acabando} ${acabando === 1 ? "peça acabando" : "peças acabando"}: compre antes de precisar` : "Nenhuma peça abaixo do mínimo"}</p>
++      ${pecas.length ? `<ul class="cartoes estoque">${pecas.map((p) => `
++        <li class="peca${p.acabando ? " acabando" : ""}" data-peca="${p.id}">
++          <span class="peca-nome">${icone("peca")}${esc(p.nome)}</span>
++          <span class="peca-info">${p.acabando ? `<strong class="alerta">Acabando</strong> · ` : ""}mínimo ${qtd(p.minimo)}${p.preco_centavos ? ` · ${reais(p.preco_centavos)}` : ""}</span>
++          <span class="peca-qtd">
++            <button type="button" class="botao-qtd" data-ajuste="-1" aria-label="Tirar 1 de ${esc(p.nome)}">−</button>
++            <output class="quantidade" aria-label="Quantidade de ${esc(p.nome)}">${qtd(p.quantidade)}</output>
++            <button type="button" class="botao-qtd" data-ajuste="1" aria-label="Pôr 1 de ${esc(p.nome)}">+</button>
++          </span>
++        </li>`).join("")}</ul>` : `<section class="vazio"><p>Nenhuma peça no estoque ainda. Cadastre abaixo as que você mais usa.</p></section>`}
++      <p id="erro-estoque" class="erro" role="alert" hidden></p>
++      <form id="form-peca" class="formulario" aria-labelledby="titulo-peca" novalidate>
++        <h2 id="titulo-peca">Cadastrar peça</h2>
++        <label for="peca-nome">Nome da peça</label>
++        <input id="peca-nome" name="nome" required maxlength="80" placeholder="Filtro de ar" enterkeyhint="next">
++        <div class="lado-a-lado">
++          <span><label for="peca-quantidade">Quantidade</label><input id="peca-quantidade" name="quantidade" inputmode="decimal" maxlength="6" value="1" enterkeyhint="next"></span>
++          <span><label for="peca-minimo">Avisar com</label><input id="peca-minimo" name="minimo" inputmode="decimal" maxlength="6" value="1" enterkeyhint="next"></span>
++        </div>
++        <label for="peca-preco">Preço de venda (R$) <span class="obrig">(opcional)</span></label>
++        <input id="peca-preco" name="preco" inputmode="decimal" maxlength="12" placeholder="45,90" enterkeyhint="done">
++        <p id="erro-peca" class="erro" role="alert" hidden></p>
++        <button class="botao botao-cheio" type="submit">Cadastrar no estoque</button>
++      </form>`, "Estoque");
++    tela.querySelectorAll("[data-ajuste]").forEach((b) => b.addEventListener("click", async () => {
++      const li = b.closest("[data-peca]");
++      b.disabled = true;
++      try {
++        const p = await API.ajustarEstoque(li.dataset.peca, Number(b.dataset.ajuste));
++        li.querySelector(".quantidade").textContent = qtd(p.quantidade);
++        li.classList.toggle("acabando", p.acabando);
++        document.getElementById("erro-estoque").hidden = true;
++      } catch (e) { const er = document.getElementById("erro-estoque"); er.textContent = e.message; er.hidden = false; }
++      b.disabled = false;
++    }));
++    const form = document.getElementById("form-peca");
++    form.addEventListener("submit", async (ev) => {
++      ev.preventDefault();
++      const botao = form.querySelector("button[type=submit]");
++      botao.disabled = true;
++      try { await API.cadastrarPeca(Object.fromEntries(new FormData(form))); await estoque(); }
++      catch (e) { const er = document.getElementById("erro-peca"); er.textContent = e.message; er.hidden = false; botao.disabled = false; }
++    });
++  }
++
+   // ---------- Histórico do veículo ----------
+   async function historico(placa) {
+     const h = await API.historico(placa);
+@@ -232,7 +288,7 @@
+     const h = location.hash.replace(/^#/, "") || "/";
+     const m = h.match(/^\/os\/(\d+)$/);
+     const p = h.match(/^\/placa\/([^/]*)$/);
+-    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : h === "/entregues" ? entregues() : patio();
++    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : h === "/entregues" ? entregues() : h === "/estoque" ? estoque() : patio();
+     Promise.resolve(feito).catch(falha).then(() => window.scrollTo(0, 0));
+   }
+   window.addEventListener("hashchange", rotear);
+diff --git a/public/estilo.css b/public/estilo.css
+index 3ebd45c..18a19af 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -113,6 +113,14 @@ input:user-invalid, textarea:user-invalid, [aria-invalid="true"] { border: 2px s
+ .busca-linha .botao { min-height: 48px; }
+ .link-historico { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; }
+ .historico .feito { font-size: 14px; overflow-wrap: anywhere; }
+-.abas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 16px 0 0; padding: 4px; background: #eceef1; border-radius: var(--raio); }
++.abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 16px 0 0; padding: 4px; background: #eceef1; border-radius: var(--raio); }
+ .abas a { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 8px; font-weight: 600; color: var(--suave); text-decoration: none; }
+ .abas a[aria-current="page"] { background: var(--branco); color: var(--texto); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
++.estoque .peca { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: 8px 12px; }
++.estoque .peca.acabando { border-left: 4px solid var(--laranja); }
++.peca-nome { grid-column: 1 / -1; display: flex; align-items: center; font-weight: 600; overflow-wrap: anywhere; }
++.peca-info { font-size: 14px; color: var(--suave); }
++.alerta { color: #8a3a06; }
++.peca-qtd { display: inline-flex; align-items: center; gap: 4px; }
++.botao-qtd { width: 48px; height: 48px; border-radius: 8px; border: 1px solid var(--linha); background: var(--branco); color: var(--texto); font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
++.quantidade { min-width: 32px; text-align: center; font-weight: 700; font-size: 22px; }
+diff --git a/scripts/demo-api.js b/scripts/demo-api.js
+index 7fae97b..532d912 100644
+--- a/scripts/demo-api.js
++++ b/scripts/demo-api.js
+@@ -27,6 +27,9 @@
+     removerItem: chamar((o, id, item) => comLinks(o.removerItem(id, item))),
+     mudarStatus: chamar((o, id, s) => comLinks(o.mudarStatus(id, s))),
+     historico: chamar((o, p) => o.historico(p)),
++    estoque: chamar((o) => o.listarEstoque()),
++    cadastrarPeca: chamar((o, d) => o.cadastrarPeca(d)),
++    ajustarEstoque: chamar((o, id, d) => o.ajustarEstoque(id, d)),
+     verAprovacao: chamar((o, c) => o.verAprovacao(c)),
+     aprovar: chamar((o, c) => o.aprovar(c)),
+   };
+diff --git a/server.js b/server.js
+index da6d016..acfef58 100644
+--- a/server.js
++++ b/server.js
+@@ -34,6 +34,9 @@ function montarApp({ dbPath, demo } = {}) {
+   app.delete("/api/os/:id/itens/:item", responder((req) => comLinks(req, oficina.removerItem(req.params.id, req.params.item))));
+   app.post("/api/os/:id/status", responder((req) => comLinks(req, oficina.mudarStatus(req.params.id, (req.body || {}).status))));
+   app.get("/api/veiculos/:placa/historico", responder((req) => oficina.historico(req.params.placa)));
++  app.get("/api/estoque", responder(() => oficina.listarEstoque()));
++  app.post("/api/estoque", responder((req) => oficina.cadastrarPeca(req.body)));
++  app.post("/api/estoque/:id/ajuste", responder((req) => oficina.ajustarEstoque(req.params.id, (req.body || {}).delta)));
+   // A página pública do cliente: só o código do link, sem login.
+   app.get("/api/aprovacao/:codigo", responder((req) => oficina.verAprovacao(req.params.codigo)));
+   app.post("/api/aprovacao/:codigo", responder((req) => oficina.aprovar(req.params.codigo)));
+diff --git a/test/api.test.js b/test/api.test.js
+index be1ed1f..e9adc46 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -279,3 +279,39 @@ test("entregues: o limite de 30 dias conta pela data da entrega", () => {
+   agora = new Date("2026-01-31T13:00:00Z");
+   assert.strictEqual(o.entregues(30).ordens.length, 0, "30 dias e 1 hora: sai");
+ });
++
++test("estoque de peças: cadastra, ajusta e avisa o que está acabando", async (t) => {
++  const s = await subir(); t.after(s.fechar);
++  let r = await s.pedir("POST", "/api/estoque", { nome: "Filtro de ar", quantidade: "3", minimo: "2", preco: "45,90" });
++  assert.strictEqual(r.status, 200);
++  assert.strictEqual(r.dados.preco_centavos, 4590);
++  assert.strictEqual(r.dados.acabando, false);
++  const id = r.dados.id;
++  r = await s.pedir("POST", `/api/estoque/${id}/ajuste`, { delta: -1 });
++  assert.strictEqual(r.dados.quantidade, 2);
++  assert.strictEqual(r.dados.acabando, true, "no mínimo já avisa");
++  r = await s.pedir("POST", `/api/estoque/${id}/ajuste`, { delta: -5 });
++  assert.strictEqual(r.status, 400);
++  assert.match(r.dados.erro, /só tem 2 de Filtro de ar\.$/);
++  r = await s.pedir("POST", "/api/estoque", { nome: "filtro DE AR" });
++  assert.strictEqual(r.status, 400, "mesmo nome com outra caixa");
++  assert.match(r.dados.erro, /já está no estoque/);
++  await s.pedir("POST", "/api/estoque", { nome: "Vela de ignição", quantidade: 20, minimo: 4 });
++  const { dados } = await s.pedir("GET", "/api/estoque");
++  assert.deepStrictEqual(dados.pecas.map((p) => p.nome), ["Filtro de ar", "Vela de ignição"], "o que está acabando vem primeiro");
++  assert.strictEqual(dados.acabando, 1);
++});
++
++test("estoque com dado errado volta frase inteira", async (t) => {
++  const s = await subir(); t.after(s.fechar);
++  for (const corpo of [{ nome: "" }, { nome: "X", quantidade: "-1" }, { nome: "X", minimo: "abc" }, { nome: "X", preco: "1,2,3" }]) {
++    const r = await s.pedir("POST", "/api/estoque", corpo);
++    assert.strictEqual(r.status, 400, JSON.stringify(corpo));
++    assert.match(r.dados.erro, /\.$/);
++  }
++  let r = await s.pedir("POST", "/api/estoque/999/ajuste", { delta: 1 });
++  assert.strictEqual(r.status, 404);
++  const { dados: p } = await s.pedir("POST", "/api/estoque", { nome: "Y" });
++  r = await s.pedir("POST", `/api/estoque/${p.id}/ajuste`, { delta: "zero" });
++  assert.strictEqual(r.status, 400);
++});
+diff --git a/test/e2e.js b/test/e2e.js
+index a41b40f..845d00f 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -18,7 +18,7 @@ async function semRolagemLateral(page) {
+   assert.ok(largo <= 0, "rolagem lateral de " + largo + "px");
+ }
+ async function alvosGrandes(page) {
+-  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input, .abas a", (els) =>
++  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input, .abas a, .botao-qtd", (els) =>
+     els.filter((e) => e.offsetParent).map((e) => [e.textContent.trim().slice(0, 30), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 48));
+   assert.deepStrictEqual(pequenos, [], "alvos de toque menores que 48px");
+ }
+@@ -196,6 +196,30 @@ async function caminhoDaOficina(page, base) {
+     await semRolagemLateral(page);
+     await alvosGrandes(page);
+   });
++
++  await conferir("estoque de peças", async () => {
++    await page.click(".abas a[href='#/estoque']");
++    await page.waitForSelector("#resumo-estoque");
++    assert.match(await page.textContent("#resumo-estoque"), /2 peças acabando/);
++    const primeira = await page.$$eval(".estoque .peca .peca-nome", (l) => l.map((x) => x.textContent.trim()));
++    assert.deepStrictEqual(primeira.slice(0, 2).sort(), ["Pneu 175/65 R14", "Óleo 5W30 sintético (litro)"], "as que estão acabando vêm primeiro");
++    const pneu = ".peca:has-text('Pneu 175/65 R14')";
++    assert.strictEqual(await page.textContent(pneu + " .quantidade"), "0");
++    await page.click(pneu + " [data-ajuste='-1']");
++    await page.waitForSelector("#erro-estoque:not([hidden])");
++    assert.match(await page.textContent("#erro-estoque"), /Não dá pra tirar 1: só tem 0 de Pneu/);
++    await page.click(pneu + " [data-ajuste='1']");
++    await page.waitForFunction(() => [...document.querySelectorAll(".peca")].find((li) => li.textContent.includes("Pneu 175/65 R14")).querySelector(".quantidade").textContent === "1");
++    await page.fill("#peca-nome", "Filtro de ar");
++    await page.fill("#peca-quantidade", "6");
++    await page.fill("#peca-minimo", "2");
++    await page.fill("#peca-preco", "45,90");
++    await page.click("#form-peca button[type=submit]");
++    await page.waitForSelector(".peca:has-text('Filtro de ar')");
++    assert.match(await page.textContent(".peca:has-text('Filtro de ar')"), /mínimo 2 · R\$ 45,90[\s\S]*6/);
++    await semRolagemLateral(page);
++    await alvosGrandes(page);
++  });
+ }
+ 
+ (async () => {

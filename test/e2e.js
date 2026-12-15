@@ -18,7 +18,7 @@ async function semRolagemLateral(page) {
   assert.ok(largo <= 0, "rolagem lateral de " + largo + "px");
 }
 async function alvosGrandes(page) {
-  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input, .abas a", (els) =>
+  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input, .abas a, .botao-qtd", (els) =>
     els.filter((e) => e.offsetParent).map((e) => [e.textContent.trim().slice(0, 30), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 48));
   assert.deepStrictEqual(pequenos, [], "alvos de toque menores que 48px");
 }
@@ -193,6 +193,30 @@ async function caminhoDaOficina(page, base) {
     assert.match(cartoes[0], /ABC1D23[\s\S]*R\$ 150,00/, "a entregue agora vem primeiro");
     assert.ok(cartoes.some((c) => /PQR5C67/.test(c)));
     assert.ok(!cartoes.some((c) => /Revisão dos 40 mil km/.test(c)), "a de 6 meses atrás fica de fora");
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
+  });
+
+  await conferir("estoque de peças", async () => {
+    await page.click(".abas a[href='#/estoque']");
+    await page.waitForSelector("#resumo-estoque");
+    assert.match(await page.textContent("#resumo-estoque"), /2 peças acabando/);
+    const primeira = await page.$$eval(".estoque .peca .peca-nome", (l) => l.map((x) => x.textContent.trim()));
+    assert.deepStrictEqual(primeira.slice(0, 2).sort(), ["Pneu 175/65 R14", "Óleo 5W30 sintético (litro)"], "as que estão acabando vêm primeiro");
+    const pneu = ".peca:has-text('Pneu 175/65 R14')";
+    assert.strictEqual(await page.textContent(pneu + " .quantidade"), "0");
+    await page.click(pneu + " [data-ajuste='-1']");
+    await page.waitForSelector("#erro-estoque:not([hidden])");
+    assert.match(await page.textContent("#erro-estoque"), /Não dá pra tirar 1: só tem 0 de Pneu/);
+    await page.click(pneu + " [data-ajuste='1']");
+    await page.waitForFunction(() => [...document.querySelectorAll(".peca")].find((li) => li.textContent.includes("Pneu 175/65 R14")).querySelector(".quantidade").textContent === "1");
+    await page.fill("#peca-nome", "Filtro de ar");
+    await page.fill("#peca-quantidade", "6");
+    await page.fill("#peca-minimo", "2");
+    await page.fill("#peca-preco", "45,90");
+    await page.click("#form-peca button[type=submit]");
+    await page.waitForSelector(".peca:has-text('Filtro de ar')");
+    assert.match(await page.textContent(".peca:has-text('Filtro de ar')"), /mínimo 2 · R\$ 45,90[\s\S]*6/);
     await semRolagemLateral(page);
     await alvosGrandes(page);
   });

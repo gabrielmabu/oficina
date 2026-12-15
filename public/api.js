@@ -21,6 +21,9 @@
     removerItem: (id, item) => chamar("DELETE", "/api/os/" + id + "/itens/" + item),
     mudarStatus: (id, status) => chamar("POST", "/api/os/" + id + "/status", { status }),
     historico: (placa) => chamar("GET", "/api/veiculos/" + encodeURIComponent(placa) + "/historico"),
+    estoque: () => chamar("GET", "/api/estoque"),
+    cadastrarPeca: (d) => chamar("POST", "/api/estoque", d),
+    ajustarEstoque: (id, delta) => chamar("POST", "/api/estoque/" + id + "/ajuste", { delta }),
     verAprovacao: (codigo) => chamar("GET", "/api/aprovacao/" + encodeURIComponent(codigo)),
     aprovar: (codigo) => chamar("POST", "/api/aprovacao/" + encodeURIComponent(codigo)),
   };

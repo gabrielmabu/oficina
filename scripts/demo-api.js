@@ -27,6 +27,9 @@
     removerItem: chamar((o, id, item) => comLinks(o.removerItem(id, item))),
     mudarStatus: chamar((o, id, s) => comLinks(o.mudarStatus(id, s))),
     historico: chamar((o, p) => o.historico(p)),
+    estoque: chamar((o) => o.listarEstoque()),
+    cadastrarPeca: chamar((o, d) => o.cadastrarPeca(d)),
+    ajustarEstoque: chamar((o, id, d) => o.ajustarEstoque(id, d)),
     verAprovacao: chamar((o, c) => o.verAprovacao(c)),
     aprovar: chamar((o, c) => o.aprovar(c)),
   };

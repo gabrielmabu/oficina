@@ -3,6 +3,35 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-15 18:43 — Dev + Designer: Estoque de peças (primeiro pedaço)
+
+Commit `fb3a228 (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Designer: juiz cego (2 juízes + tira-teima) — 24 não atendem em 7 telas; a proposta de ícones e uma cor acertou em parte (21 → 11 nas mesmas 4 telas; ícones 4 → 1; cor 3 → 2)
+- Designer: ilustração falta nas 7 telas — nova proposta em docs/decisoes/2026-12-15-2150-design-ilustracao-da-oficina.md, primeiro passo no topo da Prioridade alta
+- Designer: o histórico estava no padrão 'conteúdo-detalhe', que não se aplica — trocado por null
+- peça que acabou só era descoberta com o carro desmontado
+
+**Implementado**
+
+- Aba Estoque ao lado de No pátio e Entregues
+- Cadastro de peça com quantidade, mínimo pra avisar e preço
+- Botões − e + de 48px; não deixa ficar negativo e diz quanto tem
+- As que estão acabando vêm primeiro, com borda laranja e 'Acabando'
+- 2 testes de servidor e 1 conferência no navegador
+
+**Pra ver no app:** app/#/estoque — o pneu zerado e o óleo acabando no alto; toque em + e −
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 1037 linhas · maior arquivo lib/oficina.js (337) · 23 testes do servidor · 13 conferências no navegador · 13 rotas (0 sem teste aparente)
+
+**Código:** +207 −12 em 11 arquivo(s) ([o que mudou](2026-12-15-1843-dev/mudancas.diff))
+
+<img src="2026-12-15-1843-dev/1-patio.jpg" width="160" alt="Pátio"> <img src="2026-12-15-1843-dev/6-entregues.jpg" width="160" alt="Entregues"> <img src="2026-12-15-1843-dev/7-estoque.jpg" width="160" alt="Estoque">
+
 ## 2026-12-15 17:43 — Dev + Teste: Aba Entregues: as OS dos últimos 30 dias
 
 Commit `4a776a7 (a rodada sobe no commit seguinte)`

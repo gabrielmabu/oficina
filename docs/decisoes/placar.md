@@ -37,7 +37,7 @@ O loop lê as tabelas de contagem de cada seção (o nome da linha e o número);
 
 ## Designer
 
-- 2026-12-15 15:50 · proposta "ícones de um conjunto só e uma cor de destaque" — prometeu: ícones 4 → 0 telas que não atendem, cor de destaque 3 → 0, juiz 21 → ≤14. Julgamento: na próxima medida do juiz.
+- 2026-12-15 15:50 · proposta "ícones de um conjunto só e uma cor de destaque" — prometeu: ícones 4 → 0 telas que não atendem, cor de destaque 3 → 0, juiz 21 → ≤14. **Acertou em parte** (21:50): juiz 21 → 11 nas mesmas 4 telas; ícones 4 → 1; cor 3 → 2.
 
 ## Arquiteto
 

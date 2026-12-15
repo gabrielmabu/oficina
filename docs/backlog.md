@@ -6,13 +6,15 @@ cadastro ou decisão do dono — a linha diz o quê).
 
 ## Prioridade alta
 
+- [ ] (design) Ilustração da oficina (SVG feito na rodada, nas cores da marca) no pátio vazio, na nova ordem, na página do cliente e no estoque vazio; ícones nos rótulos da Nova ordem; etapas neutras com só o laranja nas que pedem ação; nome "Rampa" na página do cliente — ver `docs/decisoes/2026-12-15-2150-design-ilustracao-da-oficina.md`. Pronto quando: o juiz cego marca "ilustração" como atende em 4 telas a mais, e o e2e confere a ilustração ("ilustração da oficina").
 - [x] (2026-12-15, commit da rodada 5) (design) Ícones de um conjunto só (Lucide, ISC) e uma cor de destaque (o laranja) nas 4 telas, e respiro entre o total e o botão de aprovar — ver `docs/decisoes/2026-12-15-1550-design-icones-e-uma-cor.md`. Serve: tarefas 1 a 4. Pronto quando: o juiz cego marca "ícones" e "uma cor de destaque" como atende em todas as telas, e o e2e confere um ícone em cada tela ("ícones de um conjunto só").
 - [x] (2026-12-15, commit da rodada 2) Mandar o orçamento pelo WhatsApp: botão na OS que abre o WhatsApp do cliente (link wa.me, sem chave) com placa, itens e total. Serve: tarefa 4. Pronto quando: o e2e confere o link com o telefone e o total certos ("manda orçamento pelo WhatsApp").
 - [x] (2026-12-15, commit da rodada 3) Aviso de "carro pronto" pelo WhatsApp quando a OS vai pra Pronto, com o valor a pagar. Serve: tarefa 4. Pronto quando: o e2e confere o texto do link na OS pronta.
 - [x] (2026-12-15, commit da rodada 4) Página do cliente pra aprovar o orçamento num link (sem login, com um código difícil de adivinhar na URL), que registra a aprovação com data e hora e move a OS pra Em execução. Serve: tarefa 4. Pronto quando: teste da rota e e2e "cliente aprova o orçamento pelo link"; a prova vai pro capacidades.json (aprovacao-link).
 - [x] (2026-12-15, commit da rodada 6) Histórico pela placa: buscar a placa no pátio e ver as OS anteriores do veículo (data, km, total, itens). Serve: tarefa 5. Pronto quando: e2e "histórico do veículo pela placa"; a prova vai pro capacidades.json (historico-placa).
 - [x] (2026-12-15, commit da rodada 7) Ver as OS entregues (hoje elas somem do pátio): uma aba "Entregues" com as dos últimos 30 dias. Serve: tarefa 3. Pronto quando: e2e confere a OS entregue na aba.
-- [ ] (produto) Estoque de peças: cadastro simples com quantidade, e a peça do orçamento baixa do estoque quando a OS vai pra execução. Serve: tarefa 2. Pronto quando: teste da rota e e2e "estoque de peças"; a prova vai pro capacidades.json (estoque-pecas).
+- [x] (2026-12-15, commit da rodada 8) (produto) Estoque de peças — primeiro pedaço: aba Estoque com cadastro, + e − da quantidade e aviso de "acabando" (e2e "estoque de peças").
+- [ ] (produto) Baixa do estoque pela OS: no orçamento, escolher a peça do estoque (preenche descrição e preço), e a quantidade sai do estoque quando a OS vai pra execução (volta se a OS voltar pro orçamento). Serve: tarefa 2. Pronto quando: teste da rota e e2e "baixa do estoque pela OS"; aí estoque-pecas vira "tem" no capacidades.json.
 
 ## Prioridade média
 

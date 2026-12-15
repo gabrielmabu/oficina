@@ -18,6 +18,10 @@
     entregue: [],
   };
 
+  // As abas do alto: o pátio, as entregues e o estoque.
+  const ABAS = [["patio", "#/", "No pátio"], ["entregues", "#/entregues", "Entregues"], ["estoque", "#/estoque", "Estoque"]];
+  const abas = (atual) => `<nav class="abas" aria-label="Seções da oficina">${ABAS.map(([id, href, nome]) => `<a href="${href}"${id === atual ? ' aria-current="page"' : ""}>${nome}</a>`).join("")}</nav>`;
+
   function mostrar(html, titulo) {
     tela.innerHTML = html;
     document.title = (titulo ? titulo + " — " : "") + "Rampa";
@@ -30,7 +34,7 @@
   async function patio() {
     const { grupos, abertas } = await API.listar();
     if (!abertas) {
-      mostrar(`<nav class="abas" aria-label="Ordens de serviço"><a href="#/" aria-current="page">No pátio</a><a href="#/entregues">Entregues</a></nav><h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
+      mostrar(`${abas("patio")}<h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
         <label for="placa-busca">Histórico pela placa</label>
         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
       </form><section class="vazio"><p>Nenhum veículo no pátio agora.</p><p>Quando um cliente chegar, abra a ordem de serviço.</p><a class="botao" href="#/nova">Abrir ordem de serviço</a></section>`, "Pátio");
@@ -46,7 +50,7 @@
             <span class="queixa">${esc(o.queixa)}</span>
           </a></li>`).join("")}</ul>` : `<p class="nada">Nenhum veículo nesta etapa.</p>`}
       </section>`).join("");
-    mostrar(`<nav class="abas" aria-label="Ordens de serviço"><a href="#/" aria-current="page">No pátio</a><a href="#/entregues">Entregues</a></nav><h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1><form id="busca-placa" class="busca" role="search" novalidate>
+    mostrar(`${abas("patio")}<h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1><form id="busca-placa" class="busca" role="search" novalidate>
         <label for="placa-busca">Histórico pela placa</label>
         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
       </form>${blocos}`, "Pátio");
@@ -65,7 +69,7 @@
   async function entregues() {
     const { dias, ordens, faturado } = await API.entregues();
     const data = (iso) => new Date(iso).toLocaleDateString("pt-BR");
-    mostrar(`<nav class="abas" aria-label="Ordens de serviço"><a href="#/">No pátio</a><a href="#/entregues" aria-current="page">Entregues</a></nav>
+    mostrar(`${abas("entregues")}
       <h1>Entregues <span class="contagem">${ordens.length}</span></h1>
       <p class="modelo" id="resumo-entregues">Últimos ${dias} dias · ${reais(faturado)} em serviços</p>
       ${ordens.length ? `<ul class="cartoes">${ordens.map((o) => `
@@ -75,6 +79,58 @@
           <span class="queixa">Entregue em ${data(o.entregue_em)} · ${esc(o.queixa)}</span>
         </a></li>`).join("")}</ul>`
         : `<section class="vazio"><p>Nenhum carro entregue nos últimos ${dias} dias.</p></section>`}`, "Entregues");
+  }
+
+  // ---------- Estoque ----------
+  async function estoque() {
+    const { pecas, acabando } = await API.estoque();
+    const qtd = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
+    mostrar(`${abas("estoque")}
+      <h1>Estoque <span class="contagem">${pecas.length} ${pecas.length === 1 ? "peça" : "peças"}</span></h1>
+      <p class="modelo" id="resumo-estoque">${acabando ? `${acabando} ${acabando === 1 ? "peça acabando" : "peças acabando"}: compre antes de precisar` : "Nenhuma peça abaixo do mínimo"}</p>
+      ${pecas.length ? `<ul class="cartoes estoque">${pecas.map((p) => `
+        <li class="peca${p.acabando ? " acabando" : ""}" data-peca="${p.id}">
+          <span class="peca-nome">${icone("peca")}${esc(p.nome)}</span>
+          <span class="peca-info">${p.acabando ? `<strong class="alerta">Acabando</strong> · ` : ""}mínimo ${qtd(p.minimo)}${p.preco_centavos ? ` · ${reais(p.preco_centavos)}` : ""}</span>
+          <span class="peca-qtd">
+            <button type="button" class="botao-qtd" data-ajuste="-1" aria-label="Tirar 1 de ${esc(p.nome)}">−</button>
+            <output class="quantidade" aria-label="Quantidade de ${esc(p.nome)}">${qtd(p.quantidade)}</output>
+            <button type="button" class="botao-qtd" data-ajuste="1" aria-label="Pôr 1 de ${esc(p.nome)}">+</button>
+          </span>
+        </li>`).join("")}</ul>` : `<section class="vazio"><p>Nenhuma peça no estoque ainda. Cadastre abaixo as que você mais usa.</p></section>`}
+      <p id="erro-estoque" class="erro" role="alert" hidden></p>
+      <form id="form-peca" class="formulario" aria-labelledby="titulo-peca" novalidate>
+        <h2 id="titulo-peca">Cadastrar peça</h2>
+        <label for="peca-nome">Nome da peça</label>
+        <input id="peca-nome" name="nome" required maxlength="80" placeholder="Filtro de ar" enterkeyhint="next">
+        <div class="lado-a-lado">
+          <span><label for="peca-quantidade">Quantidade</label><input id="peca-quantidade" name="quantidade" inputmode="decimal" maxlength="6" value="1" enterkeyhint="next"></span>
+          <span><label for="peca-minimo">Avisar com</label><input id="peca-minimo" name="minimo" inputmode="decimal" maxlength="6" value="1" enterkeyhint="next"></span>
+        </div>
+        <label for="peca-preco">Preço de venda (R$) <span class="obrig">(opcional)</span></label>
+        <input id="peca-preco" name="preco" inputmode="decimal" maxlength="12" placeholder="45,90" enterkeyhint="done">
+        <p id="erro-peca" class="erro" role="alert" hidden></p>
+        <button class="botao botao-cheio" type="submit">Cadastrar no estoque</button>
+      </form>`, "Estoque");
+    tela.querySelectorAll("[data-ajuste]").forEach((b) => b.addEventListener("click", async () => {
+      const li = b.closest("[data-peca]");
+      b.disabled = true;
+      try {
+        const p = await API.ajustarEstoque(li.dataset.peca, Number(b.dataset.ajuste));
+        li.querySelector(".quantidade").textContent = qtd(p.quantidade);
+        li.classList.toggle("acabando", p.acabando);
+        document.getElementById("erro-estoque").hidden = true;
+      } catch (e) { const er = document.getElementById("erro-estoque"); er.textContent = e.message; er.hidden = false; }
+      b.disabled = false;
+    }));
+    const form = document.getElementById("form-peca");
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const botao = form.querySelector("button[type=submit]");
+      botao.disabled = true;
+      try { await API.cadastrarPeca(Object.fromEntries(new FormData(form))); await estoque(); }
+      catch (e) { const er = document.getElementById("erro-peca"); er.textContent = e.message; er.hidden = false; botao.disabled = false; }
+    });
   }
 
   // ---------- Histórico do veículo ----------
@@ -232,7 +288,7 @@
     const h = location.hash.replace(/^#/, "") || "/";
     const m = h.match(/^\/os\/(\d+)$/);
     const p = h.match(/^\/placa\/([^/]*)$/);
-    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : h === "/entregues" ? entregues() : patio();
+    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : h === "/entregues" ? entregues() : h === "/estoque" ? estoque() : patio();
     Promise.resolve(feito).catch(falha).then(() => window.scrollTo(0, 0));
   }
   window.addEventListener("hashchange", rotear);

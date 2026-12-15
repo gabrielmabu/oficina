@@ -1,0 +1,1284 @@
+{
+  "diff": {
+    "mais": 207,
+    "menos": 12,
+    "arquivos": [
+      {
+        "arquivo": "docs/backlog.md",
+        "mais": 2,
+        "menos": 1
+      },
+      {
+        "arquivo": "docs/capacidades.json",
+        "mais": 4,
+        "menos": 2
+      },
+      {
+        "arquivo": "lib/oficina.js",
+        "mais": 39,
+        "menos": 1
+      },
+      {
+        "arquivo": "loop.config.json",
+        "mais": 23,
+        "menos": 2
+      },
+      {
+        "arquivo": "public/api.js",
+        "mais": 3,
+        "menos": 0
+      },
+      {
+        "arquivo": "public/app.js",
+        "mais": 60,
+        "menos": 4
+      },
+      {
+        "arquivo": "public/estilo.css",
+        "mais": 9,
+        "menos": 1
+      },
+      {
+        "arquivo": "scripts/demo-api.js",
+        "mais": 3,
+        "menos": 0
+      },
+      {
+        "arquivo": "server.js",
+        "mais": 3,
+        "menos": 0
+      },
+      {
+        "arquivo": "test/api.test.js",
+        "mais": 36,
+        "menos": 0
+      },
+      {
+        "arquivo": "test/e2e.js",
+        "mais": 25,
+        "menos": 1
+      }
+    ],
+    "cortado": false,
+    "tem_patch": true
+  },
+  "data": "2026-12-15T21:43:20.974Z",
+  "papel": "Dev + Designer",
+  "titulo": "Estoque de peças (primeiro pedaço)",
+  "commit": "fb3a228 (a rodada sobe no commit seguinte)",
+  "identificado": [
+    "Designer: juiz cego (2 juízes + tira-teima) — 24 não atendem em 7 telas; a proposta de ícones e uma cor acertou em parte (21 → 11 nas mesmas 4 telas; ícones 4 → 1; cor 3 → 2)",
+    "Designer: ilustração falta nas 7 telas — nova proposta em docs/decisoes/2026-12-15-2150-design-ilustracao-da-oficina.md, primeiro passo no topo da Prioridade alta",
+    "Designer: o histórico estava no padrão 'conteúdo-detalhe', que não se aplica — trocado por null",
+    "peça que acabou só era descoberta com o carro desmontado"
+  ],
+  "implementado": [
+    "Aba Estoque ao lado de No pátio e Entregues",
+    "Cadastro de peça com quantidade, mínimo pra avisar e preço",
+    "Botões − e + de 48px; não deixa ficar negativo e diz quanto tem",
+    "As que estão acabando vêm primeiro, com borda laranja e 'Acabando'",
+    "2 testes de servidor e 1 conferência no navegador"
+  ],
+  "pra_ver": "app/#/estoque — o pneu zerado e o óleo acabando no alto; toque em + e −",
+  "prints": [
+    {
+      "arquivo": "1-patio.jpg",
+      "tela": "Pátio",
+      "caminho": "2026-12-15-1843-dev/1-patio.jpg",
+      "mudou": true
+    },
+    {
+      "arquivo": "2-os.jpg",
+      "tela": "Ordem de serviço",
+      "caminho": "2026-12-15-1643-dev/2-os.jpg",
+      "mudou": false
+    },
+    {
+      "arquivo": "3-nova.jpg",
+      "tela": "Nova ordem",
+      "caminho": "2026-12-15-1547-dev/3-nova.jpg",
+      "mudou": false
+    },
+    {
+      "arquivo": "4-aprovar.jpg",
+      "tela": "Aprovação do cliente",
+      "caminho": "2026-12-15-1547-dev/4-aprovar.jpg",
+      "mudou": false
+    },
+    {
+      "arquivo": "5-historico.jpg",
+      "tela": "Histórico da placa",
+      "caminho": "2026-12-15-1643-dev/5-historico.jpg",
+      "mudou": false
+    },
+    {
+      "arquivo": "6-entregues.jpg",
+      "tela": "Entregues",
+      "caminho": "2026-12-15-1843-dev/6-entregues.jpg",
+      "mudou": true
+    },
+    {
+      "arquivo": "7-estoque.jpg",
+      "tela": "Estoque",
+      "caminho": "2026-12-15-1843-dev/7-estoque.jpg",
+      "mudou": "nova"
+    }
+  ],
+  "saude": {
+    "linhas_total": 1037,
+    "maior_arquivo": "lib/oficina.js (337)",
+    "arquivos_acima_600": [],
+    "testes_servidor": 23,
+    "conferencias_navegador": 13,
+    "rotas_api": 13,
+    "rotas_sem_teste_aparente": 0,
+    "quais_sem_teste": []
+  },
+  "produto": {
+    "arquivo": "docs/capacidades.json",
+    "apps": 10,
+    "capacidades": 14,
+    "pontos": 18.5,
+    "pontos_max": 35,
+    "cobertura": 53,
+    "essenciais_cobertas": 5,
+    "essenciais": 9,
+    "sem_prova": [],
+    "fora_da_conta": [
+      "nota-fiscal (bloqueado)"
+    ],
+    "proximas": [
+      "estoque-pecas (essencial, 8 de 10, reclamada 1x, parcial)",
+      "financeiro (essencial, 8 de 10, reclamada 1x)",
+      "relatorios (essencial, 8 de 10)",
+      "impressao-os (essencial, 8 de 10)",
+      "inspecao-fotos (comum, 6 de 10, reclamada 1x)"
+    ],
+    "tabela": [
+      {
+        "id": "ordem-servico",
+        "nome": "Ordem de serviço com cliente, veículo e relato",
+        "nivel": "essencial",
+        "apps_com": 10,
+        "reclamada": 1,
+        "declarado": "tem",
+        "estado": "tem",
+        "sem_prova": false
+      },
+      {
+        "id": "orcamento",
+        "nome": "Orçamento com peças e mão de obra somados",
+        "nivel": "essencial",
+        "apps_com": 10,
+        "reclamada": 1,
+        "declarado": "tem",
+        "estado": "tem",
+        "sem_prova": false
+      },
+      {
+        "id": "patio-status",
+        "nome": "Pátio por etapa (orçamento, aprovação, execução, pronto)",
+        "nivel": "essencial",
+        "apps_com": 7,
+        "reclamada": 1,
+        "declarado": "tem",
+        "estado": "tem",
+        "sem_prova": false
+      },
+      {
+        "id": "historico-placa",
+        "nome": "Histórico do veículo pela placa",
+        "nivel": "essencial",
+        "apps_com": 9,
+        "reclamada": 1,
+        "declarado": "tem",
+        "estado": "tem",
+        "sem_prova": false
+      },
+      {
+        "id": "aviso-cliente",
+        "nome": "Mandar orçamento e aviso de pronto pelo WhatsApp",
+        "nivel": "essencial",
+        "apps_com": 7,
+        "reclamada": 2,
+        "declarado": "tem",
+        "estado": "tem",
+        "sem_prova": false
+      },
+      {
+        "id": "aprovacao-link",
+        "nome": "Cliente aprova o orçamento pelo celular, num link",
+        "nivel": "comum",
+        "apps_com": 6,
+        "reclamada": 2,
+        "declarado": "tem",
+        "estado": "tem",
+        "sem_prova": false
+      },
+      {
+        "id": "estoque-pecas",
+        "nome": "Estoque de peças",
+        "nivel": "essencial",
+        "apps_com": 8,
+        "reclamada": 1,
+        "declarado": "parcial",
+        "estado": "parcial",
+        "sem_prova": false
+      },
+      {
+        "id": "financeiro",
+        "nome": "Recebimento e contas (caixa da oficina)",
+        "nivel": "essencial",
+        "apps_com": 8,
+        "reclamada": 1,
+        "declarado": "falta",
+        "estado": "falta",
+        "sem_prova": false
+      },
+      {
+        "id": "relatorios",
+        "nome": "Relatórios (faturamento, serviços mais feitos, ticket médio)",
+        "nivel": "essencial",
+        "apps_com": 8,
+        "reclamada": 0,
+        "declarado": "falta",
+        "estado": "falta",
+        "sem_prova": false
+      },
+      {
+        "id": "inspecao-fotos",
+        "nome": "Checklist de entrada e fotos do veículo",
+        "nivel": "comum",
+        "apps_com": 6,
+        "reclamada": 1,
+        "declarado": "falta",
+        "estado": "falta",
+        "sem_prova": false
+      },
+      {
+        "id": "agenda",
+        "nome": "Agenda de entrada de veículos",
+        "nivel": "comum",
+        "apps_com": 6,
+        "reclamada": 0,
+        "declarado": "falta",
+        "estado": "falta",
+        "sem_prova": false
+      },
+      {
+        "id": "lembrete-revisao",
+        "nome": "Lembrete de revisão pelo histórico",
+        "nivel": "comum",
+        "apps_com": 5,
+        "reclamada": 1,
+        "declarado": "falta",
+        "estado": "falta",
+        "sem_prova": false
+      },
+      {
+        "id": "impressao-os",
+        "nome": "OS e orçamento em PDF ou impressos pra assinar",
+        "nivel": "essencial",
+        "apps_com": 8,
+        "reclamada": 0,
+        "declarado": "falta",
+        "estado": "falta",
+        "sem_prova": false
+      },
+      {
+        "id": "nota-fiscal",
+        "nome": "Emissão de NF-e e NFS-e",
+        "nivel": "comum",
+        "apps_com": 6,
+        "reclamada": 1,
+        "declarado": "bloqueado",
+        "estado": "bloqueado",
+        "sem_prova": false
+      }
+    ]
+  },
+  "design": {
+    "referencia": {
+      "nome": "Material Design 3",
+      "alvo_toque_min": 48,
+      "grade_espaco": 4,
+      "escala_fonte": [
+        11,
+        12,
+        14,
+        16,
+        22,
+        24,
+        28,
+        32,
+        36,
+        45,
+        57
+      ],
+      "contraste_min": 4.5,
+      "fontes_consultadas": [
+        "material3"
+      ],
+      "avisos": [
+        "referência visual 1 não veio (Microlink: fetch failed; mShots: fetch failed)",
+        "referência visual 2 não veio (Microlink: fetch failed; mShots: fetch failed)",
+        "referência visual 3 não veio (Microlink: fetch failed; mShots: fetch failed)",
+        "a busca \"auto repair shop app job board mobile\" falhou (fetch failed)",
+        "a busca \"auto repair order estimate mobile app\" falhou (fetch failed)",
+        "a busca \"auto repair check-in form mobile\" falhou (fetch failed)",
+        "a busca \"customer estimate approval page mobile auto repair\" falhou (fetch failed)",
+        "a busca \"vehicle service history mobile app\" falhou (fetch failed)",
+        "a busca \"auto repair completed jobs list mobile\" falhou (fetch failed)",
+        "a busca \"parts inventory mobile app auto shop\" falhou (fetch failed)"
+      ]
+    },
+    "por_tela": {
+      "Pátio": {
+        "acessibilidade": 0,
+        "acessibilidade_graves": 0,
+        "quais_acessibilidade": [],
+        "contraste_baixo": 0,
+        "rolagem_lateral": false,
+        "alvos_pequenos": 0,
+        "quais_alvos_pequenos": [],
+        "textos_cortados": 0,
+        "tamanhos_de_fonte": 4,
+        "fontes_fora_da_escala": [],
+        "espacos_distintos": 5,
+        "espacos_fora_da_grade": 0,
+        "cores_distintas": 6,
+        "cores_fora_da_paleta": 0
+      },
+      "Ordem de serviço": {
+        "acessibilidade": 0,
+        "acessibilidade_graves": 0,
+        "quais_acessibilidade": [],
+        "contraste_baixo": 0,
+        "rolagem_lateral": false,
+        "alvos_pequenos": 0,
+        "quais_alvos_pequenos": [],
+        "textos_cortados": 0,
+        "tamanhos_de_fonte": 5,
+        "fontes_fora_da_escala": [],
+        "espacos_distintos": 5,
+        "espacos_fora_da_grade": 0,
+        "cores_distintas": 9,
+        "cores_fora_da_paleta": 0
+      },
+      "Nova ordem": {
+        "acessibilidade": 0,
+        "acessibilidade_graves": 0,
+        "quais_acessibilidade": [],
+        "contraste_baixo": 0,
+        "rolagem_lateral": false,
+        "alvos_pequenos": 0,
+        "quais_alvos_pequenos": [],
+        "textos_cortados": 0,
+        "tamanhos_de_fonte": 4,
+        "fontes_fora_da_escala": [],
+        "espacos_distintos": 4,
+        "espacos_fora_da_grade": 0,
+        "cores_distintas": 6,
+        "cores_fora_da_paleta": 0
+      },
+      "Aprovação do cliente": {
+        "acessibilidade": 0,
+        "acessibilidade_graves": 0,
+        "quais_acessibilidade": [],
+        "contraste_baixo": 0,
+        "rolagem_lateral": false,
+        "alvos_pequenos": 0,
+        "quais_alvos_pequenos": [],
+        "textos_cortados": 0,
+        "tamanhos_de_fonte": 5,
+        "fontes_fora_da_escala": [],
+        "espacos_distintos": 5,
+        "espacos_fora_da_grade": 0,
+        "cores_distintas": 6,
+        "cores_fora_da_paleta": 0
+      },
+      "Histórico da placa": {
+        "acessibilidade": 0,
+        "acessibilidade_graves": 0,
+        "quais_acessibilidade": [],
+        "contraste_baixo": 0,
+        "rolagem_lateral": false,
+        "alvos_pequenos": 0,
+        "quais_alvos_pequenos": [],
+        "textos_cortados": 0,
+        "tamanhos_de_fonte": 4,
+        "fontes_fora_da_escala": [],
+        "espacos_distintos": 5,
+        "espacos_fora_da_grade": 0,
+        "cores_distintas": 5,
+        "cores_fora_da_paleta": 0
+      },
+      "Entregues": {
+        "acessibilidade": 0,
+        "acessibilidade_graves": 0,
+        "quais_acessibilidade": [],
+        "contraste_baixo": 0,
+        "rolagem_lateral": false,
+        "alvos_pequenos": 0,
+        "quais_alvos_pequenos": [],
+        "textos_cortados": 0,
+        "tamanhos_de_fonte": 4,
+        "fontes_fora_da_escala": [],
+        "espacos_distintos": 4,
+        "espacos_fora_da_grade": 0,
+        "cores_distintas": 6,
+        "cores_fora_da_paleta": 0
+      },
+      "Estoque": {
+        "acessibilidade": 0,
+        "acessibilidade_graves": 0,
+        "quais_acessibilidade": [],
+        "contraste_baixo": 0,
+        "rolagem_lateral": false,
+        "alvos_pequenos": 0,
+        "quais_alvos_pequenos": [],
+        "textos_cortados": 0,
+        "tamanhos_de_fonte": 4,
+        "fontes_fora_da_escala": [],
+        "espacos_distintos": 7,
+        "espacos_fora_da_grade": 2,
+        "cores_distintas": 8,
+        "cores_fora_da_paleta": 0
+      }
+    },
+    "total": {
+      "acessibilidade": 0,
+      "acessibilidade_graves": 0,
+      "contraste_baixo": 0,
+      "alvos_pequenos": 0,
+      "textos_cortados": 0,
+      "telas_com_rolagem_lateral": 0,
+      "fontes_fora_da_escala": 0,
+      "espacos_fora_da_grade": 2,
+      "cores_fora_da_paleta": 0,
+      "padroes_nao_atende_juiz": 24
+    },
+    "padroes": {
+      "Pátio": {
+        "nome": "Painel de quem opera (andar a fila, atender, dar baixa) + Acabamento visual (vale pra qualquer tela)",
+        "itens": [
+          [
+            "A ação mais frequente (chamar o próximo) é o maior botão da tela, no alcance do polegar, sem rolar",
+            "M3: botão de ênfase alta; HIG: alcance"
+          ],
+          [
+            "Cada item da lista tem UMA ação principal destacada; as outras são secundárias e menores",
+            "M3: hierarquia de botões"
+          ],
+          [
+            "Ação que não se desfaz pede confirmação ou oferece desfazer",
+            "NN: prevenção de erro; M3: snackbar com desfazer"
+          ],
+          [
+            "O estado atual (quem está sendo atendido, quantos esperam) se lê de relance, no topo",
+            "NN: visibilidade do status"
+          ],
+          [
+            "A lista longa não empurra a ação principal pra fora da tela",
+            "M3: botão fixo / barra inferior"
+          ],
+          [
+            "Alvos de toque de pelo menos 48px e separados entre si",
+            "M3; WCAG 2.5.8"
+          ],
+          [
+            "A lista é compacta: dá pra ver vários itens numa tela de celular sem rolar, e os botões grandes ficam só no item em que se está agindo agora",
+            "M3: listas e densidade; NN: divulgação progressiva"
+          ],
+          [
+            "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+            "M3: cor de ênfase; HIG: cor de destaque"
+          ],
+          [
+            "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+            "M3: tema; NN: consistência"
+          ],
+          [
+            "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+            "M3: formas e elevação"
+          ],
+          [
+            "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+            "M3: escala tipográfica"
+          ],
+          [
+            "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+            "M3: ícones; HIG: SF Symbols"
+          ],
+          [
+            "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+            "M3: ilustração; NN: estados vazios"
+          ],
+          [
+            "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+            "comparação com as referências da rodada"
+          ]
+        ]
+      },
+      "Ordem de serviço": {
+        "tipo": "acabamento-visual",
+        "nome": "Acabamento visual (vale pra qualquer tela)",
+        "itens": [
+          [
+            "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+            "M3: cor de ênfase; HIG: cor de destaque"
+          ],
+          [
+            "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+            "M3: tema; NN: consistência"
+          ],
+          [
+            "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+            "M3: formas e elevação"
+          ],
+          [
+            "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+            "M3: escala tipográfica"
+          ],
+          [
+            "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+            "M3: ícones; HIG: SF Symbols"
+          ],
+          [
+            "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+            "M3: ilustração; NN: estados vazios"
+          ],
+          [
+            "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+            "comparação com as referências da rodada"
+          ]
+        ]
+      },
+      "Nova ordem": {
+        "nome": "Formulário curto (entrar numa lista, cadastro rápido) + Acabamento visual (vale pra qualquer tela)",
+        "itens": [
+          [
+            "Pede só o que é indispensável; o opcional diz que é opcional",
+            "GOVUK: pergunte só o necessário"
+          ],
+          [
+            "Cada campo tem rótulo visível em cima (não só o texto de exemplo dentro)",
+            "GOVUK; WCAG 3.3.2"
+          ],
+          [
+            "O teclado certo abre (número pra telefone) e o campo não fica atrás do teclado",
+            "HIG: tipos de teclado"
+          ],
+          [
+            "O erro aparece junto do campo, em frase que diz como corrigir",
+            "GOVUK: mensagens de erro; NN: ajudar a se recuperar"
+          ],
+          [
+            "Um botão principal só, com o verbo do que vai acontecer (\"Entrar na fila\")",
+            "GOVUK: botões; M3: botão de ênfase alta"
+          ],
+          [
+            "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+            "M3: cor de ênfase; HIG: cor de destaque"
+          ],
+          [
+            "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+            "M3: tema; NN: consistência"
+          ],
+          [
+            "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+            "M3: formas e elevação"
+          ],
+          [
+            "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+            "M3: escala tipográfica"
+          ],
+          [
+            "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+            "M3: ícones; HIG: SF Symbols"
+          ],
+          [
+            "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+            "M3: ilustração; NN: estados vazios"
+          ],
+          [
+            "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+            "comparação com as referências da rodada"
+          ]
+        ]
+      },
+      "Aprovação do cliente": {
+        "tipo": "acabamento-visual",
+        "nome": "Acabamento visual (vale pra qualquer tela)",
+        "itens": [
+          [
+            "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+            "M3: cor de ênfase; HIG: cor de destaque"
+          ],
+          [
+            "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+            "M3: tema; NN: consistência"
+          ],
+          [
+            "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+            "M3: formas e elevação"
+          ],
+          [
+            "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+            "M3: escala tipográfica"
+          ],
+          [
+            "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+            "M3: ícones; HIG: SF Symbols"
+          ],
+          [
+            "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+            "M3: ilustração; NN: estados vazios"
+          ],
+          [
+            "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+            "comparação com as referências da rodada"
+          ]
+        ]
+      },
+      "Histórico da placa": {
+        "nome": "Ver o detalhe de um conteúdo (plano, ficha, receita, roteiro) + Acabamento visual (vale pra qualquer tela)",
+        "itens": [
+          [
+            "O que a pessoa faz AGORA (o treino de hoje, o próximo passo) vem primeiro, antes do conteúdo inteiro",
+            "NN: divulgação progressiva"
+          ],
+          [
+            "Cada parte (exercício, passo) se lê de relance: nome grande, os números (séries, repetições, tempo) juntos e alinhados",
+            "M3: listas; escala tipográfica"
+          ],
+          [
+            "Dá pra marcar o que já foi feito, com um toque, e o progresso aparece",
+            "NN: visibilidade do status"
+          ],
+          [
+            "Termos técnicos têm explicação curta ou exemplo",
+            "NN: correspondência com o mundo real"
+          ],
+          [
+            "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+            "M3: cor de ênfase; HIG: cor de destaque"
+          ],
+          [
+            "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+            "M3: tema; NN: consistência"
+          ],
+          [
+            "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+            "M3: formas e elevação"
+          ],
+          [
+            "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+            "M3: escala tipográfica"
+          ],
+          [
+            "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+            "M3: ícones; HIG: SF Symbols"
+          ],
+          [
+            "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+            "M3: ilustração; NN: estados vazios"
+          ],
+          [
+            "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+            "comparação com as referências da rodada"
+          ]
+        ]
+      },
+      "Entregues": {
+        "nome": "Painel de quem opera (andar a fila, atender, dar baixa) + Acabamento visual (vale pra qualquer tela)",
+        "itens": [
+          [
+            "A ação mais frequente (chamar o próximo) é o maior botão da tela, no alcance do polegar, sem rolar",
+            "M3: botão de ênfase alta; HIG: alcance"
+          ],
+          [
+            "Cada item da lista tem UMA ação principal destacada; as outras são secundárias e menores",
+            "M3: hierarquia de botões"
+          ],
+          [
+            "Ação que não se desfaz pede confirmação ou oferece desfazer",
+            "NN: prevenção de erro; M3: snackbar com desfazer"
+          ],
+          [
+            "O estado atual (quem está sendo atendido, quantos esperam) se lê de relance, no topo",
+            "NN: visibilidade do status"
+          ],
+          [
+            "A lista longa não empurra a ação principal pra fora da tela",
+            "M3: botão fixo / barra inferior"
+          ],
+          [
+            "Alvos de toque de pelo menos 48px e separados entre si",
+            "M3; WCAG 2.5.8"
+          ],
+          [
+            "A lista é compacta: dá pra ver vários itens numa tela de celular sem rolar, e os botões grandes ficam só no item em que se está agindo agora",
+            "M3: listas e densidade; NN: divulgação progressiva"
+          ],
+          [
+            "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+            "M3: cor de ênfase; HIG: cor de destaque"
+          ],
+          [
+            "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+            "M3: tema; NN: consistência"
+          ],
+          [
+            "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+            "M3: formas e elevação"
+          ],
+          [
+            "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+            "M3: escala tipográfica"
+          ],
+          [
+            "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+            "M3: ícones; HIG: SF Symbols"
+          ],
+          [
+            "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+            "M3: ilustração; NN: estados vazios"
+          ],
+          [
+            "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+            "comparação com as referências da rodada"
+          ]
+        ]
+      },
+      "Estoque": {
+        "nome": "Painel de quem opera (andar a fila, atender, dar baixa) + Acabamento visual (vale pra qualquer tela)",
+        "itens": [
+          [
+            "A ação mais frequente (chamar o próximo) é o maior botão da tela, no alcance do polegar, sem rolar",
+            "M3: botão de ênfase alta; HIG: alcance"
+          ],
+          [
+            "Cada item da lista tem UMA ação principal destacada; as outras são secundárias e menores",
+            "M3: hierarquia de botões"
+          ],
+          [
+            "Ação que não se desfaz pede confirmação ou oferece desfazer",
+            "NN: prevenção de erro; M3: snackbar com desfazer"
+          ],
+          [
+            "O estado atual (quem está sendo atendido, quantos esperam) se lê de relance, no topo",
+            "NN: visibilidade do status"
+          ],
+          [
+            "A lista longa não empurra a ação principal pra fora da tela",
+            "M3: botão fixo / barra inferior"
+          ],
+          [
+            "Alvos de toque de pelo menos 48px e separados entre si",
+            "M3; WCAG 2.5.8"
+          ],
+          [
+            "A lista é compacta: dá pra ver vários itens numa tela de celular sem rolar, e os botões grandes ficam só no item em que se está agindo agora",
+            "M3: listas e densidade; NN: divulgação progressiva"
+          ],
+          [
+            "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+            "M3: cor de ênfase; HIG: cor de destaque"
+          ],
+          [
+            "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+            "M3: tema; NN: consistência"
+          ],
+          [
+            "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+            "M3: formas e elevação"
+          ],
+          [
+            "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+            "M3: escala tipográfica"
+          ],
+          [
+            "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+            "M3: ícones; HIG: SF Symbols"
+          ],
+          [
+            "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+            "M3: ilustração; NN: estados vazios"
+          ],
+          [
+            "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+            "comparação com as referências da rodada"
+          ]
+        ]
+      }
+    },
+    "referencias_visuais": [],
+    "juiz": {
+      "cego": true,
+      "juizes": 3,
+      "quando": "2026-12-15T21:44:59.676Z",
+      "por_tela": {
+        "Pátio": {
+          "nao_atende": 5,
+          "nao_se_ve": 2,
+          "divergentes": 0,
+          "itens": [
+            {
+              "texto": "A ação mais frequente (chamar o próximo) é o maior botão da tela, no alcance do polegar, sem rolar",
+              "atende": false,
+              "prova": "Não há botão de chamar o próximo; o único botão grande é 'Buscar' e 'Nova OS' no cabeçalho, e a lista só tem cartões. / Não existe botão de chamar o próximo; o maior elemento de ação é 'Nova OS' no topo (e os cartões não têm botões)."
+            },
+            {
+              "texto": "Cada item da lista tem UMA ação principal destacada; as outras são secundárias e menores",
+              "atende": false,
+              "prova": "Os cartões (GHI-4521, RIO2A18 etc.) mostram só placa, valor, modelo e relato; nenhum tem botão de ação. / Os cartões (GHI-4521, RIO2A18, BRA3E45, KLM7B90) não mostram nenhuma ação, nem principal nem secundária."
+            },
+            {
+              "texto": "Ação que não se desfaz pede confirmação ou oferece desfazer",
+              "atende": "nao_se_ve",
+              "prova": "A imagem parada não mostra nenhuma ação irreversível nem confirmação."
+            },
+            {
+              "texto": "O estado atual (quem está sendo atendido, quantos esperam) se lê de relance, no topo",
+              "atende": true,
+              "prova": "No topo lê-se 'Pátio · 4 veículos' e cada seção traz a contagem (Em orçamento 1, Aguardando aprovação 1...). / No topo: título 'Pátio' com o selo '4 veículos' e cada seção traz a contagem (Em orçamento 1, Aguardando aprovação 1...)."
+            },
+            {
+              "texto": "A lista longa não empurra a ação principal pra fora da tela",
+              "atende": true,
+              "prova": "Só 4 cartões; a ação 'Nova OS' fica fixa no cabeçalho, no topo, e não é empurrada. / Só 4 cartões; a ação 'Nova OS' fica fixa no topo do cabeçalho, longe de ser empurrada pela lista."
+            },
+            {
+              "texto": "Alvos de toque de pelo menos 48px e separados entre si",
+              "atende": true,
+              "prova": "Abas, 'Buscar' e 'Nova OS' têm cerca de 95px de altura na imagem (2x), ou seja, cerca de 48px, com espaço entre eles. / 'Buscar', as abas e 'Nova OS' têm cerca de 95px na imagem 2x (~48px reais) e há espaço entre eles."
+            },
+            {
+              "texto": "A lista é compacta: dá pra ver vários itens numa tela de celular sem rolar, e os botões grandes ficam só no item em que se está agindo agora",
+              "atende": false,
+              "prova": "juiz 1: true — Cartões baixos (cerca de 105px reais cada), três cabem na primeira tela; não há botões grandes dentro deles. / juiz 2: false — Cada seção tem título grande e só cabe cerca de 2 cartões antes de rolar, depois do campo de busca e dos títulos; a página inteira tem ~990px de altura.",
+              "votos": [
+                true,
+                false
+              ],
+              "desempate": {
+                "atende": false,
+                "prova": "A imagem tem 654x1960 (327x980 em CSS): num celular de uns 640-700px de altura só cabem o cabeçalho, as abas, o título, a busca por placa e cerca de dois cartões (GHI-4521 e RIO2A18). Os outros dois (BRA3E45 e KLM7B90) ficam abaixo, então precisa rolar. Cada cartão tem uns 105px de altura e há um título de seção grande entre eles, o que não é compacto. Nenhum cartão mostra botão grande, e a imagem parada não dá pra saber em qual item os botões aparecem. Como a parte da lista compacta já falha, o item não atende."
+              },
+              "decidido_por": "desempate"
+            },
+            {
+              "texto": "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+              "atende": false,
+              "prova": "Há laranja (borda do cartão Aguardando aprovação) e azul-marinho (borda do cartão Pronto pra retirar, cabeçalho, 'Buscar'): duas cores de destaque. / Dois destaques diferentes: faixa laranja no cartão 'Aguardando aprovação' e faixa azul-marinho em 'Pronto pra retirar', além do azul do cabeçalho."
+            },
+            {
+              "texto": "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+              "atende": true,
+              "prova": "'Rampa' aparece no cabeçalho azul-marinho, a mesma marca das outras telas de operação. / Cabeçalho azul-marinho com o nome 'Rampa' em branco; mesmo cabeçalho nas outras telas."
+            },
+            {
+              "texto": "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+              "atende": true,
+              "prova": "Os cartões têm o mesmo raio, borda fina cinza e espaço interno. / Cartões com o mesmo raio, borda fina cinza e mesmo espaço interno; selos de contagem arredondados iguais."
+            },
+            {
+              "texto": "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+              "atende": true,
+              "prova": "Há três níveis: título 'Pátio' grande e negrito, placa em negrito monoespaçado, detalhe cinza menor. / Título de seção grande e em negrito, placa em negrito monoespaçado, detalhes em cinza menor."
+            },
+            {
+              "texto": "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+              "atende": true,
+              "prova": "Ícone de carro nos cartões e '+' no cabeçalho, no mesmo estilo de traço. / Ícone de carro de contorno em cada cartão e '+' em Nova OS, do mesmo traço; cobertura é modesta mas existe."
+            },
+            {
+              "texto": "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+              "atende": false,
+              "prova": "Não há nenhuma ilustração, só texto, cartões e ícones pequenos. / Não há nenhuma ilustração na tela, nem no cabeçalho nem em seção."
+            },
+            {
+              "texto": "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+              "atende": "nao_se_ve",
+              "prova": "Pacote sem imagens de referência, então não dá pra comparar. / Não há imagens de referência no pacote ('referencias' vazio), então não dá pra comparar."
+            }
+          ]
+        },
+        "Ordem de serviço": {
+          "nao_atende": 2,
+          "nao_se_ve": 1,
+          "divergentes": 0,
+          "itens": [
+            {
+              "texto": "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+              "atende": false,
+              "prova": "Laranja nas ações principais, mas o azul-marinho também marca o ativo (toggle 'Peça') e os botões secundários: duas cores de destaque. / Laranja nos botões principais, mas o chip 'Peça' ativo usa azul-marinho/azul claro, e o cabeçalho é azul: duas cores de destaque. Há ainda dois botões laranja de peso igual."
+            },
+            {
+              "texto": "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+              "atende": true,
+              "prova": "'Rampa' no cabeçalho azul-marinho, igual às outras telas. / Cabeçalho 'Rampa' azul-marinho igual ao das outras telas."
+            },
+            {
+              "texto": "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+              "atende": true,
+              "prova": "Cartões e botões com cantos arredondados e borda iguais, espaço interno parecido. / Cartões brancos com mesmo raio e borda; botões e campos com raio parecido e espaçamento regular."
+            },
+            {
+              "texto": "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+              "atende": true,
+              "prova": "Título 'Orçamento', nome do item em peso normal e detalhe cinza menor, além do Total grande e em negrito. / 'Orçamento' e 'Total' grandes e em negrito, descrições em peso normal, quantidade x valor em cinza menor."
+            },
+            {
+              "texto": "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+              "atende": true,
+              "prova": "Ícones de carro, WhatsApp, prancheta, engrenagem, chave e lixeira, todos de traço. / Ícones de contorno do mesmo conjunto: carro, prancheta, engrenagem, chave, lixeira, balão de mensagem, seta e check."
+            },
+            {
+              "texto": "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+              "atende": false,
+              "prova": "Sem ilustração; só ícones e texto. / Nenhuma ilustração na tela."
+            },
+            {
+              "texto": "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+              "atende": "nao_se_ve",
+              "prova": "Pacote sem imagens de referência, então não dá pra comparar. / Não há imagens de referência no pacote ('referencias' vazio), então não dá pra comparar."
+            }
+          ]
+        },
+        "Nova ordem": {
+          "nao_atende": 2,
+          "nao_se_ve": 3,
+          "divergentes": 0,
+          "itens": [
+            {
+              "texto": "Pede só o que é indispensável; o opcional diz que é opcional",
+              "atende": true,
+              "prova": "Obrigatórios: Placa, Nome, Relato; Modelo e ano, Quilometragem e WhatsApp dizem '(opcional)'. / Obrigatórios: Placa, Nome, relato; os outros dizem '(opcional)' no rótulo (Modelo e ano, Quilometragem, WhatsApp)."
+            },
+            {
+              "texto": "Cada campo tem rótulo visível em cima (não só o texto de exemplo dentro)",
+              "atende": true,
+              "prova": "Todos os campos têm rótulo em negrito acima do campo. / Todos os campos têm rótulo em negrito em cima, além do exemplo dentro."
+            },
+            {
+              "texto": "O teclado certo abre (número pra telefone) e o campo não fica atrás do teclado",
+              "atende": "nao_se_ve",
+              "prova": "Imagem parada não mostra o teclado aberto, e o tipo do campo não se vê. / Teclado e comportamento diante do teclado não aparecem numa imagem parada."
+            },
+            {
+              "texto": "O erro aparece junto do campo, em frase que diz como corrigir",
+              "atende": "nao_se_ve",
+              "prova": "Nenhum erro aparece na imagem parada. / Nenhum estado de erro aparece na imagem."
+            },
+            {
+              "texto": "Um botão principal só, com o verbo do que vai acontecer (\"Entrar na fila\")",
+              "atende": true,
+              "prova": "Um só botão principal, laranja, 'Abrir ordem de serviço', com verbo. / Um só botão grande, 'Abrir ordem de serviço', com verbo."
+            },
+            {
+              "texto": "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+              "atende": true,
+              "prova": "Laranja só no foco do campo Placa e no botão; o resto é neutro. / Só o laranja aparece (botão e anel de foco da Placa); o resto é neutro e azul-marinho de marca no cabeçalho."
+            },
+            {
+              "texto": "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+              "atende": true,
+              "prova": "Cabeçalho 'Rampa' azul-marinho, igual às outras telas. / Cabeçalho 'Rampa' azul-marinho igual às outras telas."
+            },
+            {
+              "texto": "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+              "atende": true,
+              "prova": "Campos e botão com o mesmo arredondamento e borda; espaçamento regular. / Campos de mesma altura, raio e borda; botão com o mesmo raio; espaçamentos regulares."
+            },
+            {
+              "texto": "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+              "atende": true,
+              "prova": "Título grande, rótulos em negrito e '(opcional)' em cinza menor. / Título 'Nova ordem de serviço' grande, rótulos em negrito menores, dicas e '(opcional)' em cinza regular."
+            },
+            {
+              "texto": "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+              "atende": false,
+              "prova": "Dentro do formulário não há ícone nenhum; só o '+' do cabeçalho. / Fora o '+' do cabeçalho, o formulário não tem ícones: é só texto, campos e botão."
+            },
+            {
+              "texto": "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+              "atende": false,
+              "prova": "Sem ilustração. / Nenhuma ilustração."
+            },
+            {
+              "texto": "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+              "atende": "nao_se_ve",
+              "prova": "Pacote sem imagens de referência, então não dá pra comparar. / Não há imagens de referência no pacote ('referencias' vazio), então não dá pra comparar."
+            }
+          ]
+        },
+        "Aprovação do cliente": {
+          "nao_atende": 2,
+          "nao_se_ve": 1,
+          "divergentes": 0,
+          "itens": [
+            {
+              "texto": "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+              "atende": true,
+              "prova": "Só o botão 'Aprovar orçamento' é laranja; o resto é neutro. / Só o laranja no botão 'Aprovar orçamento'; o resto neutro com cabeçalho azul-marinho."
+            },
+            {
+              "texto": "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+              "atende": false,
+              "prova": "O cabeçalho diz 'Orçamento da oficina', não 'Rampa'; só a cor azul-marinho se repete. / O cabeçalho diz 'Orçamento da oficina' e não 'Rampa'; o nome da marca não aparece (só a cor azul-marinho se repete)."
+            },
+            {
+              "texto": "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+              "atende": true,
+              "prova": "Cartões dos itens com mesmo raio, borda e espaço; botão com cantos arredondados. / Cartões e botão com o mesmo raio, borda fina e espaço interno regular."
+            },
+            {
+              "texto": "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+              "atende": true,
+              "prova": "'Olá, Mariana!' e títulos grandes, itens em peso normal, detalhes menores em cinza, total grande. / 'Olá, Mariana!' e 'O que vai ser feito' grandes, descrição normal, quantidade x valor menor e total em negrito."
+            },
+            {
+              "texto": "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+              "atende": true,
+              "prova": "Ícones de carro, engrenagem (Peça) e chave (Mão de obra). / Ícones de contorno do mesmo conjunto: carro, engrenagem (Peça) e chave (Mão de obra)."
+            },
+            {
+              "texto": "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+              "atende": false,
+              "prova": "Sem ilustração. / Nenhuma ilustração, nem na boas-vindas 'Olá, Mariana!'."
+            },
+            {
+              "texto": "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+              "atende": "nao_se_ve",
+              "prova": "Pacote sem imagens de referência, então não dá pra comparar. / Não há imagens de referência no pacote ('referencias' vazio), então não dá pra comparar."
+            }
+          ]
+        },
+        "Histórico da placa": {
+          "nao_atende": 5,
+          "nao_se_ve": 1,
+          "divergentes": 0,
+          "itens": [
+            {
+              "texto": "O que a pessoa faz AGORA (o treino de hoje, o próximo passo) vem primeiro, antes do conteúdo inteiro",
+              "atende": false,
+              "prova": "Não há próximo passo nem ação; só o resumo do veículo e a lista de visitas. / Não há 'próximo passo' no alto: após o resumo da placa vem direto a lista do histórico."
+            },
+            {
+              "texto": "Cada parte (exercício, passo) se lê de relance: nome grande, os números (séries, repetições, tempo) juntos e alinhados",
+              "atende": true,
+              "prova": "Cada visita traz data e km em negrito, valor logo abaixo, situação e itens, em ordem fixa e legível. / Cada visita tem data e km juntos em negrito, valor logo abaixo, alinhados à esquerda, e serviços em linha."
+            },
+            {
+              "texto": "Dá pra marcar o que já foi feito, com um toque, e o progresso aparece",
+              "atende": false,
+              "prova": "Não há como marcar nada nem barra de progresso. / Não existe nada pra marcar com um toque nem barra de progresso."
+            },
+            {
+              "texto": "Termos técnicos têm explicação curta ou exemplo",
+              "atende": false,
+              "prova": "'OS 1', 'DOT 4' e '5W30' aparecem sem nenhuma explicação. / 'OS', 'sangria', 'DOT 4' e '5W30' aparecem sem nenhuma explicação."
+            },
+            {
+              "texto": "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+              "atende": true,
+              "prova": "Não há cor de destaque; cabeçalho azul-marinho e resto neutro. / Sem cor de destaque além do azul-marinho do cabeçalho; o resto é neutro."
+            },
+            {
+              "texto": "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+              "atende": true,
+              "prova": "'Rampa' no cabeçalho, igual às outras telas. / Cabeçalho 'Rampa' azul-marinho igual às outras telas."
+            },
+            {
+              "texto": "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+              "atende": true,
+              "prova": "Cartões com mesmo raio, borda e espaçamento. / Os três cartões têm mesmo raio, borda fina cinza e espaço interno."
+            },
+            {
+              "texto": "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+              "atende": true,
+              "prova": "Placa grande, 'Histórico' como título, data em negrito e detalhes cinza menores. / Placa grande em monoespaçado, 'Histórico' em negrito, datas em negrito, detalhes em cinza menor."
+            },
+            {
+              "texto": "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+              "atende": false,
+              "prova": "Só o ícone de carro no cartão e a seta de voltar; os cartões do histórico não têm ícone. / Só há um ícone de carro no resumo e a seta de voltar; os cartões do histórico são só texto."
+            },
+            {
+              "texto": "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+              "atende": false,
+              "prova": "Sem ilustração. / Nenhuma ilustração."
+            },
+            {
+              "texto": "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+              "atende": "nao_se_ve",
+              "prova": "Pacote sem imagens de referência, então não dá pra comparar. / Não há imagens de referência no pacote ('referencias' vazio), então não dá pra comparar."
+            }
+          ]
+        },
+        "Entregues": {
+          "nao_atende": 3,
+          "nao_se_ve": 2,
+          "divergentes": 0,
+          "itens": [
+            {
+              "texto": "A ação mais frequente (chamar o próximo) é o maior botão da tela, no alcance do polegar, sem rolar",
+              "atende": false,
+              "prova": "Não há botão de chamar o próximo; só um cartão de entregue. / Não há botão de chamar o próximo; o maior botão é 'Nova OS' no topo."
+            },
+            {
+              "texto": "Cada item da lista tem UMA ação principal destacada; as outras são secundárias e menores",
+              "atende": false,
+              "prova": "O cartão PQR5C67 não tem nenhuma ação. / O cartão PQR5C67 não mostra nenhuma ação."
+            },
+            {
+              "texto": "Ação que não se desfaz pede confirmação ou oferece desfazer",
+              "atende": "nao_se_ve",
+              "prova": "Nenhuma ação irreversível visível. / A imagem parada não mostra ação irreversível nem confirmação."
+            },
+            {
+              "texto": "O estado atual (quem está sendo atendido, quantos esperam) se lê de relance, no topo",
+              "atende": true,
+              "prova": "Topo diz 'Entregues 1' e 'Últimos 30 dias · R$ 898,00 em serviços'. / No topo: 'Entregues' com selo 1 e 'Últimos 30 dias · R$ 898,00 em serviços'."
+            },
+            {
+              "texto": "A lista longa não empurra a ação principal pra fora da tela",
+              "atende": true,
+              "prova": "Só um cartão, nada é empurrado. / Só um item; a ação 'Nova OS' fica no cabeçalho e não é empurrada."
+            },
+            {
+              "texto": "Alvos de toque de pelo menos 48px e separados entre si",
+              "atende": true,
+              "prova": "Abas e 'Nova OS' com cerca de 48px, separados. / Abas e 'Nova OS' têm ~95px na imagem 2x (~48px reais) e estão separados."
+            },
+            {
+              "texto": "A lista é compacta: dá pra ver vários itens numa tela de celular sem rolar, e os botões grandes ficam só no item em que se está agindo agora",
+              "atende": true,
+              "prova": "Cartão baixo, sem botões grandes. / A lista tem um único cartão compacto, sem botões grandes; sobra espaço na tela."
+            },
+            {
+              "texto": "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+              "atende": true,
+              "prova": "Sem laranja; azul-marinho só no cabeçalho e neutros no resto. / Sem laranja; só neutro e azul-marinho da marca, sem uma segunda cor de destaque."
+            },
+            {
+              "texto": "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+              "atende": true,
+              "prova": "'Rampa' e azul-marinho no cabeçalho, igual às outras. / Cabeçalho 'Rampa' azul-marinho igual às outras telas."
+            },
+            {
+              "texto": "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+              "atende": true,
+              "prova": "Cartão com mesmo raio, borda e espaço dos demais. / O cartão e o selo seguem o mesmo raio e borda das outras telas."
+            },
+            {
+              "texto": "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+              "atende": true,
+              "prova": "Título 'Entregues', placa em negrito e detalhe cinza menor. / 'Entregues' grande em negrito, placa em negrito monoespaçado, cliente e observação em cinza menor."
+            },
+            {
+              "texto": "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+              "atende": true,
+              "prova": "Ícone de carro no cartão e '+' no cabeçalho. / Ícone de carro de contorno no cartão e '+' em Nova OS, do mesmo conjunto."
+            },
+            {
+              "texto": "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+              "atende": false,
+              "prova": "Sem ilustração; a metade de baixo da tela fica vazia, sem nada. / A tela vazia embaixo não tem ilustração; só espaço em branco."
+            },
+            {
+              "texto": "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+              "atende": "nao_se_ve",
+              "prova": "Pacote sem imagens de referência, então não dá pra comparar. / Não há imagens de referência no pacote ('referencias' vazio), então não dá pra comparar."
+            }
+          ]
+        },
+        "Estoque": {
+          "nao_atende": 5,
+          "nao_se_ve": 2,
+          "divergentes": 0,
+          "itens": [
+            {
+              "texto": "A ação mais frequente (chamar o próximo) é o maior botão da tela, no alcance do polegar, sem rolar",
+              "atende": false,
+              "prova": "Não há chamar o próximo; o maior botão é 'Cadastrar no estoque', lá embaixo. / Não há ação de chamar o próximo; os botões − e + têm o mesmo tamanho dos demais e o maior botão, 'Cadastrar no estoque', fica no fim da página."
+            },
+            {
+              "texto": "Cada item da lista tem UMA ação principal destacada; as outras são secundárias e menores",
+              "atende": false,
+              "prova": "Cada item tem '−' e '+' do mesmo tamanho; nenhuma ação principal destacada. / Cada item tem − e + idênticos em tamanho e peso: nenhuma ação é a principal destacada."
+            },
+            {
+              "texto": "Ação que não se desfaz pede confirmação ou oferece desfazer",
+              "atende": "nao_se_ve",
+              "prova": "Imagem parada não mostra confirmação nem desfazer ao diminuir ou cadastrar. / A imagem parada não mostra se tirar do estoque pede confirmação ou desfazer."
+            },
+            {
+              "texto": "O estado atual (quem está sendo atendido, quantos esperam) se lê de relance, no topo",
+              "atende": true,
+              "prova": "Topo: 'Estoque · 5 peças' e '2 peças acabando: compre antes de precisar'. / No topo: 'Estoque' com selo '5 peças' e a frase '2 peças acabando: compre antes de precisar'."
+            },
+            {
+              "texto": "A lista longa não empurra a ação principal pra fora da tela",
+              "atende": false,
+              "prova": "A lista de 5 peças empurra o botão 'Cadastrar no estoque' pra baixo da primeira tela, exigindo rolar. / Com 5 peças a lista já empurra o formulário e o botão 'Cadastrar no estoque' pra ~1150px (fora da tela de celular)."
+            },
+            {
+              "texto": "Alvos de toque de pelo menos 48px e separados entre si",
+              "atende": true,
+              "prova": "Botões '−' e '+' com cerca de 95px na imagem (2x), cerca de 48px, com espaço entre eles. / Os botões − e + têm ~95px na imagem 2x (~48px reais) e há espaço entre eles; os campos têm a mesma altura."
+            },
+            {
+              "texto": "A lista é compacta: dá pra ver vários itens numa tela de celular sem rolar, e os botões grandes ficam só no item em que se está agindo agora",
+              "atende": false,
+              "prova": "Cada cartão tem seus botões '−' e '+' grandes e ocupa cerca de 105px reais, então menos de cinco cabem sem rolar. / Todo item mostra os botões − e + grandes, não só o item em que se age, e cada cartão tem 100 a 125px de altura."
+            },
+            {
+              "texto": "Uma cor de destaque só, usada nas ações principais e no que está ativo; o resto é neutro",
+              "atende": true,
+              "prova": "Laranja só em 'Acabando' e no botão de cadastro; o resto é neutro. / Laranja usado nos 'Acabando' e no botão principal; o resto é neutro com cabeçalho azul-marinho."
+            },
+            {
+              "texto": "Tem identidade: o nome e a cor da marca aparecem e se repetem iguais entre as telas",
+              "atende": true,
+              "prova": "'Rampa' no cabeçalho, igual às outras. / Cabeçalho 'Rampa' azul-marinho igual às outras telas."
+            },
+            {
+              "texto": "Cartões, botões e etiquetas têm o mesmo arredondamento, a mesma borda ou sombra e o mesmo espaço interno",
+              "atende": true,
+              "prova": "Cartões e campos com mesmo raio, borda e espaço. / Cartões, botões − e + e campos têm o mesmo raio, borda fina e espaço interno."
+            },
+            {
+              "texto": "Hierarquia de texto em três níveis que se distinguem de relance (título, nome, detalhe), por peso e tamanho, não só por cor",
+              "atende": true,
+              "prova": "'Estoque' e 'Cadastrar peça' são grandes, nomes em negrito e detalhes cinza menores. / 'Estoque' e 'Cadastrar peça' grandes, nome da peça em negrito, mínimo e preço em cinza menor."
+            },
+            {
+              "texto": "Ícones de UM mesmo conjunto dão contexto às ações e às informações — a tela não é só texto e botão",
+              "atende": true,
+              "prova": "Ícone de engrenagem em todas as peças e '+' e '−' no mesmo estilo. / Engrenagem de contorno em cada peça, mais − e +, todos do mesmo estilo."
+            },
+            {
+              "texto": "Tem ilustração vetorial no TEMA do negócio (as pessoas, as ferramentas e o lugar do ramo), na cor da marca, nos pontos de respiro (vazio, boas-vindas, sucesso) — não clipart genérico",
+              "atende": false,
+              "prova": "Sem ilustração. / Nenhuma ilustração na tela."
+            },
+            {
+              "texto": "Ao lado das imagens de referência, a tela parece do mesmo nível de acabamento — não um formulário genérico",
+              "atende": "nao_se_ve",
+              "prova": "Pacote sem imagens de referência, então não dá pra comparar. / Não há imagens de referência no pacote ('referencias' vazio), então não dá pra comparar."
+            }
+          ]
+        }
+      },
+      "nao_atende": 24,
+      "nao_se_ve": 12,
+      "divergentes": 0,
+      "desempatados": 1,
+      "desempate_quando": "2026-12-15T21:45:20.916Z"
+    }
+  },
+  "portao": "PASSA"
+}

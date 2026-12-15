@@ -1,34 +1,27 @@
 {
  "eventos": [
   {
-   "hora": "2026-12-15T20:41:35.186Z",
+   "hora": "2026-12-15T21:41:47.201Z",
    "tipo": "inicio"
   },
   {
-   "hora": "2026-12-15T20:41:58.713Z",
+   "hora": "2026-12-15T21:41:47.343Z",
    "tipo": "rodada",
    "entrega": "dev",
-   "apoio": "teste",
-   "item": "Ver as OS entregues",
-   "rodada": 1
-  },
-  {
-   "hora": "2026-12-15T20:43:34.390Z",
-   "tipo": "fim_rodada",
-   "texto": "Aba Entregues",
-   "commit": "6ed9642",
-   "portao": "PASSA",
-   "pra_ver": "app/#/entregues",
-   "rodada": 1
-  },
-  {
-   "hora": "2026-12-15T20:43:34.521Z",
-   "tipo": "fim",
-   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "apoio": "designer",
+   "item": "(produto) Estoque de peças",
    "rodada": 1
   }
  ],
  "anteriores": [
+  {
+   "id": "2026-12-15T20:41:35.186Z",
+   "inicio": "2026-12-15T20:41:35.186Z",
+   "fim": "2026-12-15T20:43:34.521Z",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodadas": 1,
+   "tokens": null
+  },
   {
    "id": "2026-12-15T19:41:38.428Z",
    "inicio": "2026-12-15T19:41:38.428Z",
@@ -54,6 +47,6 @@
    "tokens": null
   }
  ],
- "id": "2026-12-15T20:41:35.186Z",
- "atualizado": "2026-12-15T20:43:34.521Z"
+ "id": "2026-12-15T21:41:47.201Z",
+ "atualizado": "2026-12-15T21:41:47.343Z"
 }

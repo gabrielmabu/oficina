@@ -2,6 +2,19 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-15 18:43 — Estoque de peças, primeiro pedaço (Dev + Designer)
+
+- **O que entrou:** a aba Estoque (ao lado de No pátio e Entregues): cadastro de peça com quantidade, mínimo pra
+  avisar e preço de venda; botões − e + de 48px que não deixam a quantidade ficar negativa e dizem quanto tem; as
+  peças que estão acabando vêm primeiro, com borda laranja e "Acabando". A baixa automática pela OS ficou como o
+  próximo pedaço no backlog.
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/estoque` — o pneu zerado e o óleo acabando no alto.
+- **Apoio (designer):** juiz cego com 2 juízes + tira-teima: 24 "não atende" em 7 telas. A proposta de ícones e uma
+  cor acertou em parte (nas mesmas 4 telas, 21 → 11; ícones 4 → 1; cor 3 → 2). Nova proposta: ilustração da
+  oficina (falta nas 7 telas). O histórico estava num padrão que não se aplica — trocado por null (atrito anotado).
+- **Prova:** `node loop/cli.js verificar` → `# fail 0` (23 testes) · `24 conferências — tudo certo` · `tudo verde`. Portão: PASSA. Cobertura do ramo 49% → 53%.
+- Commit desta entrada.
+
 ## 2026-12-15 17:43 — Aba Entregues (Dev + Teste)
 
 - **O que entrou:** abas "No pátio" e "Entregues" no alto do pátio. Entregues mostra os carros que saíram nos últimos

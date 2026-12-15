@@ -279,3 +279,39 @@ test("entregues: o limite de 30 dias conta pela data da entrega", () => {
   agora = new Date("2026-01-31T13:00:00Z");
   assert.strictEqual(o.entregues(30).ordens.length, 0, "30 dias e 1 hora: sai");
 });
+
+test("estoque de peças: cadastra, ajusta e avisa o que está acabando", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  let r = await s.pedir("POST", "/api/estoque", { nome: "Filtro de ar", quantidade: "3", minimo: "2", preco: "45,90" });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.dados.preco_centavos, 4590);
+  assert.strictEqual(r.dados.acabando, false);
+  const id = r.dados.id;
+  r = await s.pedir("POST", `/api/estoque/${id}/ajuste`, { delta: -1 });
+  assert.strictEqual(r.dados.quantidade, 2);
+  assert.strictEqual(r.dados.acabando, true, "no mínimo já avisa");
+  r = await s.pedir("POST", `/api/estoque/${id}/ajuste`, { delta: -5 });
+  assert.strictEqual(r.status, 400);
+  assert.match(r.dados.erro, /só tem 2 de Filtro de ar\.$/);
+  r = await s.pedir("POST", "/api/estoque", { nome: "filtro DE AR" });
+  assert.strictEqual(r.status, 400, "mesmo nome com outra caixa");
+  assert.match(r.dados.erro, /já está no estoque/);
+  await s.pedir("POST", "/api/estoque", { nome: "Vela de ignição", quantidade: 20, minimo: 4 });
+  const { dados } = await s.pedir("GET", "/api/estoque");
+  assert.deepStrictEqual(dados.pecas.map((p) => p.nome), ["Filtro de ar", "Vela de ignição"], "o que está acabando vem primeiro");
+  assert.strictEqual(dados.acabando, 1);
+});
+
+test("estoque com dado errado volta frase inteira", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  for (const corpo of [{ nome: "" }, { nome: "X", quantidade: "-1" }, { nome: "X", minimo: "abc" }, { nome: "X", preco: "1,2,3" }]) {
+    const r = await s.pedir("POST", "/api/estoque", corpo);
+    assert.strictEqual(r.status, 400, JSON.stringify(corpo));
+    assert.match(r.dados.erro, /\.$/);
+  }
+  let r = await s.pedir("POST", "/api/estoque/999/ajuste", { delta: 1 });
+  assert.strictEqual(r.status, 404);
+  const { dados: p } = await s.pedir("POST", "/api/estoque", { nome: "Y" });
+  r = await s.pedir("POST", `/api/estoque/${p.id}/ajuste`, { delta: "zero" });
+  assert.strictEqual(r.status, 400);
+});
