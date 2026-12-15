@@ -3,13 +3,15 @@
     "nome": "Rampa",
     "nicho": "oficina mecânica de veículos",
     "quem_usa": "o dono ou o recepcionista de uma oficina mecânica pequena (1 a 6 boxes), no celular, no balcão e no pátio",
-    "decidido_pelo_dono": {},
+    "decidido_pelo_dono": {
+      "ramo": "pode seguir direto na main (dono, no chat, 2026-12-15)"
+    },
     "capacidades": "docs/capacidades.json"
   },
   "projeto": {
     "repositorio": "gabrielmabu/oficina",
     "dono_github": "gabrielmabu",
-    "ramo": "claude/jolly-knuth-p8go0d",
+    "ramo": "main",
     "publicado": {
       "endereco": null,
       "ver": [
