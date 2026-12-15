@@ -11,6 +11,21 @@
    "apoio": "designer",
    "item": "(produto) Estoque de peças",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-15T21:45:55.245Z",
+   "tipo": "fim_rodada",
+   "texto": "Estoque de peças",
+   "commit": "16c22a9",
+   "portao": "PASSA",
+   "pra_ver": "app/#/estoque",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-15T21:45:55.323Z",
+   "tipo": "fim",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -48,5 +63,5 @@
   }
  ],
  "id": "2026-12-15T21:41:47.201Z",
- "atualizado": "2026-12-15T21:41:47.343Z"
+ "atualizado": "2026-12-15T21:45:55.323Z"
 }
