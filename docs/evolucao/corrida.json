@@ -11,6 +11,21 @@
    "apoio": "arquiteto",
    "item": "Histórico pela placa",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-15T19:43:24.801Z",
+   "tipo": "fim_rodada",
+   "texto": "Histórico do veículo pela placa",
+   "commit": "dbe087b",
+   "portao": "PASSA",
+   "pra_ver": "app/#/placa/RIO2A18",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-15T19:43:24.966Z",
+   "tipo": "fim",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -32,5 +47,5 @@
   }
  ],
  "id": "2026-12-15T19:41:38.428Z",
- "atualizado": "2026-12-15T19:41:49.819Z"
+ "atualizado": "2026-12-15T19:43:24.966Z"
 }
