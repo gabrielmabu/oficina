@@ -50,9 +50,18 @@
    "apoio": "teste",
    "item": "Aviso de carro pronto pelo WhatsApp",
    "rodada": 3
+  },
+  {
+   "hora": "2026-12-15T17:55:41.357Z",
+   "tipo": "fim_rodada",
+   "texto": "Aviso de carro pronto pelo WhatsApp",
+   "commit": "9cf51e2",
+   "portao": "PASSA",
+   "pra_ver": "app/#/os/4",
+   "rodada": 3
   }
  ],
  "anteriores": [],
  "id": "2026-12-15T17:41:58.217Z",
- "atualizado": "2026-12-15T17:55:18.060Z"
+ "atualizado": "2026-12-15T17:55:41.357Z"
 }
