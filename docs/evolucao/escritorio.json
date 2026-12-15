@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-15T21:45:43.316Z",
+  "atualizado": "2026-12-15T22:43:39.405Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,8 +19,9 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 7,
+      "rodadas": 8,
       "pastas": [
+        "2026-12-15-1943-dev",
         "2026-12-15-1843-dev",
         "2026-12-15-1743-dev",
         "2026-12-15-1643-dev",
@@ -30,9 +31,9 @@
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Estoque de peças (primeiro pedaço)",
-        "data": "2026-12-15T21:43:20.974Z",
-        "pasta": "2026-12-15-1843-dev",
+        "titulo": "Ilustração da oficina nas telas",
+        "data": "2026-12-15T22:43:31.820Z",
+        "pasta": "2026-12-15-1943-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -40,16 +41,17 @@
     {
       "papel": "Teste",
       "faz": "Tenta quebrar o que a rodada mudou e abre defeito com o passo a passo.",
-      "rodadas": 3,
+      "rodadas": 4,
       "pastas": [
+        "2026-12-15-1943-dev",
         "2026-12-15-1743-dev",
         "2026-12-15-1547-dev",
         "2026-12-15-1455-dev"
       ],
       "ultima": {
-        "titulo": "Aba Entregues: as OS dos últimos 30 dias",
-        "data": "2026-12-15T20:43:14.988Z",
-        "pasta": "2026-12-15-1743-dev",
+        "titulo": "Ilustração da oficina nas telas",
+        "data": "2026-12-15T22:43:31.820Z",
+        "pasta": "2026-12-15-1943-dev",
         "print": "1-patio.jpg"
       },
       "placar": null

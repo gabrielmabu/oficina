@@ -3,6 +3,33 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-15 19:43 — Dev + Teste: Ilustração da oficina nas telas
+
+Commit `c77acfa (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Teste: o pátio e o estoque vazios (oficina no primeiro dia) nunca tinham sido abertos num teste — agora têm, num servidor sem dados
+- o juiz cego achou as 7 telas sem ilustração, a Nova ordem sem ícone e duas cores de destaque
+
+**Implementado**
+
+- Três ilustrações desenhadas pra Rampa (SVG livre, nas cores da marca): carro no elevador (pátio, pátio e estoque vazios), prancheta (nova ordem, cadastro de peça, página do cliente) e orçamento aprovado (depois que o cliente aprova)
+- Ícones nos grupos da Nova ordem
+- Etapas, contagens e botões secundários em cinza; só o laranja destaca
+- 'Rampa' no alto da página do cliente
+- 3 conferências no navegador
+
+**Pra ver no app:** app/ — o carro no elevador no pátio; app/aprovar.html?c=demo0000000000000001 — aprove e veja o check
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 1077 linhas · maior arquivo lib/oficina.js (337) · 23 testes do servidor · 15 conferências no navegador · 13 rotas (0 sem teste aparente)
+
+**Código:** +88 −17 em 10 arquivo(s) ([o que mudou](2026-12-15-1943-dev/mudancas.diff))
+
+<img src="2026-12-15-1943-dev/1-patio.jpg" width="160" alt="Pátio"> <img src="2026-12-15-1943-dev/2-os.jpg" width="160" alt="Ordem de serviço"> <img src="2026-12-15-1943-dev/3-nova.jpg" width="160" alt="Nova ordem"> <img src="2026-12-15-1943-dev/4-aprovar.jpg" width="160" alt="Aprovação do cliente"> <img src="2026-12-15-1943-dev/5-historico.jpg" width="160" alt="Histórico da placa"> <img src="2026-12-15-1943-dev/6-entregues.jpg" width="160" alt="Entregues"> <img src="2026-12-15-1943-dev/7-estoque.jpg" width="160" alt="Estoque">
+
 ## 2026-12-15 18:43 — Dev + Designer: Estoque de peças (primeiro pedaço)
 
 Commit `fb3a228 (a rodada sobe no commit seguinte)`

@@ -1,0 +1,288 @@
+diff --git a/docs/backlog.md b/docs/backlog.md
+index b30ac44..324778a 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -6,7 +6,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ 
+ ## Prioridade alta
+ 
+-- [ ] (design) Ilustração da oficina (SVG feito na rodada, nas cores da marca) no pátio vazio, na nova ordem, na página do cliente e no estoque vazio; ícones nos rótulos da Nova ordem; etapas neutras com só o laranja nas que pedem ação; nome "Rampa" na página do cliente — ver `docs/decisoes/2026-12-15-2150-design-ilustracao-da-oficina.md`. Pronto quando: o juiz cego marca "ilustração" como atende em 4 telas a mais, e o e2e confere a ilustração ("ilustração da oficina").
++- [x] (2026-12-15, commit da rodada 9) (design) Ilustração da oficina (SVG feito na rodada, nas cores da marca) no pátio vazio, na nova ordem, na página do cliente e no estoque vazio; ícones nos rótulos da Nova ordem; etapas neutras com só o laranja nas que pedem ação; nome "Rampa" na página do cliente — ver `docs/decisoes/2026-12-15-2150-design-ilustracao-da-oficina.md`. Pronto quando: o juiz cego marca "ilustração" como atende em 4 telas a mais, e o e2e confere a ilustração ("ilustração da oficina").
+ - [x] (2026-12-15, commit da rodada 5) (design) Ícones de um conjunto só (Lucide, ISC) e uma cor de destaque (o laranja) nas 4 telas, e respiro entre o total e o botão de aprovar — ver `docs/decisoes/2026-12-15-1550-design-icones-e-uma-cor.md`. Serve: tarefas 1 a 4. Pronto quando: o juiz cego marca "ícones" e "uma cor de destaque" como atende em todas as telas, e o e2e confere um ícone em cada tela ("ícones de um conjunto só").
+ - [x] (2026-12-15, commit da rodada 2) Mandar o orçamento pelo WhatsApp: botão na OS que abre o WhatsApp do cliente (link wa.me, sem chave) com placa, itens e total. Serve: tarefa 4. Pronto quando: o e2e confere o link com o telefone e o total certos ("manda orçamento pelo WhatsApp").
+ - [x] (2026-12-15, commit da rodada 3) Aviso de "carro pronto" pelo WhatsApp quando a OS vai pra Pronto, com o valor a pagar. Serve: tarefa 4. Pronto quando: o e2e confere o texto do link na OS pronta.
+diff --git a/public/app.js b/public/app.js
+index 8828d3b..1986c41 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -37,7 +37,7 @@
+       mostrar(`${abas("patio")}<h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
+         <label for="placa-busca">Histórico pela placa</label>
+         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
+-      </form><section class="vazio"><p>Nenhum veículo no pátio agora.</p><p>Quando um cliente chegar, abra a ordem de serviço.</p><a class="botao" href="#/nova">Abrir ordem de serviço</a></section>`, "Pátio");
++      </form><section class="vazio">${ilustracao("elevador", 200)}<p>Nenhum veículo no pátio agora.</p><p>Quando um cliente chegar, abra a ordem de serviço.</p><a class="botao" href="#/nova">Abrir ordem de serviço</a></section>`, "Pátio");
+       return ligarBusca();
+     }
+     const blocos = grupos.map((g) => `
+@@ -50,7 +50,7 @@
+             <span class="queixa">${esc(o.queixa)}</span>
+           </a></li>`).join("")}</ul>` : `<p class="nada">Nenhum veículo nesta etapa.</p>`}
+       </section>`).join("");
+-    mostrar(`${abas("patio")}<h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1><form id="busca-placa" class="busca" role="search" novalidate>
++    mostrar(`${abas("patio")}<div class="titulo-com-desenho"><h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1>${ilustracao("elevador", 96)}</div><form id="busca-placa" class="busca" role="search" novalidate>
+         <label for="placa-busca">Histórico pela placa</label>
+         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
+       </form>${blocos}`, "Pátio");
+@@ -97,10 +97,10 @@
+             <output class="quantidade" aria-label="Quantidade de ${esc(p.nome)}">${qtd(p.quantidade)}</output>
+             <button type="button" class="botao-qtd" data-ajuste="1" aria-label="Pôr 1 de ${esc(p.nome)}">+</button>
+           </span>
+-        </li>`).join("")}</ul>` : `<section class="vazio"><p>Nenhuma peça no estoque ainda. Cadastre abaixo as que você mais usa.</p></section>`}
++        </li>`).join("")}</ul>` : `<section class="vazio">${ilustracao("elevador", 200)}<p>Nenhuma peça no estoque ainda. Cadastre abaixo as que você mais usa.</p></section>`}
+       <p id="erro-estoque" class="erro" role="alert" hidden></p>
+       <form id="form-peca" class="formulario" aria-labelledby="titulo-peca" novalidate>
+-        <h2 id="titulo-peca">Cadastrar peça</h2>
++        <div class="titulo-com-desenho"><h2 id="titulo-peca">Cadastrar peça</h2>${ilustracao("prancheta", 80)}</div>
+         <label for="peca-nome">Nome da peça</label>
+         <input id="peca-nome" name="nome" required maxlength="80" placeholder="Filtro de ar" enterkeyhint="next">
+         <div class="lado-a-lado">
+@@ -157,9 +157,9 @@
+   // ---------- Nova ordem ----------
+   function nova() {
+     mostrar(`
+-      <h1 id="titulo-nova">Nova ordem de serviço</h1>
++      <div class="titulo-com-desenho"><h1 id="titulo-nova">Nova ordem de serviço</h1>${ilustracao("prancheta", 96)}</div>
+       <form id="form-nova" class="formulario" aria-labelledby="titulo-nova" novalidate>
+-        <fieldset><legend>Veículo</legend>
++        <fieldset><legend>${icone("carro")}Veículo</legend>
+           <label for="placa">Placa <span class="obrig">(obrigatório)</span></label>
+           <input id="placa" name="placa" required autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="next" aria-describedby="placa-ajuda">
+           <small id="placa-ajuda" class="ajuda">ABC-1234 ou Mercosul ABC1D23</small>
+@@ -168,13 +168,13 @@
+           <label for="km">Quilometragem <span class="obrig">(opcional)</span></label>
+           <input id="km" name="km" inputmode="numeric" maxlength="9" placeholder="48210" enterkeyhint="next">
+         </fieldset>
+-        <fieldset><legend>Cliente</legend>
++        <fieldset><legend>${icone("cliente")}Cliente</legend>
+           <label for="nome">Nome <span class="obrig">(obrigatório)</span></label>
+           <input id="nome" name="nome" required maxlength="80" autocomplete="name" enterkeyhint="next">
+           <label for="telefone">WhatsApp <span class="obrig">(opcional, pra mandar o orçamento)</span></label>
+           <input id="telefone" name="telefone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="11 98765-4321" enterkeyhint="next">
+         </fieldset>
+-        <label for="queixa">O que o cliente relatou <span class="obrig">(obrigatório)</span></label>
++        <label for="queixa">${icone("relato")}O que o cliente relatou <span class="obrig">(obrigatório)</span></label>
+         <textarea id="queixa" name="queixa" required maxlength="500" rows="3" placeholder="Barulho no freio ao parar"></textarea>
+         <p id="erro-nova" class="erro" role="alert" hidden></p>
+         <button class="botao botao-cheio" type="submit">Abrir ordem de serviço</button>
+diff --git a/public/aprovar.html b/public/aprovar.html
+index 0ee8494..edb6fee 100644
+--- a/public/aprovar.html
++++ b/public/aprovar.html
+@@ -10,9 +10,10 @@
+   <link rel="stylesheet" href="estilo.css">
+ </head>
+ <body class="cliente">
+-  <header class="topo"><span class="marca">Orçamento da oficina</span></header>
++  <header class="topo"><span class="marca">Rampa</span><span class="topo-sub">Orçamento da oficina</span></header>
+   <main id="tela" tabindex="-1" aria-live="polite"><p class="carregando">Abrindo o orçamento…</p></main>
+   <script src="icones.js"></script>
++  <script src="ilustracoes.js"></script>
+   <script src="api.js"></script>
+   <script src="aprovar.js"></script>
+ </body>
+diff --git a/public/aprovar.js b/public/aprovar.js
+index 3af30c6..ec74e1b 100644
+--- a/public/aprovar.js
++++ b/public/aprovar.js
+@@ -11,13 +11,13 @@
+ 
+   function mostrar(a) {
+     const resposta = a.aprovada_em
+-      ? `<div class="resposta" role="status" id="resposta"><p>${icone("aprovado")}Orçamento aprovado em ${esc(quando(a.aprovada_em))}.</p><p>A oficina já pode começar o serviço. Avisamos pelo WhatsApp quando o carro estiver pronto.</p></div>`
++      ? `<div class="resposta" role="status" id="resposta">${ilustracao("aprovado", 160)}<p>${icone("aprovado")}Orçamento aprovado em ${esc(quando(a.aprovada_em))}.</p><p>A oficina já pode começar o serviço. Avisamos pelo WhatsApp quando o carro estiver pronto.</p></div>`
+       : a.pode_aprovar
+         ? `<p id="erro" class="erro" role="alert" hidden></p><button type="button" class="botao botao-cheio" id="aprovar">Aprovar orçamento de ${reais(a.total)}</button>
+            <p class="letra-miuda">Quer mudar alguma coisa? Responda a mensagem da oficina no WhatsApp antes de aprovar.</p>`
+         : `<div class="resposta" role="status" id="resposta"><p>Este orçamento não está esperando aprovação agora (${esc(a.status_nome)}). Fale com a oficina.</p></div>`;
+     tela.innerHTML = `
+-      <section class="cabeca-cliente">
++      <section class="cabeca-cliente">${a.aprovada_em ? "" : ilustracao("prancheta", 120)}
+         <h1>Olá${a.cliente ? ", " + esc(a.cliente) : ""}!</h1>
+         <p>Orçamento do <strong>${esc(a.modelo || "seu veículo")}</strong>, placa <span class="placa">${icone("carro")}${esc(a.placa_vista)}</span> · OS ${a.os}</p>
+       </section>
+diff --git a/public/estilo.css b/public/estilo.css
+index 18a19af..c1ba5d3 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -29,18 +29,18 @@ main:focus { outline: none; }
+ .botao { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 16px; border-radius: var(--raio);
+   font: inherit; font-weight: 600; text-decoration: none; border: 2px solid var(--azul); background: var(--branco); color: var(--azul); cursor: pointer; }
+ .botao-cheio { background: var(--laranja); border-color: var(--laranja); color: var(--branco); width: 100%; }
+-.botao-claro { background: var(--azul-claro); border-color: var(--azul-claro); color: var(--azul); }
++.botao-claro { background: #eceef1; border-color: #eceef1; color: var(--texto); }
+ .topo .botao-claro { min-height: 48px; }
+ .botao:disabled { opacity: .6; cursor: progress; }
+ .botao:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 3px solid var(--laranja); outline-offset: 2px; }
+ 
+-.contagem { font-size: 14px; font-weight: 600; color: var(--suave); background: var(--azul-claro); border-radius: 999px; padding: 0 8px; vertical-align: middle; }
++.contagem { font-size: 14px; font-weight: 600; color: var(--suave); background: #eceef1; border-radius: 999px; padding: 0 8px; vertical-align: middle; }
+ .grupo h2 { display: flex; align-items: center; gap: 8px; }
+ .cartoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ .cartao { display: grid; gap: 4px; padding: 12px 16px; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio);
+   color: var(--texto); text-decoration: none; min-height: 48px; }
+ .grupo[data-status="aguardando"] .cartao { border-left: 4px solid var(--laranja); }
+-.grupo[data-status="pronto"] .cartao { border-left: 4px solid var(--azul); }
++.grupo[data-status="pronto"] .cartao { border-left: 4px solid var(--laranja); }
+ .linha1 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+ .placa { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight: 700; letter-spacing: 1px; }
+ .valor { font-weight: 600; }
+@@ -77,7 +77,7 @@ input:user-invalid, textarea:user-invalid, [aria-invalid="true"] { border: 2px s
+ .cabeca-os { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: 12px 16px; }
+ .cabeca-os h1 { margin: 0 0 4px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+ .numero-os { font-size: 16px; color: var(--suave); font-weight: 600; }
+-.andamento { display: inline-block; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: var(--azul-claro); color: var(--azul); margin-top: 4px; }
++.andamento { display: inline-block; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: #eceef1; color: var(--texto); margin-top: 4px; }
+ .andamento[data-status="aguardando"], .andamento[data-status="pronto"] { background: #fde9d9; color: #8a3a06; }
+ .acoes { display: grid; gap: 8px; margin-top: 8px; }
+ 
+@@ -124,3 +124,10 @@ input:user-invalid, textarea:user-invalid, [aria-invalid="true"] { border: 2px s
+ .peca-qtd { display: inline-flex; align-items: center; gap: 4px; }
+ .botao-qtd { width: 48px; height: 48px; border-radius: 8px; border: 1px solid var(--linha); background: var(--branco); color: var(--texto); font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
+ .quantidade { min-width: 32px; text-align: center; font-weight: 700; font-size: 22px; }
++.titulo-com-desenho { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
++.titulo-com-desenho .ilustracao { flex: none; }
++.vazio .ilustracao, .resposta .ilustracao, .cabeca-cliente .ilustracao { display: block; margin: 0 auto 8px; }
++legend .icone, label .icone { vertical-align: -4px; margin-right: 8px; color: var(--suave); }
++.topo-sub { font-size: 14px; opacity: .9; }
++.cliente .resposta { text-align: center; }
++.cliente .resposta p:first-child { justify-content: center; }
+diff --git a/public/icones.js b/public/icones.js
+index 229d43d..460467c 100644
+--- a/public/icones.js
++++ b/public/icones.js
+@@ -10,6 +10,7 @@
+   "mais": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />",
+   "lixeira": "<path d=\"M10 11v6\" /><path d=\"M14 11v6\" /><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /><path d=\"M3 6h18\" /><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />",
+   "voltar": "<path d=\"m12 19-7-7 7-7\" /><path d=\"M19 12H5\" />",
++  "cliente": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /><circle cx=\"12\" cy=\"7\" r=\"4\" />",
+   "relato": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\" /><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\" /><path d=\"M12 11h4\" /><path d=\"M12 16h4\" /><path d=\"M8 11h.01\" /><path d=\"M8 16h.01\" />"
+ };
+   // icone("carro") → <svg> de 20px, decorativo (o texto ao lado diz o que é).
+diff --git a/public/index.html b/public/index.html
+index 9bb58ea..5ed9230 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -14,6 +14,7 @@
+   </header>
+   <main id="tela" tabindex="-1" aria-live="polite"><p class="carregando">Carregando o pátio…</p></main>
+   <script src="icones.js"></script>
++  <script src="ilustracoes.js"></script>
+   <script src="api.js"></script>
+   <script src="app.js"></script>
+ </body>
+diff --git a/scripts/demo.js b/scripts/demo.js
+index 8b0b4a0..3a73390 100644
+--- a/scripts/demo.js
++++ b/scripts/demo.js
+@@ -9,7 +9,7 @@ const sqljs = path.dirname(require.resolve("sql.js/dist/sql-wasm.js"));
+ 
+ fs.rmSync(saida, { recursive: true, force: true });
+ fs.mkdirSync(saida, { recursive: true });
+-for (const f of ["app.js", "aprovar.js", "icones.js", "estilo.css"]) fs.copyFileSync(path.join(raiz, "public", f), path.join(saida, f));
++for (const f of ["app.js", "aprovar.js", "icones.js", "ilustracoes.js", "estilo.css"]) fs.copyFileSync(path.join(raiz, "public", f), path.join(saida, f));
+ fs.copyFileSync(path.join(sqljs, "sql-wasm.wasm"), path.join(saida, "sql-wasm.wasm"));
+ const html = fs.readFileSync(path.join(raiz, "public", "index.html"), "utf8")
+   .replace("<main", '<p class="faixa-demo">Demonstração: os dados são de exemplo e voltam ao começo quando a página recarrega.</p>\n  <main');
+diff --git a/test/e2e.js b/test/e2e.js
+index 845d00f..d5c1c1c 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -108,8 +108,11 @@ async function caminhoDaOficina(page, base) {
+     assert.ok(await cliente.$(".placa svg.icone-carro"), "a página do cliente usa os mesmos ícones");
+     await semRolagemLateral(cliente);
+     await alvosGrandes(cliente);
++    assert.ok(await cliente.$(".cabeca-cliente svg.ilustracao-prancheta"), "página do cliente com a prancheta");
++    assert.strictEqual((await cliente.textContent(".topo .marca")).trim(), "Rampa", "o nome da marca também na página do cliente");
+     await cliente.click("#aprovar");
+     await cliente.waitForSelector("#resposta");
++    assert.ok(await cliente.$("#resposta svg.ilustracao-aprovado"), "aprovado com a folha e o check");
+     assert.match(await cliente.textContent("#resposta"), /Orçamento aprovado em/);
+     await cliente.close();
+     if (!demo) {
+@@ -220,6 +223,19 @@ async function caminhoDaOficina(page, base) {
+     await semRolagemLateral(page);
+     await alvosGrandes(page);
+   });
++
++  await conferir("ilustração da oficina", async () => {
++    const desenhos = async () => page.$$eval("svg.ilustracao", (l) => l.map((x) => [[...x.classList].find((c) => c.startsWith("ilustracao-")), x.getAttribute("aria-hidden")]));
++    assert.deepStrictEqual(await desenhos(), [["ilustracao-prancheta", "true"]], "estoque: a prancheta no cadastro");
++    await page.click(".abas a[href='#/']");
++    await page.waitForSelector(".grupo");
++    assert.deepStrictEqual(await desenhos(), [["ilustracao-elevador", "true"]], "pátio: o carro no elevador");
++    await page.click("#nova-os");
++    await page.waitForSelector("#form-nova");
++    assert.deepStrictEqual(await desenhos(), [["ilustracao-prancheta", "true"]], "nova ordem: a prancheta");
++    assert.strictEqual(await page.$$eval("#form-nova svg.icone", (l) => l.length), 3, "ícones em veículo, cliente e relato");
++    await semRolagemLateral(page);
++  });
+ }
+ 
+ (async () => {
+@@ -237,6 +253,22 @@ async function caminhoDaOficina(page, base) {
+       await page.waitForSelector(".aviso-erro");
+       assert.match(await page.textContent(".aviso-erro"), /Não achei essa ordem de serviço/);
+     });
++    await conferir("pátio vazio no primeiro dia mostra o desenho e o caminho", async () => {
++      const vazio = await ouvir(montarApp({ dbPath: ":memory:" }));
++      try {
++        await page.goto(`http://127.0.0.1:${vazio.address().port}/`);
++        await page.waitForSelector(".vazio");
++        assert.match(await page.textContent(".vazio"), /Nenhum veículo no pátio agora/);
++        assert.ok(await page.$(".vazio svg.ilustracao-elevador"));
++        await page.click(".vazio a.botao");
++        await page.waitForSelector("#form-nova");
++        await page.goto(`http://127.0.0.1:${vazio.address().port}/#/estoque`);
++        await page.waitForSelector(".vazio");
++        assert.match(await page.textContent(".vazio"), /Nenhuma peça no estoque ainda/);
++        await semRolagemLateral(page);
++        await alvosGrandes(page);
++      } finally { vazio.close(); }
++    });
+     assert.deepStrictEqual(erros, []);
+ 
+     // A demonstração do Pages: sem servidor de API, tudo no navegador.
+diff --git a/public/ilustracoes.js b/public/ilustracoes.js
+new file
+--- /dev/null
++++ b/public/ilustracoes.js
+@@ -0,0 +1,29 @@
++// Ilustrações da Rampa, desenhadas pra ela (SVG em linha, livres, sem rede): traço simples nas cores da marca —
++// azul-marinho (#1f3a5f), laranja (#c2570c) e cinzas. Decorativas: o texto ao lado diz o que importa.
++(function () {
++  const A = "#1f3a5f", L = "#c2570c", C = "#d5dbe3", F = "#e8eef6";
++  const DESENHOS = {
++    // Um carro erguido no elevador da oficina.
++    elevador: `<rect x="8" y="128" width="224" height="6" rx="3" fill="${C}"/>
++      <rect x="40" y="40" width="10" height="90" rx="3" fill="${A}"/><rect x="190" y="40" width="10" height="90" rx="3" fill="${A}"/>
++      <rect x="36" y="84" width="168" height="8" rx="4" fill="${A}"/>
++      <path d="M62 80c0-6 4-10 10-11l14-2 16-17c3-3 7-5 11-5h34c5 0 9 2 12 6l12 15 18 3c6 1 10 6 10 12v3H62z" fill="${L}"/>
++      <path d="M108 52h22v15h-34l9-11c1-2 2-4 3-4zm28 0h12c3 0 5 1 7 3l9 12h-28z" fill="${F}"/>
++      <circle cx="92" cy="82" r="11" fill="${A}"/><circle cx="92" cy="82" r="4" fill="${F}"/>
++      <circle cx="164" cy="82" r="11" fill="${A}"/><circle cx="164" cy="82" r="4" fill="${F}"/>`,
++    // A prancheta da ordem de serviço, com o lápis.
++    prancheta: `<rect x="8" y="128" width="224" height="6" rx="3" fill="${C}"/>
++      <rect x="78" y="22" width="84" height="104" rx="8" fill="${F}" stroke="${A}" stroke-width="4"/>
++      <rect x="100" y="14" width="40" height="16" rx="4" fill="${A}"/>
++      <path d="M94 54h52M94 72h52M94 90h32" stroke="${A}" stroke-width="4" stroke-linecap="round"/>
++      <path d="M150 112l34-34 8 8-34 34-11 3z" fill="${L}"/>`,
++    // O orçamento aprovado: a folha com o check laranja.
++    aprovado: `<rect x="8" y="128" width="224" height="6" rx="3" fill="${C}"/>
++      <rect x="70" y="18" width="80" height="104" rx="8" fill="${F}" stroke="${A}" stroke-width="4"/>
++      <path d="M86 44h48M86 60h48M86 76h28" stroke="${A}" stroke-width="4" stroke-linecap="round"/>
++      <circle cx="152" cy="96" r="26" fill="${L}"/><path d="M140 96l9 9 16-17" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
++  };
++  // ilustracao("elevador", 120) → <svg> com largura 120 (proporção 240×140), decorativo.
++  window.ilustracao = (nome, largura = 160) =>
++    `<svg class="ilustracao ilustracao-${nome}" width="${largura}" height="${Math.round(largura * 140 / 240)}" viewBox="0 0 240 140" aria-hidden="true" focusable="false">${DESENHOS[nome]}</svg>`;
++})();

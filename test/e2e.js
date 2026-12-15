@@ -108,8 +108,11 @@ async function caminhoDaOficina(page, base) {
     assert.ok(await cliente.$(".placa svg.icone-carro"), "a página do cliente usa os mesmos ícones");
     await semRolagemLateral(cliente);
     await alvosGrandes(cliente);
+    assert.ok(await cliente.$(".cabeca-cliente svg.ilustracao-prancheta"), "página do cliente com a prancheta");
+    assert.strictEqual((await cliente.textContent(".topo .marca")).trim(), "Rampa", "o nome da marca também na página do cliente");
     await cliente.click("#aprovar");
     await cliente.waitForSelector("#resposta");
+    assert.ok(await cliente.$("#resposta svg.ilustracao-aprovado"), "aprovado com a folha e o check");
     assert.match(await cliente.textContent("#resposta"), /Orçamento aprovado em/);
     await cliente.close();
     if (!demo) {
@@ -220,6 +223,19 @@ async function caminhoDaOficina(page, base) {
     await semRolagemLateral(page);
     await alvosGrandes(page);
   });
+
+  await conferir("ilustração da oficina", async () => {
+    const desenhos = async () => page.$$eval("svg.ilustracao", (l) => l.map((x) => [[...x.classList].find((c) => c.startsWith("ilustracao-")), x.getAttribute("aria-hidden")]));
+    assert.deepStrictEqual(await desenhos(), [["ilustracao-prancheta", "true"]], "estoque: a prancheta no cadastro");
+    await page.click(".abas a[href='#/']");
+    await page.waitForSelector(".grupo");
+    assert.deepStrictEqual(await desenhos(), [["ilustracao-elevador", "true"]], "pátio: o carro no elevador");
+    await page.click("#nova-os");
+    await page.waitForSelector("#form-nova");
+    assert.deepStrictEqual(await desenhos(), [["ilustracao-prancheta", "true"]], "nova ordem: a prancheta");
+    assert.strictEqual(await page.$$eval("#form-nova svg.icone", (l) => l.length), 3, "ícones em veículo, cliente e relato");
+    await semRolagemLateral(page);
+  });
 }
 
 (async () => {
@@ -236,6 +252,22 @@ async function caminhoDaOficina(page, base) {
       await page.goto(`http://127.0.0.1:${servidor.address().port}/#/os/999`);
       await page.waitForSelector(".aviso-erro");
       assert.match(await page.textContent(".aviso-erro"), /Não achei essa ordem de serviço/);
+    });
+    await conferir("pátio vazio no primeiro dia mostra o desenho e o caminho", async () => {
+      const vazio = await ouvir(montarApp({ dbPath: ":memory:" }));
+      try {
+        await page.goto(`http://127.0.0.1:${vazio.address().port}/`);
+        await page.waitForSelector(".vazio");
+        assert.match(await page.textContent(".vazio"), /Nenhum veículo no pátio agora/);
+        assert.ok(await page.$(".vazio svg.ilustracao-elevador"));
+        await page.click(".vazio a.botao");
+        await page.waitForSelector("#form-nova");
+        await page.goto(`http://127.0.0.1:${vazio.address().port}/#/estoque`);
+        await page.waitForSelector(".vazio");
+        assert.match(await page.textContent(".vazio"), /Nenhuma peça no estoque ainda/);
+        await semRolagemLateral(page);
+        await alvosGrandes(page);
+      } finally { vazio.close(); }
     });
     assert.deepStrictEqual(erros, []);
 

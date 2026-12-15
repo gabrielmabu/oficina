@@ -9,7 +9,7 @@ const sqljs = path.dirname(require.resolve("sql.js/dist/sql-wasm.js"));
 
 fs.rmSync(saida, { recursive: true, force: true });
 fs.mkdirSync(saida, { recursive: true });
-for (const f of ["app.js", "aprovar.js", "icones.js", "estilo.css"]) fs.copyFileSync(path.join(raiz, "public", f), path.join(saida, f));
+for (const f of ["app.js", "aprovar.js", "icones.js", "ilustracoes.js", "estilo.css"]) fs.copyFileSync(path.join(raiz, "public", f), path.join(saida, f));
 fs.copyFileSync(path.join(sqljs, "sql-wasm.wasm"), path.join(saida, "sql-wasm.wasm"));
 const html = fs.readFileSync(path.join(raiz, "public", "index.html"), "utf8")
   .replace("<main", '<p class="faixa-demo">Demonstração: os dados são de exemplo e voltam ao começo quando a página recarrega.</p>\n  <main');

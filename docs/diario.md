@@ -2,6 +2,19 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-15 19:43 — Ilustração da oficina nas telas (Dev + Teste)
+
+- **O que entrou:** o primeiro passo da proposta de ilustração. Três desenhos feitos pra Rampa (SVG livre, em
+  `public/ilustracoes.js`, nas cores da marca): o carro no elevador (alto do pátio, pátio vazio, estoque vazio), a
+  prancheta (nova ordem, cadastro de peça, página do cliente) e o orçamento aprovado (depois que o cliente aprova).
+  Ícones nos grupos da Nova ordem (veículo, cliente, relato). Etapas, contagens e botões secundários em cinza: só o
+  laranja destaca. A página do cliente mostra "Rampa" no alto.
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/` e `…/app/aprovar.html?c=demo0000000000000001`.
+- **Apoio (teste):** o pátio e o estoque vazios (a oficina no primeiro dia) nunca tinham sido abertos num teste —
+  agora são, num servidor sem dados.
+- **Prova:** `node loop/cli.js verificar` → `# fail 0` (23 testes) · `27 conferências — tudo certo` · `tudo verde`. Portão: PASSA.
+- Commit desta entrada. O juiz confere a promessa (ilustração 7 → 3 telas ou menos) na próxima rodada de designer.
+
 ## 2026-12-15 18:43 — Estoque de peças, primeiro pedaço (Dev + Designer)
 
 - **O que entrou:** a aba Estoque (ao lado de No pátio e Entregues): cadastro de peça com quantidade, mínimo pra

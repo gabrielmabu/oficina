@@ -37,7 +37,7 @@
       mostrar(`${abas("patio")}<h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
         <label for="placa-busca">Histórico pela placa</label>
         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
-      </form><section class="vazio"><p>Nenhum veículo no pátio agora.</p><p>Quando um cliente chegar, abra a ordem de serviço.</p><a class="botao" href="#/nova">Abrir ordem de serviço</a></section>`, "Pátio");
+      </form><section class="vazio">${ilustracao("elevador", 200)}<p>Nenhum veículo no pátio agora.</p><p>Quando um cliente chegar, abra a ordem de serviço.</p><a class="botao" href="#/nova">Abrir ordem de serviço</a></section>`, "Pátio");
       return ligarBusca();
     }
     const blocos = grupos.map((g) => `
@@ -50,7 +50,7 @@
             <span class="queixa">${esc(o.queixa)}</span>
           </a></li>`).join("")}</ul>` : `<p class="nada">Nenhum veículo nesta etapa.</p>`}
       </section>`).join("");
-    mostrar(`${abas("patio")}<h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1><form id="busca-placa" class="busca" role="search" novalidate>
+    mostrar(`${abas("patio")}<div class="titulo-com-desenho"><h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1>${ilustracao("elevador", 96)}</div><form id="busca-placa" class="busca" role="search" novalidate>
         <label for="placa-busca">Histórico pela placa</label>
         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
       </form>${blocos}`, "Pátio");
@@ -97,10 +97,10 @@
             <output class="quantidade" aria-label="Quantidade de ${esc(p.nome)}">${qtd(p.quantidade)}</output>
             <button type="button" class="botao-qtd" data-ajuste="1" aria-label="Pôr 1 de ${esc(p.nome)}">+</button>
           </span>
-        </li>`).join("")}</ul>` : `<section class="vazio"><p>Nenhuma peça no estoque ainda. Cadastre abaixo as que você mais usa.</p></section>`}
+        </li>`).join("")}</ul>` : `<section class="vazio">${ilustracao("elevador", 200)}<p>Nenhuma peça no estoque ainda. Cadastre abaixo as que você mais usa.</p></section>`}
       <p id="erro-estoque" class="erro" role="alert" hidden></p>
       <form id="form-peca" class="formulario" aria-labelledby="titulo-peca" novalidate>
-        <h2 id="titulo-peca">Cadastrar peça</h2>
+        <div class="titulo-com-desenho"><h2 id="titulo-peca">Cadastrar peça</h2>${ilustracao("prancheta", 80)}</div>
         <label for="peca-nome">Nome da peça</label>
         <input id="peca-nome" name="nome" required maxlength="80" placeholder="Filtro de ar" enterkeyhint="next">
         <div class="lado-a-lado">
@@ -157,9 +157,9 @@
   // ---------- Nova ordem ----------
   function nova() {
     mostrar(`
-      <h1 id="titulo-nova">Nova ordem de serviço</h1>
+      <div class="titulo-com-desenho"><h1 id="titulo-nova">Nova ordem de serviço</h1>${ilustracao("prancheta", 96)}</div>
       <form id="form-nova" class="formulario" aria-labelledby="titulo-nova" novalidate>
-        <fieldset><legend>Veículo</legend>
+        <fieldset><legend>${icone("carro")}Veículo</legend>
           <label for="placa">Placa <span class="obrig">(obrigatório)</span></label>
           <input id="placa" name="placa" required autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="next" aria-describedby="placa-ajuda">
           <small id="placa-ajuda" class="ajuda">ABC-1234 ou Mercosul ABC1D23</small>
@@ -168,13 +168,13 @@
           <label for="km">Quilometragem <span class="obrig">(opcional)</span></label>
           <input id="km" name="km" inputmode="numeric" maxlength="9" placeholder="48210" enterkeyhint="next">
         </fieldset>
-        <fieldset><legend>Cliente</legend>
+        <fieldset><legend>${icone("cliente")}Cliente</legend>
           <label for="nome">Nome <span class="obrig">(obrigatório)</span></label>
           <input id="nome" name="nome" required maxlength="80" autocomplete="name" enterkeyhint="next">
           <label for="telefone">WhatsApp <span class="obrig">(opcional, pra mandar o orçamento)</span></label>
           <input id="telefone" name="telefone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="11 98765-4321" enterkeyhint="next">
         </fieldset>
-        <label for="queixa">O que o cliente relatou <span class="obrig">(obrigatório)</span></label>
+        <label for="queixa">${icone("relato")}O que o cliente relatou <span class="obrig">(obrigatório)</span></label>
         <textarea id="queixa" name="queixa" required maxlength="500" rows="3" placeholder="Barulho no freio ao parar"></textarea>
         <p id="erro-nova" class="erro" role="alert" hidden></p>
         <button class="botao botao-cheio" type="submit">Abrir ordem de serviço</button>

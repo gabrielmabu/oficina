@@ -1,5 +1,5 @@
 {
-  "topo": "(produto) Estoque de peças: cadastro simples com quantidade, e a peça do orçamento baixa do estoque quando a OS vai pra execução. Serve: tar",
-  "rodadas": 7,
+  "topo": "(design) Ilustração da oficina (SVG feito na rodada, nas cores da marca) no pátio vazio, na nova ordem, na página do cliente e no estoque va",
+  "rodadas": 8,
   "vezes": 1
 }
