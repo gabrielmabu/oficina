@@ -1,0 +1,332 @@
+diff --git a/docs/backlog.md b/docs/backlog.md
+index 379d03e..487992f 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -6,7 +6,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ 
+ ## Prioridade alta
+ 
+-- [ ] (produto) Relatório do mês — segundo pedaço: escolher outro mês (voltar e avançar) e ver as 5 peças que mais saíram, além dos serviços. Serve: tarefa 3. Pronto quando: teste da rota com o mês escolhido e e2e "relatório de outro mês"; aí relatorios vira "tem" no capacidades.json com essa prova.
++- [x] (2026-12-16, commit da rodada 19) (produto) Relatório do mês — segundo pedaço: escolher outro mês (voltar e avançar) e ver as 5 peças que mais saíram, além dos serviços. Serve: tarefa 3. Pronto quando: teste da rota com o mês escolhido e e2e "relatório de outro mês"; aí relatorios vira "tem" no capacidades.json com essa prova.
+ - [x] (2026-12-16, commit da rodada 17) (design) Ícones no histórico da placa: calendário na data e km, relato antes da queixa, chave antes do que foi feito, cliente no cabeçalho (Lucide, ISC) — ver `docs/decisoes/2026-12-16-0544-design-historico-com-icones.md`. Pronto quando: o e2e confere os ícones no histórico ("histórico do veículo pela placa") e o juiz marca "ícones" no Histórico.
+ - [x] (2026-12-16, commit da rodada 15) (produto) Relatório do mês — primeiro pedaço: na aba Entregues, o mês corrente em números (faturado, carros entregues, ticket médio) e os 5 serviços mais feitos, com o mês anterior ao lado pra comparar. Serve: tarefa 3. Pronto quando: teste da rota e e2e "relatório do mês"; aí relatorios vira "parcial" no capacidades.json com essa prova.
+ - [x] (2026-12-16, commit da rodada 14) (design) Estoque compacto: hoje cada peça ocupa 94 a 118px em 327px (nome comprido em duas linhas, "Acabando · mínimo · preço" ao lado dos botões ± de 48px). Tentar: nome e quantidade numa linha, o toque na peça abre o ajuste (−, +, preço). Pronto quando: e2e "listas compactas" mede a peça ≤72px e o juiz marca "lista compacta" no Estoque.
+diff --git a/docs/capacidades.json b/docs/capacidades.json
+index 6c13231..17f9511 100644
+--- a/docs/capacidades.json
++++ b/docs/capacidades.json
+@@ -200,13 +200,13 @@
+       "problema": "Decidir preço e contratação no escuro",
+       "apps_com": 8,
+       "reclamada": 0,
+-      "estado": "parcial",
++      "estado": "tem",
+       "fontes": [
+         "una",
+         "comparativo-br"
+       ],
+-      "prova": "relatório do mês",
+-      "_parcial": "o mês corrente e o anterior: faturado, carros entregues, ticket médio e os 5 serviços mais feitos; falta escolher outro mês e as peças mais vendidas"
++      "prova": "relatório de outro mês",
++      "_tem": "qualquer mês até o de hoje: faturado, carros entregues, ticket médio com o mês anterior ao lado, os 5 serviços e as 5 peças que mais saíram"
+     },
+     {
+       "id": "inspecao-fotos",
+diff --git a/docs/diario.md b/docs/diario.md
+index 9b13f46..1691ab7 100644
+--- a/docs/diario.md
++++ b/docs/diario.md
+@@ -2,6 +2,18 @@
+ 
+ Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
+ 
++## 2026-12-16 08:41 — Relatório de outro mês e as peças que mais saíram (Dev + Teste)
++
++- **O que entrou:** no relatório da aba Entregues, o botão com o nome do mês anterior volta um mês e "Mês seguinte"
++  avança (até o mês de hoje); o foco vai pro título do mês novo e o resto da aba fica como estava. Além dos 5
++  serviços, as 5 peças que mais saíram, pela quantidade (4 litros de óleo contam 4).
++- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/entregues`
++- **Prova:** `node loop/cli.js verificar` — tudo verde (33 testes do servidor, 45 conferências no navegador, com
++  "relatório de outro mês" no servidor e na demonstração). Mês errado ou futuro volta frase inteira. Relatórios virou
++  "tem": essenciais 9 de 9.
++- **Teste (persona Recepcionista com a mão suja):** toque duplo no "voltar mês" — volta um mês só. Sem defeito;
++  ficou na conferência "relatório de outro mês".
++
+ ## 2026-12-16 07:41 — Desfazer o item tirado do orçamento (Dev + Produto)
+ 
+ - **O que entrou:** na ordem, tirar um item mostra "Você tirou “Óleo 5W30 sintético (litro)”" com o botão
+diff --git a/lib/oficina.js b/lib/oficina.js
+index 4f7e425..0f80e8b 100644
+--- a/lib/oficina.js
++++ b/lib/oficina.js
+@@ -232,27 +232,40 @@
+ 
+     // O mês em números (pelo relógio de Brasília), contado pela data da entrega, com o mês anterior pra comparar:
+     // faturado, carros entregues, ticket médio e os 5 serviços (mão de obra) que mais saíram.
+-    function relatorio() {
++    function relatorio(escolhido) {
+       const local = new Date(relogio().getTime() - 3 * 36e5);
+-      const ano = local.getUTCFullYear(), mes = local.getUTCMonth();
++      const atual = [local.getUTCFullYear(), local.getUTCMonth()];
++      let [ano, mes] = atual;
++      if (escolhido != null && escolhido !== "") {
++        const m = /^(\d{4})-(\d{2})$/.exec(String(escolhido));
++        if (!m || +m[2] < 1 || +m[2] > 12) throw new ErroOficina("Escolha o mês pelos botões de voltar e avançar.");
++        [ano, mes] = [+m[1], +m[2] - 1];
++        if (ano * 12 + mes > atual[0] * 12 + atual[1]) throw new ErroOficina("Esse mês ainda não chegou: o relatório vai até o mês de hoje.");
++      }
++      const chave = (a, m) => { const d = new Date(Date.UTC(a, m, 1)); return d.toISOString().slice(0, 7); };
+       const inicio = (a, m) => new Date(Date.UTC(a, m, 1, 3)).toISOString();
+       const doMes = (a, m) => {
+         const ids = db.all("SELECT id FROM ordens WHERE status = 'entregue' AND atualizada_em >= ? AND atualizada_em < ?", [inicio(a, m), inicio(a, m + 1)]).map((l) => l.id);
+         const faturado = ids.reduce((s, id) => s + totais(id).total, 0);
+-        const servicos = new Map();
++        const servicos = new Map(), pecas = new Map();
+         for (const id of ids)
+-          for (const i of db.all("SELECT descricao, qtd, valor_centavos FROM itens WHERE ordem_id = ? AND tipo = 'servico'", [id])) {
+-            const chave = i.descricao.trim().toLocaleLowerCase("pt-BR");
+-            const s = servicos.get(chave) || { descricao: i.descricao.trim(), vezes: 0, total: 0 };
++          for (const i of db.all("SELECT tipo, descricao, qtd, valor_centavos FROM itens WHERE ordem_id = ?", [id])) {
++            const grupo = i.tipo === "servico" ? servicos : pecas;
++            const k = i.descricao.trim().toLocaleLowerCase("pt-BR");
++            const s = grupo.get(k) || { descricao: i.descricao.trim(), vezes: 0, qtd: 0, total: 0 };
+             s.vezes += 1;
++            s.qtd += Number(i.qtd);
+             s.total += Math.round(i.qtd * i.valor_centavos);
+-            servicos.set(chave, s);
++            grupo.set(k, s);
+           }
+         const nome = new Date(Date.UTC(a, m, 15)).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+         return { nome, carros: ids.length, faturado, ticket_medio: ids.length ? Math.round(faturado / ids.length) : 0,
+-          servicos: [...servicos.values()].sort((x, y) => y.vezes - x.vezes || y.total - x.total || x.descricao.localeCompare(y.descricao, "pt-BR")).slice(0, 5) };
++          servicos: [...servicos.values()].sort((x, y) => y.vezes - x.vezes || y.total - x.total || x.descricao.localeCompare(y.descricao, "pt-BR")).slice(0, 5),
++          // Peça conta pela quantidade que saiu (4 litros de óleo valem 4), não pelo número de OS.
++          pecas: [...pecas.values()].sort((x, y) => y.qtd - x.qtd || y.total - x.total || x.descricao.localeCompare(y.descricao, "pt-BR")).slice(0, 5) };
+       };
+-      return { mes: doMes(ano, mes), anterior: doMes(ano, mes - 1) };
++      return { mes: { chave: chave(ano, mes), ...doMes(ano, mes) }, anterior: { chave: chave(ano, mes - 1), ...doMes(ano, mes - 1) },
++        proximo: ano * 12 + mes < atual[0] * 12 + atual[1] ? chave(ano, mes + 1) : null };
+     }
+ 
+     function listar() {
+diff --git a/public/api.js b/public/api.js
+index e38a267..ffd0e40 100644
+--- a/public/api.js
++++ b/public/api.js
+@@ -16,7 +16,7 @@
+     listar: () => chamar("GET", "/api/os"),
+     entregues: () => chamar("GET", "/api/os/entregues"),
+     caixa: () => chamar("GET", "/api/caixa"),
+-    relatorio: () => chamar("GET", "/api/relatorio"),
++    relatorio: (mes) => chamar("GET", "/api/relatorio" + (mes ? "?mes=" + encodeURIComponent(mes) : "")),
+     abrir: (d) => chamar("POST", "/api/os", d),
+     obter: (id) => chamar("GET", "/api/os/" + id),
+     adicionarItem: (id, d) => chamar("POST", "/api/os/" + id + "/itens", d),
+diff --git a/public/app.js b/public/app.js
+index e7b28b7..a81ae4e 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -64,6 +64,43 @@
+     });
+   }
+ 
++  // ---------- Relatório do mês (na aba Entregues) ----------
++  const nomeMes = (n) => n.split(" ")[0];
++  function relatorioMes(rel) {
++    const lista = (classe, itens, vazio, rotulo) => itens.length
++      ? `<ol class="ranking ${classe}">${itens.map((x) => `<li><span>${esc(x.descricao)}</span><span class="vezes">${rotulo(x)}</span></li>`).join("")}</ol>`
++      : `<p class="modelo">${vazio}</p>`;
++    const qtdVista = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
++    return `<section id="relatorio-mes" aria-labelledby="t-mes">
++        <h2 id="t-mes" class="primeira-maiuscula">${esc(rel.mes.nome)}</h2>
++        <nav class="meses" aria-label="Escolher o mês do relatório">
++          <button type="button" class="botao botao-claro" data-mes="${rel.anterior.chave}">${icone("voltar")}${esc(nomeMes(rel.anterior.nome))}</button>
++          ${rel.proximo ? `<button type="button" class="botao botao-claro" data-mes="${rel.proximo}">Mês seguinte</button>` : ""}
++        </nav>
++        <dl class="totais caixa mes">
++          ${[["Faturado", reais(rel.mes.faturado), reais(rel.anterior.faturado)], ["Carros entregues", rel.mes.carros, rel.anterior.carros],
++            ["Ticket médio", reais(rel.mes.ticket_medio), reais(rel.anterior.ticket_medio)]].map(([nome, agora, antes]) =>
++            `<div><dt>${nome}</dt><dd><strong>${agora}</strong> <span class="antes">${esc(nomeMes(rel.anterior.nome))}: ${antes}</span></dd></div>`).join("")}
++        </dl>
++        <h3>Serviços que mais saíram</h3>
++        ${lista("servicos-mes", rel.mes.servicos, "Nenhum serviço entregue neste mês.", (x) => `${x.vezes}×`)}
++        <h3>Peças que mais saíram</h3>
++        ${lista("pecas-mes", rel.mes.pecas, "Nenhuma peça entregue neste mês.", (x) => `${qtdVista(x.qtd)} un.`)}
++      </section>`;
++  }
++  function ligarMeses() {
++    tela.querySelectorAll("[data-mes]").forEach((b) => b.addEventListener("click", async () => {
++      b.disabled = true;
++      try {
++        const rel = await API.relatorio(b.dataset.mes);
++        document.getElementById("relatorio-mes").outerHTML = relatorioMes(rel);
++        ligarMeses();
++        document.getElementById("t-mes").setAttribute("tabindex", "-1");
++        document.getElementById("t-mes").focus();
++      } catch (e) { falha(e); }
++    }));
++  }
++
+   // ---------- Entregues ----------
+   async function entregues() {
+     const [{ dias, ordens, faturado, recebido, fiado }, cx, rel] = await Promise.all([API.entregues(), API.caixa(), API.relatorio()]);
+@@ -87,17 +124,7 @@
+           </li>`).join("")}</ul>`
+           : `<p class="modelo">Ninguém está devendo. Todo fiado já foi recebido.</p>`}
+       </section>
+-      <section id="relatorio-mes" aria-labelledby="t-mes">
+-        <h2 id="t-mes" class="primeira-maiuscula">${esc(rel.mes.nome)}</h2>
+-        <dl class="totais caixa mes">
+-          ${[["Faturado", reais(rel.mes.faturado), reais(rel.anterior.faturado)], ["Carros entregues", rel.mes.carros, rel.anterior.carros],
+-            ["Ticket médio", reais(rel.mes.ticket_medio), reais(rel.anterior.ticket_medio)]].map(([nome, agora, antes]) =>
+-            `<div><dt>${nome}</dt><dd><strong>${agora}</strong> <span class="antes">${esc(rel.anterior.nome.split(" ")[0])}: ${antes}</span></dd></div>`).join("")}
+-        </dl>
+-        <h3>Serviços que mais saíram</h3>
+-        ${rel.mes.servicos.length ? `<ol class="servicos-mes">${rel.mes.servicos.map((x) => `<li><span>${esc(x.descricao)}</span><span class="vezes">${x.vezes}×</span></li>`).join("")}</ol>`
+-          : `<p class="modelo">Nenhum serviço entregue neste mês ainda.</p>`}
+-      </section>
++      ${relatorioMes(rel)}
+       <h2>Últimos ${dias} dias</h2>
+       <p class="modelo" id="resumo-entregues">${ordens.length} ${ordens.length === 1 ? "carro entregue" : "carros entregues"} · ${reais(faturado)} faturados</p>
+       <dl class="totais caixa" id="caixa">
+@@ -110,6 +137,7 @@
+           <span class="linha2"><span class="forma${o.pagamento === "fiado" ? " a-receber" : ""}">${o.pagamento ? esc(o.pagamento_nome) : "Sem pagamento"}</span> · ${dia(o.entregue_em)} · ${esc(o.cliente)}</span>
+         </span>${icone("abrir")}</a></li>`).join("")}</ul>`
+         : `<section class="vazio"><p>Nenhum carro entregue nos últimos ${dias} dias.</p></section>`}`, "Entregues");
++    ligarMeses();
+   }
+ 
+   // ---------- Estoque ----------
+diff --git a/public/estilo.css b/public/estilo.css
+index 1782d63..5d70269 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -170,10 +170,10 @@ select { font: inherit; width: 100%; min-height: 48px; padding: 8px 12px; border
+ .mes dd { display: flex; flex-direction: column; align-items: flex-end; }
+ .mes .antes { font-size: 12px; color: var(--suave); }
+ h3 { font-size: 16px; line-height: 24px; margin: 16px 0 4px; }
+-.servicos-mes { margin: 0; padding-left: 24px; display: grid; gap: 4px; }
+-.servicos-mes li { display: flex; justify-content: space-between; gap: 8px; }
+-.servicos-mes li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+-.servicos-mes .vezes { font-weight: 700; white-space: nowrap; }
++.ranking { margin: 0; padding-left: 24px; display: grid; gap: 4px; }
++.ranking li { display: flex; justify-content: space-between; gap: 8px; }
++.ranking li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
++.ranking .vezes { font-weight: 700; white-space: nowrap; }
+ /* Folha de impressão da OS e do orçamento (imprimir ou salvar em PDF pelo navegador) */
+ .so-impressao { display: none; }
+ #imprimir { width: 100%; margin-top: 16px; }
+@@ -194,3 +194,5 @@ h3 { font-size: 16px; line-height: 24px; margin: 16px 0 4px; }
+ /* Desfazer o item tirado do orçamento */
+ .desfazer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: #fff4ec; border: 1px solid var(--laranja); border-radius: var(--raio); padding: 8px 12px; margin: 0 0 8px; }
+ .desfazer span { overflow-wrap: anywhere; min-width: 0; }
++.meses { display: flex; gap: 8px; margin: 0 0 8px; }
++.meses .botao { flex: 1; }
+diff --git a/scripts/demo-api.js b/scripts/demo-api.js
+index 4b52738..7293758 100644
+--- a/scripts/demo-api.js
++++ b/scripts/demo-api.js
+@@ -22,7 +22,7 @@
+     listar: chamar((o) => o.listar()),
+     entregues: chamar((o) => o.entregues(30)),
+     caixa: chamar((o) => o.caixa()),
+-    relatorio: chamar((o) => o.relatorio()),
++    relatorio: chamar((o, mes) => o.relatorio(mes)),
+     abrir: chamar((o, d) => o.abrir(d)),
+     obter: chamar((o, id) => comLinks(o.obter(id))),
+     adicionarItem: chamar((o, id, d) => comLinks(o.adicionarItem(id, d))),
+diff --git a/server.js b/server.js
+index 95d2049..9970aa9 100644
+--- a/server.js
++++ b/server.js
+@@ -30,7 +30,7 @@ function montarApp({ dbPath, demo } = {}) {
+   app.post("/api/os", responder((req) => oficina.abrir(req.body)));
+   app.get("/api/os/entregues", responder(() => oficina.entregues(30)));
+   app.get("/api/caixa", responder(() => oficina.caixa()));
+-  app.get("/api/relatorio", responder(() => oficina.relatorio()));
++  app.get("/api/relatorio", responder((req) => oficina.relatorio(req.query.mes)));
+   app.get("/api/os/:id", responder((req) => comLinks(req, oficina.obter(req.params.id))));
+   app.post("/api/os/:id/itens", responder((req) => comLinks(req, oficina.adicionarItem(req.params.id, req.body))));
+   app.delete("/api/os/:id/itens/:item", responder((req) => comLinks(req, oficina.removerItem(req.params.id, req.params.item))));
+diff --git a/test/api.test.js b/test/api.test.js
+index c35f472..a4a95b4 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -473,3 +473,39 @@ test("relatório do mês pela rota bate com as entregues do mês", async (t) =>
+   assert.strictEqual(r.mes.faturado, doMes.reduce((s, o) => s + o.total, 0));
+   assert.ok(r.mes.servicos.length <= 5 && r.mes.servicos.some((x) => x.descricao === "Troca da lâmpada"), "o Ka entregue hoje entra");
+ });
++
++test("relatório de outro mês: escolher pela chave, peças pela quantidade, e mês errado ou futuro volta frase inteira", async (t) => {
++  const { abrirBanco } = require("../lib/banco");
++  let agora = new Date("2026-10-10T12:00:00-03:00");
++  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
++  const a = o.abrir({ placa: "AAA1A11", nome: "A", queixa: "x" });
++  o.adicionarItem(a.id, { tipo: "peca", descricao: "Óleo 5W30", qtd: 4, valor: "40,00" });
++  o.adicionarItem(a.id, { tipo: "peca", descricao: "Filtro de óleo", qtd: 1, valor: "35,00" });
++  o.adicionarItem(a.id, { tipo: "peca", descricao: "Pastilha", qtd: 1, valor: "190,00" });
++  o.adicionarItem(a.id, { tipo: "servico", descricao: "Troca de óleo", valor: "60,00" });
++  o.mudarStatus(a.id, "pronto");
++  o.registrarPagamento(a.id, "pix");
++  agora = new Date("2026-12-20T12:00:00-03:00");
++  const r = o.relatorio("2026-10");
++  assert.deepStrictEqual([r.mes.chave, r.mes.nome, r.mes.carros, r.anterior.chave, r.proximo], ["2026-10", "outubro de 2026", 1, "2026-09", "2026-11"]);
++  assert.deepStrictEqual(r.mes.pecas.map((p) => [p.descricao, p.qtd]), [["Óleo 5W30", 4], ["Pastilha", 1], ["Filtro de óleo", 1]],
++    "4 litros de óleo vêm antes; empate na quantidade, o de mais valor primeiro");
++  assert.deepStrictEqual(r.mes.servicos.map((x) => x.descricao), ["Troca de óleo"], "peça não entra nos serviços");
++  assert.strictEqual(o.relatorio().proximo, null, "o mês de hoje não tem seguinte");
++  assert.strictEqual(o.relatorio("2026-01").anterior.chave, "2025-12", "janeiro volta pra dezembro do ano anterior");
++  for (const [mes, frase] of [["2027-01", /ainda não chegou/], ["2026-13", /botões de voltar e avançar/], ["dez", /botões/]])
++    assert.throws(() => o.relatorio(mes), (e) => e instanceof Oficina.ErroOficina && frase.test(e.message), mes);
++});
++
++test("relatório de outro mês pela rota", async (t) => {
++  const s = await subir(true); t.after(s.fechar);
++  const { dados: hoje } = await s.pedir("GET", "/api/relatorio");
++  const r = await s.pedir("GET", "/api/relatorio?mes=" + hoje.anterior.chave);
++  assert.strictEqual(r.status, 200);
++  assert.strictEqual(r.dados.mes.chave, hoje.anterior.chave);
++  assert.strictEqual(r.dados.proximo, hoje.mes.chave);
++  assert.ok(hoje.mes.pecas.some((p) => p.descricao === "Lâmpada H4"), "a lâmpada do Ka, entregue hoje");
++  const errado = await s.pedir("GET", "/api/relatorio?mes=9999-99");
++  assert.strictEqual(errado.status, 400);
++  assert.match(errado.dados.erro, /^Escolha o mês pelos botões de voltar e avançar\.$/);
++});
+diff --git a/test/e2e.js b/test/e2e.js
+index 471acbc..2f0a0b9 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -302,6 +302,33 @@ async function caminhoDaOficina(page, base) {
+     await alvosGrandes(page);
+   });
+ 
++  await conferir("relatório de outro mês", async () => {
++    await page.evaluate(() => { location.hash = "#/entregues"; });
++    await page.waitForSelector("#relatorio-mes");
++    const nome = (d) => d.toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
++    const agora = new Date(Date.now() - 3 * 36e5);
++    const [ano, mes] = [agora.getUTCFullYear(), agora.getUTCMonth()];
++    const este = nome(new Date(Date.UTC(ano, mes, 15))), antes = nome(new Date(Date.UTC(ano, mes - 1, 15)));
++    assert.strictEqual(await page.$("#relatorio-mes [data-mes]:has-text('Mês seguinte')"), null, "no mês de hoje não se avança");
++    assert.match(await page.textContent(".pecas-mes"), /Lâmpada H4\s*1 un\./, "as peças que mais saíram");
++    await page.click("#relatorio-mes .meses button");
++    await page.waitForFunction((t) => document.querySelector("#t-mes").textContent === t, antes);
++    assert.strictEqual(await page.evaluate(() => document.activeElement.id), "t-mes", "o foco vai pro título do mês novo");
++    assert.ok(await page.isVisible("#relatorio-mes [data-mes]:has-text('Mês seguinte')"));
++    assert.match(await page.textContent("#relatorio-mes .mes"), /Faturado/);
++    await semRolagemLateral(page);
++    await alvosGrandes(page);
++    await page.click("#relatorio-mes [data-mes]:has-text('Mês seguinte')");
++    await page.waitForFunction((t) => document.querySelector("#t-mes").textContent === t, este);
++    assert.match(await page.textContent("#resumo-entregues"), /carros? entregues?/, "o resto da aba fica como estava");
++    // A mão suja toca duas vezes no voltar: volta um mês só.
++    await page.dblclick("#relatorio-mes .meses button");
++    await page.waitForTimeout(300);
++    assert.strictEqual(await page.textContent("#t-mes"), antes, "toque duplo no voltar não pula dois meses");
++    await page.click("#relatorio-mes [data-mes]:has-text('Mês seguinte')");
++    await page.waitForFunction((t) => document.querySelector("#t-mes").textContent === t, este);
++  });
++
+   await conferir("folha de impressão", async () => {
+     await page.evaluate(() => { location.hash = "#/os/2"; });
+     await page.waitForSelector("#imprimir");

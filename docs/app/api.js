@@ -447,27 +447,40 @@ else if (typeof exports === 'object'){
 
     // O mês em números (pelo relógio de Brasília), contado pela data da entrega, com o mês anterior pra comparar:
     // faturado, carros entregues, ticket médio e os 5 serviços (mão de obra) que mais saíram.
-    function relatorio() {
+    function relatorio(escolhido) {
       const local = new Date(relogio().getTime() - 3 * 36e5);
-      const ano = local.getUTCFullYear(), mes = local.getUTCMonth();
+      const atual = [local.getUTCFullYear(), local.getUTCMonth()];
+      let [ano, mes] = atual;
+      if (escolhido != null && escolhido !== "") {
+        const m = /^(\d{4})-(\d{2})$/.exec(String(escolhido));
+        if (!m || +m[2] < 1 || +m[2] > 12) throw new ErroOficina("Escolha o mês pelos botões de voltar e avançar.");
+        [ano, mes] = [+m[1], +m[2] - 1];
+        if (ano * 12 + mes > atual[0] * 12 + atual[1]) throw new ErroOficina("Esse mês ainda não chegou: o relatório vai até o mês de hoje.");
+      }
+      const chave = (a, m) => { const d = new Date(Date.UTC(a, m, 1)); return d.toISOString().slice(0, 7); };
       const inicio = (a, m) => new Date(Date.UTC(a, m, 1, 3)).toISOString();
       const doMes = (a, m) => {
         const ids = db.all("SELECT id FROM ordens WHERE status = 'entregue' AND atualizada_em >= ? AND atualizada_em < ?", [inicio(a, m), inicio(a, m + 1)]).map((l) => l.id);
         const faturado = ids.reduce((s, id) => s + totais(id).total, 0);
-        const servicos = new Map();
+        const servicos = new Map(), pecas = new Map();
         for (const id of ids)
-          for (const i of db.all("SELECT descricao, qtd, valor_centavos FROM itens WHERE ordem_id = ? AND tipo = 'servico'", [id])) {
-            const chave = i.descricao.trim().toLocaleLowerCase("pt-BR");
-            const s = servicos.get(chave) || { descricao: i.descricao.trim(), vezes: 0, total: 0 };
+          for (const i of db.all("SELECT tipo, descricao, qtd, valor_centavos FROM itens WHERE ordem_id = ?", [id])) {
+            const grupo = i.tipo === "servico" ? servicos : pecas;
+            const k = i.descricao.trim().toLocaleLowerCase("pt-BR");
+            const s = grupo.get(k) || { descricao: i.descricao.trim(), vezes: 0, qtd: 0, total: 0 };
             s.vezes += 1;
+            s.qtd += Number(i.qtd);
             s.total += Math.round(i.qtd * i.valor_centavos);
-            servicos.set(chave, s);
+            grupo.set(k, s);
           }
         const nome = new Date(Date.UTC(a, m, 15)).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
         return { nome, carros: ids.length, faturado, ticket_medio: ids.length ? Math.round(faturado / ids.length) : 0,
-          servicos: [...servicos.values()].sort((x, y) => y.vezes - x.vezes || y.total - x.total || x.descricao.localeCompare(y.descricao, "pt-BR")).slice(0, 5) };
+          servicos: [...servicos.values()].sort((x, y) => y.vezes - x.vezes || y.total - x.total || x.descricao.localeCompare(y.descricao, "pt-BR")).slice(0, 5),
+          // Peça conta pela quantidade que saiu (4 litros de óleo valem 4), não pelo número de OS.
+          pecas: [...pecas.values()].sort((x, y) => y.qtd - x.qtd || y.total - x.total || x.descricao.localeCompare(y.descricao, "pt-BR")).slice(0, 5) };
       };
-      return { mes: doMes(ano, mes), anterior: doMes(ano, mes - 1) };
+      return { mes: { chave: chave(ano, mes), ...doMes(ano, mes) }, anterior: { chave: chave(ano, mes - 1), ...doMes(ano, mes - 1) },
+        proximo: ano * 12 + mes < atual[0] * 12 + atual[1] ? chave(ano, mes + 1) : null };
     }
 
     function listar() {
@@ -700,7 +713,7 @@ else if (typeof exports === 'object'){
     listar: chamar((o) => o.listar()),
     entregues: chamar((o) => o.entregues(30)),
     caixa: chamar((o) => o.caixa()),
-    relatorio: chamar((o) => o.relatorio()),
+    relatorio: chamar((o, mes) => o.relatorio(mes)),
     abrir: chamar((o, d) => o.abrir(d)),
     obter: chamar((o, id) => comLinks(o.obter(id))),
     adicionarItem: chamar((o, id, d) => comLinks(o.adicionarItem(id, d))),

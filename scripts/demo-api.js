@@ -22,7 +22,7 @@
     listar: chamar((o) => o.listar()),
     entregues: chamar((o) => o.entregues(30)),
     caixa: chamar((o) => o.caixa()),
-    relatorio: chamar((o) => o.relatorio()),
+    relatorio: chamar((o, mes) => o.relatorio(mes)),
     abrir: chamar((o, d) => o.abrir(d)),
     obter: chamar((o, id) => comLinks(o.obter(id))),
     adicionarItem: chamar((o, id, d) => comLinks(o.adicionarItem(id, d))),

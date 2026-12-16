@@ -3,6 +3,26 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-16 05:43 — Dev + Teste: Relatório de outro mês e as peças que mais saíram
+
+Commit `11b9d51 (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Teste: persona Recepcionista com a mão suja — toque duplo no voltar mês volta um mês só; sem defeito, ficou na conferência relatório de outro mês.
+
+**Implementado**
+
+- No relatório da aba Entregues, voltar e avançar o mês (até o de hoje) e as 5 peças que mais saíram, pela quantidade, além dos 5 serviços.
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 1423 linhas · maior arquivo lib/oficina.js (475) · 33 testes do servidor · 24 conferências no navegador · 16 rotas (0 sem teste aparente)
+
+**Código:** +149 −31 em 11 arquivo(s) ([o que mudou](2026-12-16-0543-dev/mudancas.diff))
+
+<img src="2026-12-16-0543-dev/6-entregues.jpg" width="160" alt="Entregues">
+
 ## 2026-12-16 04:42 — Dev + Produto: Desfazer o item tirado do orçamento
 
 Commit `d271bdd (a rodada sobe no commit seguinte)`

@@ -170,10 +170,10 @@ select { font: inherit; width: 100%; min-height: 48px; padding: 8px 12px; border
 .mes dd { display: flex; flex-direction: column; align-items: flex-end; }
 .mes .antes { font-size: 12px; color: var(--suave); }
 h3 { font-size: 16px; line-height: 24px; margin: 16px 0 4px; }
-.servicos-mes { margin: 0; padding-left: 24px; display: grid; gap: 4px; }
-.servicos-mes li { display: flex; justify-content: space-between; gap: 8px; }
-.servicos-mes li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
-.servicos-mes .vezes { font-weight: 700; white-space: nowrap; }
+.ranking { margin: 0; padding-left: 24px; display: grid; gap: 4px; }
+.ranking li { display: flex; justify-content: space-between; gap: 8px; }
+.ranking li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.ranking .vezes { font-weight: 700; white-space: nowrap; }
 /* Folha de impressão da OS e do orçamento (imprimir ou salvar em PDF pelo navegador) */
 .so-impressao { display: none; }
 #imprimir { width: 100%; margin-top: 16px; }
@@ -194,5 +194,7 @@ h3 { font-size: 16px; line-height: 24px; margin: 16px 0 4px; }
 /* Desfazer o item tirado do orçamento */
 .desfazer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: #fff4ec; border: 1px solid var(--laranja); border-radius: var(--raio); padding: 8px 12px; margin: 0 0 8px; }
 .desfazer span { overflow-wrap: anywhere; min-width: 0; }
+.meses { display: flex; gap: 8px; margin: 0 0 8px; }
+.meses .botao { flex: 1; }
 
 .faixa-demo { margin: 0; padding: 8px 16px; background: #fff4d6; color: #5c4400; font-size: 14px; text-align: center; }

@@ -1,30 +1,27 @@
 {
  "eventos": [
   {
-   "hora": "2026-12-16T07:41:42.597Z",
+   "hora": "2026-12-16T08:41:34.708Z",
    "tipo": "inicio"
   },
   {
-   "hora": "2026-12-16T07:41:46.500Z",
+   "hora": "2026-12-16T08:41:49.562Z",
    "tipo": "rodada",
    "entrega": "dev",
-   "apoio": "produto",
-   "item": "Desfazer a remoção de um item do orçamento",
-   "rodada": 1
-  },
-  {
-   "hora": "2026-12-16T07:43:04.618Z",
-   "tipo": "fim_rodada",
-   "rodada": 1
-  },
-  {
-   "hora": "2026-12-16T07:43:04.738Z",
-   "tipo": "fim",
-   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "apoio": "teste",
+   "item": "(produto) Relatório do mês — segundo pedaço",
    "rodada": 1
   }
  ],
  "anteriores": [
+  {
+   "id": "2026-12-16T07:41:42.597Z",
+   "inicio": "2026-12-16T07:41:42.597Z",
+   "fim": "2026-12-16T07:43:04.738Z",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodadas": 1,
+   "tokens": null
+  },
   {
    "id": "2026-12-16T06:41:39.675Z",
    "inicio": "2026-12-16T06:41:39.675Z",
@@ -56,16 +53,8 @@
    "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
    "rodadas": 1,
    "tokens": null
-  },
-  {
-   "id": "2026-12-16T02:41:36.546Z",
-   "inicio": "2026-12-16T02:41:36.546Z",
-   "fim": "2026-12-16T02:44:02.696Z",
-   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
-   "rodadas": 1,
-   "tokens": null
   }
  ],
- "id": "2026-12-16T07:41:42.597Z",
- "atualizado": "2026-12-16T07:43:04.738Z"
+ "id": "2026-12-16T08:41:34.708Z",
+ "atualizado": "2026-12-16T08:41:49.562Z"
 }

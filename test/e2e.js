@@ -302,6 +302,33 @@ async function caminhoDaOficina(page, base) {
     await alvosGrandes(page);
   });
 
+  await conferir("relatório de outro mês", async () => {
+    await page.evaluate(() => { location.hash = "#/entregues"; });
+    await page.waitForSelector("#relatorio-mes");
+    const nome = (d) => d.toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+    const agora = new Date(Date.now() - 3 * 36e5);
+    const [ano, mes] = [agora.getUTCFullYear(), agora.getUTCMonth()];
+    const este = nome(new Date(Date.UTC(ano, mes, 15))), antes = nome(new Date(Date.UTC(ano, mes - 1, 15)));
+    assert.strictEqual(await page.$("#relatorio-mes [data-mes]:has-text('Mês seguinte')"), null, "no mês de hoje não se avança");
+    assert.match(await page.textContent(".pecas-mes"), /Lâmpada H4\s*1 un\./, "as peças que mais saíram");
+    await page.click("#relatorio-mes .meses button");
+    await page.waitForFunction((t) => document.querySelector("#t-mes").textContent === t, antes);
+    assert.strictEqual(await page.evaluate(() => document.activeElement.id), "t-mes", "o foco vai pro título do mês novo");
+    assert.ok(await page.isVisible("#relatorio-mes [data-mes]:has-text('Mês seguinte')"));
+    assert.match(await page.textContent("#relatorio-mes .mes"), /Faturado/);
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
+    await page.click("#relatorio-mes [data-mes]:has-text('Mês seguinte')");
+    await page.waitForFunction((t) => document.querySelector("#t-mes").textContent === t, este);
+    assert.match(await page.textContent("#resumo-entregues"), /carros? entregues?/, "o resto da aba fica como estava");
+    // A mão suja toca duas vezes no voltar: volta um mês só.
+    await page.dblclick("#relatorio-mes .meses button");
+    await page.waitForTimeout(300);
+    assert.strictEqual(await page.textContent("#t-mes"), antes, "toque duplo no voltar não pula dois meses");
+    await page.click("#relatorio-mes [data-mes]:has-text('Mês seguinte')");
+    await page.waitForFunction((t) => document.querySelector("#t-mes").textContent === t, este);
+  });
+
   await conferir("folha de impressão", async () => {
     await page.evaluate(() => { location.hash = "#/os/2"; });
     await page.waitForSelector("#imprimir");

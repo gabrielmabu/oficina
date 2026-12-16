@@ -473,3 +473,39 @@ test("relatório do mês pela rota bate com as entregues do mês", async (t) => 
   assert.strictEqual(r.mes.faturado, doMes.reduce((s, o) => s + o.total, 0));
   assert.ok(r.mes.servicos.length <= 5 && r.mes.servicos.some((x) => x.descricao === "Troca da lâmpada"), "o Ka entregue hoje entra");
 });
+
+test("relatório de outro mês: escolher pela chave, peças pela quantidade, e mês errado ou futuro volta frase inteira", async (t) => {
+  const { abrirBanco } = require("../lib/banco");
+  let agora = new Date("2026-10-10T12:00:00-03:00");
+  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
+  const a = o.abrir({ placa: "AAA1A11", nome: "A", queixa: "x" });
+  o.adicionarItem(a.id, { tipo: "peca", descricao: "Óleo 5W30", qtd: 4, valor: "40,00" });
+  o.adicionarItem(a.id, { tipo: "peca", descricao: "Filtro de óleo", qtd: 1, valor: "35,00" });
+  o.adicionarItem(a.id, { tipo: "peca", descricao: "Pastilha", qtd: 1, valor: "190,00" });
+  o.adicionarItem(a.id, { tipo: "servico", descricao: "Troca de óleo", valor: "60,00" });
+  o.mudarStatus(a.id, "pronto");
+  o.registrarPagamento(a.id, "pix");
+  agora = new Date("2026-12-20T12:00:00-03:00");
+  const r = o.relatorio("2026-10");
+  assert.deepStrictEqual([r.mes.chave, r.mes.nome, r.mes.carros, r.anterior.chave, r.proximo], ["2026-10", "outubro de 2026", 1, "2026-09", "2026-11"]);
+  assert.deepStrictEqual(r.mes.pecas.map((p) => [p.descricao, p.qtd]), [["Óleo 5W30", 4], ["Pastilha", 1], ["Filtro de óleo", 1]],
+    "4 litros de óleo vêm antes; empate na quantidade, o de mais valor primeiro");
+  assert.deepStrictEqual(r.mes.servicos.map((x) => x.descricao), ["Troca de óleo"], "peça não entra nos serviços");
+  assert.strictEqual(o.relatorio().proximo, null, "o mês de hoje não tem seguinte");
+  assert.strictEqual(o.relatorio("2026-01").anterior.chave, "2025-12", "janeiro volta pra dezembro do ano anterior");
+  for (const [mes, frase] of [["2027-01", /ainda não chegou/], ["2026-13", /botões de voltar e avançar/], ["dez", /botões/]])
+    assert.throws(() => o.relatorio(mes), (e) => e instanceof Oficina.ErroOficina && frase.test(e.message), mes);
+});
+
+test("relatório de outro mês pela rota", async (t) => {
+  const s = await subir(true); t.after(s.fechar);
+  const { dados: hoje } = await s.pedir("GET", "/api/relatorio");
+  const r = await s.pedir("GET", "/api/relatorio?mes=" + hoje.anterior.chave);
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.dados.mes.chave, hoje.anterior.chave);
+  assert.strictEqual(r.dados.proximo, hoje.mes.chave);
+  assert.ok(hoje.mes.pecas.some((p) => p.descricao === "Lâmpada H4"), "a lâmpada do Ka, entregue hoje");
+  const errado = await s.pedir("GET", "/api/relatorio?mes=9999-99");
+  assert.strictEqual(errado.status, 400);
+  assert.match(errado.dados.erro, /^Escolha o mês pelos botões de voltar e avançar\.$/);
+});

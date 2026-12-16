@@ -64,6 +64,43 @@
     });
   }
 
+  // ---------- Relatório do mês (na aba Entregues) ----------
+  const nomeMes = (n) => n.split(" ")[0];
+  function relatorioMes(rel) {
+    const lista = (classe, itens, vazio, rotulo) => itens.length
+      ? `<ol class="ranking ${classe}">${itens.map((x) => `<li><span>${esc(x.descricao)}</span><span class="vezes">${rotulo(x)}</span></li>`).join("")}</ol>`
+      : `<p class="modelo">${vazio}</p>`;
+    const qtdVista = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
+    return `<section id="relatorio-mes" aria-labelledby="t-mes">
+        <h2 id="t-mes" class="primeira-maiuscula">${esc(rel.mes.nome)}</h2>
+        <nav class="meses" aria-label="Escolher o mês do relatório">
+          <button type="button" class="botao botao-claro" data-mes="${rel.anterior.chave}">${icone("voltar")}${esc(nomeMes(rel.anterior.nome))}</button>
+          ${rel.proximo ? `<button type="button" class="botao botao-claro" data-mes="${rel.proximo}">Mês seguinte</button>` : ""}
+        </nav>
+        <dl class="totais caixa mes">
+          ${[["Faturado", reais(rel.mes.faturado), reais(rel.anterior.faturado)], ["Carros entregues", rel.mes.carros, rel.anterior.carros],
+            ["Ticket médio", reais(rel.mes.ticket_medio), reais(rel.anterior.ticket_medio)]].map(([nome, agora, antes]) =>
+            `<div><dt>${nome}</dt><dd><strong>${agora}</strong> <span class="antes">${esc(nomeMes(rel.anterior.nome))}: ${antes}</span></dd></div>`).join("")}
+        </dl>
+        <h3>Serviços que mais saíram</h3>
+        ${lista("servicos-mes", rel.mes.servicos, "Nenhum serviço entregue neste mês.", (x) => `${x.vezes}×`)}
+        <h3>Peças que mais saíram</h3>
+        ${lista("pecas-mes", rel.mes.pecas, "Nenhuma peça entregue neste mês.", (x) => `${qtdVista(x.qtd)} un.`)}
+      </section>`;
+  }
+  function ligarMeses() {
+    tela.querySelectorAll("[data-mes]").forEach((b) => b.addEventListener("click", async () => {
+      b.disabled = true;
+      try {
+        const rel = await API.relatorio(b.dataset.mes);
+        document.getElementById("relatorio-mes").outerHTML = relatorioMes(rel);
+        ligarMeses();
+        document.getElementById("t-mes").setAttribute("tabindex", "-1");
+        document.getElementById("t-mes").focus();
+      } catch (e) { falha(e); }
+    }));
+  }
+
   // ---------- Entregues ----------
   async function entregues() {
     const [{ dias, ordens, faturado, recebido, fiado }, cx, rel] = await Promise.all([API.entregues(), API.caixa(), API.relatorio()]);
@@ -87,17 +124,7 @@
           </li>`).join("")}</ul>`
           : `<p class="modelo">Ninguém está devendo. Todo fiado já foi recebido.</p>`}
       </section>
-      <section id="relatorio-mes" aria-labelledby="t-mes">
-        <h2 id="t-mes" class="primeira-maiuscula">${esc(rel.mes.nome)}</h2>
-        <dl class="totais caixa mes">
-          ${[["Faturado", reais(rel.mes.faturado), reais(rel.anterior.faturado)], ["Carros entregues", rel.mes.carros, rel.anterior.carros],
-            ["Ticket médio", reais(rel.mes.ticket_medio), reais(rel.anterior.ticket_medio)]].map(([nome, agora, antes]) =>
-            `<div><dt>${nome}</dt><dd><strong>${agora}</strong> <span class="antes">${esc(rel.anterior.nome.split(" ")[0])}: ${antes}</span></dd></div>`).join("")}
-        </dl>
-        <h3>Serviços que mais saíram</h3>
-        ${rel.mes.servicos.length ? `<ol class="servicos-mes">${rel.mes.servicos.map((x) => `<li><span>${esc(x.descricao)}</span><span class="vezes">${x.vezes}×</span></li>`).join("")}</ol>`
-          : `<p class="modelo">Nenhum serviço entregue neste mês ainda.</p>`}
-      </section>
+      ${relatorioMes(rel)}
       <h2>Últimos ${dias} dias</h2>
       <p class="modelo" id="resumo-entregues">${ordens.length} ${ordens.length === 1 ? "carro entregue" : "carros entregues"} · ${reais(faturado)} faturados</p>
       <dl class="totais caixa" id="caixa">
@@ -110,6 +137,7 @@
           <span class="linha2"><span class="forma${o.pagamento === "fiado" ? " a-receber" : ""}">${o.pagamento ? esc(o.pagamento_nome) : "Sem pagamento"}</span> · ${dia(o.entregue_em)} · ${esc(o.cliente)}</span>
         </span>${icone("abrir")}</a></li>`).join("")}</ul>`
         : `<section class="vazio"><p>Nenhum carro entregue nos últimos ${dias} dias.</p></section>`}`, "Entregues");
+    ligarMeses();
   }
 
   // ---------- Estoque ----------

@@ -2,6 +2,18 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-16 08:41 — Relatório de outro mês e as peças que mais saíram (Dev + Teste)
+
+- **O que entrou:** no relatório da aba Entregues, o botão com o nome do mês anterior volta um mês e "Mês seguinte"
+  avança (até o mês de hoje); o foco vai pro título do mês novo e o resto da aba fica como estava. Além dos 5
+  serviços, as 5 peças que mais saíram, pela quantidade (4 litros de óleo contam 4).
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/entregues`
+- **Prova:** `node loop/cli.js verificar` — tudo verde (33 testes do servidor, 45 conferências no navegador, com
+  "relatório de outro mês" no servidor e na demonstração). Mês errado ou futuro volta frase inteira. Relatórios virou
+  "tem": essenciais 9 de 9.
+- **Teste (persona Recepcionista com a mão suja):** toque duplo no "voltar mês" — volta um mês só. Sem defeito;
+  ficou na conferência "relatório de outro mês".
+
 ## 2026-12-16 07:41 — Desfazer o item tirado do orçamento (Dev + Produto)
 
 - **O que entrou:** na ordem, tirar um item mostra "Você tirou “Óleo 5W30 sintético (litro)”" com o botão

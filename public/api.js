@@ -16,7 +16,7 @@
     listar: () => chamar("GET", "/api/os"),
     entregues: () => chamar("GET", "/api/os/entregues"),
     caixa: () => chamar("GET", "/api/caixa"),
-    relatorio: () => chamar("GET", "/api/relatorio"),
+    relatorio: (mes) => chamar("GET", "/api/relatorio" + (mes ? "?mes=" + encodeURIComponent(mes) : "")),
     abrir: (d) => chamar("POST", "/api/os", d),
     obter: (id) => chamar("GET", "/api/os/" + id),
     adicionarItem: (id, d) => chamar("POST", "/api/os/" + id + "/itens", d),
