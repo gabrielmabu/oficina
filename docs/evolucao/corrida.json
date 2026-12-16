@@ -11,6 +11,17 @@
    "apoio": "designer",
    "item": "(produto) Caixa do dia",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T01:47:30.458Z",
+   "tipo": "fim_rodada",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T01:47:30.519Z",
+   "tipo": "fim",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -56,5 +67,5 @@
   }
  ],
  "id": "2026-12-16T01:42:24.267Z",
- "atualizado": "2026-12-16T01:42:27.014Z"
+ "atualizado": "2026-12-16T01:47:30.519Z"
 }
