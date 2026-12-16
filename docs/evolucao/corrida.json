@@ -11,6 +11,17 @@
    "apoio": "teste",
    "item": "(produto) Lembrete de revisão",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T12:46:57.173Z",
+   "tipo": "fim_rodada",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T12:46:57.281Z",
+   "tipo": "fim",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -56,5 +67,5 @@
   }
  ],
  "id": "2026-12-16T12:41:36.732Z",
- "atualizado": "2026-12-16T12:41:58.054Z"
+ "atualizado": "2026-12-16T12:46:57.281Z"
 }
