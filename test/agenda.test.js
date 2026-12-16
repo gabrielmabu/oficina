@@ -62,3 +62,86 @@ test("agenda pela rota: marcar, listar, chegou e desmarcar", async (t) => {
   assert.strictEqual(del.dados.de_hoje.length, 0);
   assert.strictEqual((await s.pedir("DELETE", `/api/agenda/${ag.de_hoje[0].id}`)).status, 404);
 });
+
+test("hora da revisão: carro entregue há 6 meses ou mais, sem OS aberta nem horário marcado, com o lembrete pelo WhatsApp", async () => {
+  let agora = new Date("2026-06-01T10:00:00-03:00");
+  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
+  const entregar = (d) => { const os = o.abrir(d); o.adicionarItem(os.id, { tipo: "servico", descricao: "Troca de óleo", qtd: 1, valor: "150,00" }); o.mudarStatus(os.id, "pronto"); o.registrarPagamento(os.id, "pix"); return os; };
+  entregar({ placa: "AAA1A11", modelo: "Uno 1.0", nome: "Gustavo Reis", telefone: "31944443333", km: 70000, queixa: "Revisão dos 70 mil" });
+  entregar({ placa: "BBB2B22", modelo: "Gol", nome: "Bia", telefone: "", queixa: "Freio" });
+  agora = new Date("2026-07-01T10:00:00-03:00");
+  entregar({ placa: "CCC3C33", modelo: "Ka", nome: "Caio", telefone: "11911112222", queixa: "Óleo" }); // só 5 meses depois
+  entregar({ placa: "DDD4D44", modelo: "Argo", nome: "Dora", telefone: "11933334444", queixa: "Óleo" });
+  agora = new Date("2026-12-10T10:00:00-03:00");
+  assert.deepStrictEqual(o.lembretes().map((l) => l.placa), ["AAA1A11", "BBB2B22"], "5 meses e pouco ainda não; o mais esquecido primeiro");
+  const [uno, gol] = o.lembretes();
+  assert.deepStrictEqual([uno.meses, uno.ultimo_servico, uno.km, uno.placa_vista], [6, "Revisão dos 70 mil", 70000, "AAA1A11"]);
+  assert.strictEqual(new URL(uno.whatsapp_lembrar).searchParams.get("text"),
+    "Olá, Gustavo! Já faz 6 meses da última visita do Uno 1.0 (placa AAA1A11) aqui na oficina.\nQue tal marcar a revisão? É só responder com o melhor dia e horário.");
+  assert.strictEqual(gol.whatsapp_lembrar, null, "sem telefone, sem link");
+  agora = new Date("2027-01-02T10:00:00-03:00");
+  assert.ok(o.lembretes().some((l) => l.placa === "DDD4D44"), "passou de 6 meses: entra");
+  // Voltou (OS aberta) ou já marcou: sai da lista.
+  o.abrir({ placa: "DDD4D44", nome: "Dora", queixa: "Barulho" });
+  o.agendar({ dia: "2027-01-05", hora: "09:00", placa: "aaa-1a11", nome: "Gustavo Reis", servico: "Revisão" });
+  assert.deepStrictEqual(o.lembretes().map((l) => l.placa), ["BBB2B22", "CCC3C33"]);
+  // A rota
+  const { pedir, fechar } = await subir(true);
+  try {
+    const r = await pedir("GET", "/api/agenda/lembretes");
+    assert.strictEqual(r.status, 200);
+    assert.deepStrictEqual(r.dados.map((l) => [l.placa, l.nome, l.meses]), [["UVW7J89", "Gustavo Reis", 7], ["PQR5K67", "Lúcia Andrade", 3]], "no exemplo: o Uno de 7 meses e o Polo que rodou muito");
+  } finally { await fechar(); }
+});
+
+test("o primeiro nome da mensagem pula emoji e símbolo: 😀 Zé \"Graxa\" vira Zé, em todas as mensagens do WhatsApp", () => {
+  let agora = new Date("2026-01-01T10:00:00-03:00");
+  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
+  const nome = "😀 \"Zé\" Graxa da Silva";
+  const os = o.abrir({ placa: "abc1d23", modelo: "Fusca", nome, telefone: "11999998888", queixa: "Óleo" });
+  const comItem = o.adicionarItem(os.id, { tipo: "servico", descricao: "Óleo", qtd: 1, valor: "100,00" });
+  const ola = (link) => new URL(link).searchParams.get("text").split("!")[0];
+  assert.strictEqual(ola(comItem.whatsapp_orcamento), "Olá, Zé");
+  o.mudarStatus(os.id, "pronto");
+  assert.strictEqual(ola(o.obter(os.id).whatsapp_pronto), "Olá, Zé");
+  o.registrarPagamento(os.id, "fiado");
+  assert.strictEqual(ola(o.caixa().devendo[0].whatsapp_cobrar), "Olá, Zé");
+  agora = new Date("2026-12-16T10:00:00-03:00");
+  assert.strictEqual(ola(o.lembretes()[0].whatsapp_lembrar), "Olá, Zé");
+  const ag = o.agendar({ dia: "2026-12-17", hora: "09:00", placa: "abc1d23", nome, telefone: "11999998888", servico: "Revisão" });
+  assert.strictEqual(ola(ag.whatsapp_confirmar), "Olá, Zé");
+  // Sem letra nenhuma no nome: cumprimenta sem nome, nunca "Olá, 😀".
+  const so = o.agendar({ dia: "2026-12-17", hora: "10:00", placa: "xyz9k87", nome: "😀😀", telefone: "11999998888", servico: "Revisão" });
+  assert.match(new URL(so.whatsapp_confirmar).searchParams.get("text"), /^Olá! Confirmando/);
+});
+
+test("hora da revisão pelos km: a média do próprio carro diz que já rodou 10 mil km desde a troca de óleo, antes dos 6 meses", async () => {
+  let agora = new Date("2026-01-01T10:00:00-03:00");
+  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
+  const entregar = (d) => { const os = o.abrir(d); o.adicionarItem(os.id, { tipo: "servico", descricao: "Troca de óleo", qtd: 1, valor: "150,00" }); o.mudarStatus(os.id, "pronto"); o.registrarPagamento(os.id, "pix"); };
+  const argo = { placa: "DDD4D44", modelo: "Argo", nome: "Dora Lima", telefone: "11933334444", queixa: "Troca de óleo" };
+  const ka = { placa: "KKK1K11", modelo: "Ka", nome: "Kátia", telefone: "11922221111", queixa: "Troca de óleo" };
+  entregar({ ...argo, km: "40.000" });
+  entregar({ ...ka, km: "80.000" });
+  agora = new Date("2026-03-02T10:00:00-03:00"); // 2 meses depois
+  entregar({ ...argo, km: "45.000" }); // 2.500 km por mês
+  entregar({ ...ka, km: "81.000" }); // 500 km por mês
+  agora = new Date("2026-06-01T10:00:00-03:00"); // 3 meses depois: o Argo rodou uns 7.500
+  assert.deepStrictEqual(o.lembretes(), []);
+  agora = new Date("2026-06-30T10:00:00-03:00"); // 120 dias depois (o dobro dos 60 entre as visitas): uns 10.000
+  const [l, ...resto] = o.lembretes();
+  assert.deepStrictEqual(resto, [], "o Ka rodou pouco e ainda não fez 6 meses");
+  assert.deepStrictEqual([l.placa, l.meses, l.km, l.pelos_km, l.km_rodado_visto], ["DDD4D44", 4, 45000, true, "uns 10.000 km"]);
+  assert.strictEqual(new URL(l.whatsapp_lembrar).searchParams.get("text"),
+    "Olá, Dora! Pelas nossas contas, o Argo (placa DDD4D44) já rodou uns 10.000 km desde a última visita aqui na oficina, há 4 meses: é hora da troca de óleo.\nQue tal marcar a revisão? É só responder com o melhor dia e horário.");
+  // Visita só com um km, ou km que desceu (digitado errado): sem média, vale só a regra dos 6 meses.
+  agora = new Date("2026-09-02T10:00:00-03:00");
+  assert.deepStrictEqual(o.lembretes().map((x) => [x.placa, x.pelos_km]), [["DDD4D44", true], ["KKK1K11", false]], "mesmo dia da última visita: a ordem de entrada");
+  // A rota, com o exemplo: o Polo de motorista de aplicativo, 3 meses depois.
+  const { pedir, fechar } = await subir(true);
+  try {
+    const r = await pedir("GET", "/api/agenda/lembretes");
+    const polo = r.dados.find((x) => x.placa === "PQR5K67");
+    assert.deepStrictEqual([polo.meses, polo.pelos_km, polo.km_rodado_visto], [3, true, "uns 14.900 km"]);
+  } finally { await fechar(); }
+});

@@ -1,0 +1,946 @@
+diff --git a/docs/app/api.js b/docs/app/api.js
+index 1396389..654d370 100644
+--- a/docs/app/api.js
++++ b/docs/app/api.js
+@@ -361,6 +361,13 @@ else if (typeof exports === 'object'){
+     adicionarItem(hoje.id, { tipo: "servico", descricao: "Troca da lâmpada", qtd: 1, valor: "50,00" });
+     mudarStatus(hoje.id, "pronto");
+     registrarPagamento(hoje.id, "dinheiro");
++    // Um Uno que veio há 7 meses e não voltou: aparece na hora da revisão.
++    const uno = abrir({ placa: "UVW7J89", modelo: "Uno 1.0 2015", nome: "Gustavo Reis", telefone: "31944443333", km: 72400, queixa: "Revisão dos 70 mil km" });
++    adicionarItem(uno.id, { tipo: "servico", descricao: "Revisão completa", qtd: 1, valor: "260,00" });
++    mudarStatus(uno.id, "pronto");
++    registrarPagamento(uno.id, "pix");
++    const meses7 = new Date(relogio().getTime() - 213 * 864e5).toISOString();
++    db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ?, pago_em = ? WHERE id = ?", [meses7, meses7, meses7, uno.id]);
+     // A agenda: um carro mais tarde hoje e dois amanhã.
+     const dia = (n) => new Date(relogio().getTime() - 3 * 36e5 + n * 864e5).toISOString().slice(0, 10);
+     agendar({ dia: dia(0), hora: "16:30", placa: "JKL3G21", modelo: "Corsa 1.4 2012", nome: "Paulo Nunes", telefone: "11955554444", servico: "Troca de óleo e filtro" });
+@@ -383,7 +390,7 @@ else if (typeof exports === 'object'){
+   const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+   const DIAS_A_FRENTE = 14;
+ 
+-  function criar({ db, relogio, ErroOficina, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp }) {
++  function criar({ db, relogio, ErroOficina, primeiroNome, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp }) {
+     db.exec(`CREATE TABLE IF NOT EXISTS agendamentos (id INTEGER PRIMARY KEY, dia TEXT NOT NULL, hora TEXT NOT NULL, placa TEXT NOT NULL,
+       modelo TEXT NOT NULL DEFAULT '', nome TEXT NOT NULL, telefone TEXT NOT NULL DEFAULT '', servico TEXT NOT NULL, os_id INTEGER, criado_em TEXT NOT NULL)`);
+     const hoje = () => new Date(relogio().getTime() - 3 * 36e5).toISOString().slice(0, 10);
+@@ -394,7 +401,7 @@ else if (typeof exports === 'object'){
+       return dia === hoje() ? `hoje, ${curto}` : dia === somar(hoje(), 1) ? `amanhã, ${curto}` : curto;
+     };
+     const mensagem = (a) => [
+-      `Olá, ${a.nome.split(" ")[0]}! Confirmando o seu horário na oficina: ${diaVisto(a.dia)}, às ${a.hora}, com o ${a.modelo || "veículo"} (placa ${mostrarPlaca(a.placa)}) — ${a.servico}.`,
++      `Olá${primeiroNome(a.nome) ? ", " + primeiroNome(a.nome) : ""}! Confirmando o seu horário na oficina: ${diaVisto(a.dia)}, às ${a.hora}, com o ${a.modelo || "veículo"} (placa ${mostrarPlaca(a.placa)}) — ${a.servico}.`,
+       "Se precisar mudar, é só responder aqui. Até lá!",
+     ].join("\n");
+     const enfeitar = (a) => ({ ...a, placa_vista: mostrarPlaca(a.placa), dia_visto: diaVisto(a.dia), whatsapp_confirmar: linkWhatsapp(a.telefone, mensagem(a)) });
+@@ -447,7 +454,30 @@ else if (typeof exports === 'object'){
+       db.run("DELETE FROM agendamentos WHERE id = ?", [a.id]);
+       return agenda();
+     }
+-    return { agendar, agenda, chegou, desmarcar };
++    // Hora da revisão: carro cuja última visita entregue foi há 6 meses ou mais, sem OS aberta e sem horário marcado
++    // — o mais esquecido primeiro, com a mensagem pronta pra lembrar pelo WhatsApp.
++    const MESES_REVISAO = 6;
++    function lembretes() {
++      const limite = new Date(relogio().getTime() - MESES_REVISAO * 30.44 * 864e5).toISOString();
++      const linhas = db.all(
++        `SELECT v.id, v.placa, v.modelo, c.nome, c.telefone, MAX(o.atualizada_em) AS ultima
++           FROM veiculos v JOIN clientes c ON c.id = v.cliente_id JOIN ordens o ON o.veiculo_id = v.id AND o.status = 'entregue'
++          WHERE NOT EXISTS (SELECT 1 FROM ordens a WHERE a.veiculo_id = v.id AND a.status <> 'entregue')
++            AND NOT EXISTS (SELECT 1 FROM agendamentos g WHERE g.placa = v.placa AND g.os_id IS NULL AND g.dia >= ?)
++          GROUP BY v.id HAVING MAX(o.atualizada_em) <= ? ORDER BY ultima ASC`, [hoje(), limite]);
++      return linhas.map((l) => {
++        const o = db.get("SELECT queixa, km FROM ordens WHERE veiculo_id = ? AND status = 'entregue' AND atualizada_em = ? ORDER BY id DESC", [l.id, l.ultima]);
++        const meses = Math.round((relogio().getTime() - Date.parse(l.ultima)) / (30.44 * 864e5));
++        const r = { placa: l.placa, placa_vista: mostrarPlaca(l.placa), modelo: l.modelo, nome: l.nome, telefone: l.telefone, ultima: l.ultima,
++          ultimo_servico: o ? o.queixa : "", km: o && o.km != null ? Number(o.km) : null, meses };
++        r.whatsapp_lembrar = linkWhatsapp(l.telefone, [
++          `Olá${primeiroNome(l.nome) ? ", " + primeiroNome(l.nome) : ""}! Já faz ${meses} meses da última visita do ${l.modelo || "seu veículo"} (placa ${r.placa_vista}) aqui na oficina.`,
++          "Que tal marcar a revisão? É só responder com o melhor dia e horário.",
++        ].join("\n"));
++        return r;
++      });
++    }
++    return { agendar, agenda, chegou, desmarcar, lembretes };
+   }
+ 
+   return { criar };
+@@ -533,9 +563,14 @@ else if (typeof exports === 'object'){
+     os.whatsapp_pronto = os.status === "pronto" ? linkWhatsapp(os.telefone, mensagemPronto(os)) : null;
+     return os;
+   }
++  // O primeiro nome pra cumprimentar: a primeira palavra com letra, sem aspas nem emoji ("😀 \"Zé\" Graxa" → "Zé").
++  function primeiroNome(nome) {
++    const palavra = String(nome || "").split(/\s+/).find((p) => /\p{L}/u.test(p));
++    return palavra ? palavra.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") : "";
++  }
+   // A cobrança do fiado: gentil, com o valor e a data da entrega.
+   function mensagemCobranca(o) {
+-    const primeiro = String(o.cliente || "").split(" ")[0];
++    const primeiro = primeiroNome(o.cliente);
+     const data = new Date(o.entregue_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+     return [
+       `Olá${primeiro ? ", " + primeiro : ""}! Tudo bem?`,
+@@ -544,7 +579,7 @@ else if (typeof exports === 'object'){
+     ].join("\n");
+   }
+   function mensagemPronto(o) {
+-    const primeiro = String(o.cliente || "").split(" ")[0];
++    const primeiro = primeiroNome(o.cliente);
+     return [
+       `Olá${primeiro ? ", " + primeiro : ""}! O ${o.modelo || "seu veículo"} (placa ${o.placa_vista}) está pronto pra retirar. 🚗`,
+       o.total ? `Valor do serviço (OS ${o.id}): *${reais(o.total)}*` : `OS ${o.id}`,
+@@ -554,7 +589,7 @@ else if (typeof exports === 'object'){
+   }
+   function mensagemOrcamento(o, linkAprovacao) {
+     const qtd = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
+-    const primeiro = String(o.cliente || "").split(" ")[0];
++    const primeiro = primeiroNome(o.cliente);
+     return [
+       `Olá${primeiro ? ", " + primeiro : ""}! Segue o orçamento do ${o.modelo || "seu veículo"} (placa ${o.placa_vista}), OS ${o.id}:`,
+       "",
+@@ -627,7 +662,8 @@ else if (typeof exports === 'object'){
+       const modelo = texto(d.modelo, 60);
+       let km = null;
+       if (d.km !== undefined && d.km !== null && String(d.km).trim() !== "") {
+-        km = Number(String(d.km).replace(/\D/g, ""));
++        const digitos = String(d.km).replace(/\D/g, "");
++        km = digitos ? Number(digitos) : NaN; // "muito" não tem dígito: sem isto virava Number("") = 0 km
+         if (!Number.isFinite(km) || km > 2_000_000) throw new ErroOficina("A quilometragem precisa ser um número (ex.: 85000).");
+       }
+       let v = db.get("SELECT id, cliente_id FROM veiculos WHERE placa = ?", [placa]);
+@@ -818,7 +854,7 @@ else if (typeof exports === 'object'){
+     function verAprovacao(codigo) {
+       const o = porCodigo(codigo);
+       return {
+-        cliente: String(o.cliente).split(" ")[0], modelo: o.modelo, placa_vista: o.placa_vista, os: o.id,
++        cliente: primeiroNome(o.cliente), modelo: o.modelo, placa_vista: o.placa_vista, os: o.id,
+         itens: o.itens.map(({ tipo, descricao, qtd, valor_centavos, subtotal }) => ({ tipo, descricao, qtd, valor_centavos, subtotal })),
+         pecas: o.pecas, servicos: o.servicos, total: o.total, aprovada_em: o.aprovada_em,
+         pode_aprovar: !o.aprovada_em && o.itens.length > 0 && (o.status === "orcamento" || o.status === "aguardando"),
+@@ -838,10 +874,10 @@ else if (typeof exports === 'object'){
+ 
+     // Os dados de exemplo (o pátio de um dia comum) moram em lib/exemplo.js.
+     // A agenda (lib/agenda.js): quem vem quando; quando o carro chega, abre a OS por aqui.
+-    const { agendar, agenda, chegou, desmarcar } = Agenda.criar({ db, relogio, ErroOficina, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp });
++    const { agendar, agenda, chegou, desmarcar, lembretes } = Agenda.criar({ db, relogio, ErroOficina, primeiroNome, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp });
+     const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar });
+ 
+-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, semear };
++    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, lembretes, semear };
+   }
+ 
+   return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, mensagemCobranca, enfeitar };
+@@ -872,6 +908,7 @@ else if (typeof exports === 'object'){
+     listar: chamar((o) => o.listar()),
+     entregues: chamar((o) => o.entregues(30)),
+     agenda: chamar((o) => o.agenda()),
++    lembretes: chamar((o) => o.lembretes()),
+     agendar: chamar((o, d) => o.agendar(d)),
+     chegou: chamar((o, id) => comLinks(o.chegou(id))),
+     desmarcar: chamar((o, id) => o.desmarcar(id)),
+diff --git a/docs/app/estilo.css b/docs/app/estilo.css
+index 9fdda9f..170215f 100644
+--- a/docs/app/estilo.css
++++ b/docs/app/estilo.css
+@@ -227,4 +227,10 @@ section.entrada { padding: 8px 12px; }
+ .acoes-horario .botao, .acoes-horario .botao-remover { width: 100%; justify-content: center; }
+ .agenda-hoje { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 12px; margin: 8px 0 0; background: var(--branco); border: 1px solid var(--linha); border-left: 4px solid var(--azul); border-radius: var(--raio); color: var(--texto); text-decoration: none; }
+ 
++/* Hora da revisão: quem não volta há 6 meses. */
++.revisao { margin-top: 24px; }
++.revisao .dica { margin: 0 0 8px; color: #4a5563; }
++.lembrete .meses { margin-left: auto; white-space: nowrap; color: var(--suave, #4a5563); }
++.horario .modelo, .lembrete .modelo { overflow-wrap: anywhere; }
++
+ .faixa-demo { margin: 0; padding: 8px 16px; background: #fff4d6; color: #5c4400; font-size: 14px; text-align: center; }
+diff --git a/docs/app/telas-agenda.js b/docs/app/telas-agenda.js
+index 53f42dd..e94f504 100644
+--- a/docs/app/telas-agenda.js
++++ b/docs/app/telas-agenda.js
+@@ -4,7 +4,7 @@
+   const { tela, esc, abas, mostrar, falha } = window.Rampa;
+ 
+   async function agenda() {
+-    const { hoje, dias } = await API.agenda();
++    const [{ hoje, dias }, lembretes] = await Promise.all([API.agenda(), API.lembretes()]);
+     const cartao = (a) => `
+       <li class="horario" data-agendamento="${a.id}">
+         <span class="linha1"><strong class="hora">${esc(a.hora)}</strong><strong class="placa">${icone("carro")}${esc(a.placa_vista)}</strong></span>
+@@ -23,6 +23,19 @@
+           <ul class="cartoes">${d.itens.map(cartao).join("")}</ul>
+         </section>`).join("")
+         : `<section class="vazio"><p>Ninguém marcado pros próximos 14 dias.</p><p>Marque abaixo quando um cliente ligar.</p></section>`}
++      ${lembretes.length ? `<section class="revisao" aria-labelledby="titulo-revisao">
++          <h2 id="titulo-revisao">Hora da revisão <span class="contagem">${lembretes.length}</span></h2>
++          <p class="dica">Não voltam há 6 meses ou mais. Um lembrete traz o cliente de volta.</p>
++          <ul class="cartoes">${lembretes.map((l, i) => `<li class="lembrete" data-lembrete="${i}">
++            <span class="linha1"><strong class="placa">${icone("carro")}${esc(l.placa_vista)}</strong><span class="meses">há ${l.meses} meses</span></span>
++            <span class="modelo">${esc(l.modelo || "Veículo")} · ${esc(l.nome)}</span>
++            ${l.ultimo_servico ? `<span class="queixa">${icone("relato", 18)}Última vez: ${esc(l.ultimo_servico)}</span>` : ""}
++            <span class="acoes-horario">
++              ${l.whatsapp_lembrar ? `<a class="botao botao-claro" href="${esc(l.whatsapp_lembrar)}" target="_blank" rel="noopener">${icone("mensagem")}Lembrar pelo WhatsApp</a>` : ""}
++              <button type="button" class="botao botao-claro" data-marcar="${i}">${icone("calendario")}Marcar na agenda</button>
++            </span>
++          </li>`).join("")}</ul>
++        </section>` : ""}
+       <p id="erro-agenda" class="erro" role="alert" hidden></p>
+       <form id="form-agenda" class="formulario" aria-labelledby="titulo-agendar" novalidate>
+         <h2 id="titulo-agendar">Marcar horário</h2>
+@@ -57,6 +70,13 @@
+       catch (e) { erro("erro-agenda", e); b.disabled = false; }
+     }));
+     const form = document.getElementById("form-agenda");
++    tela.querySelectorAll("[data-marcar]").forEach((b) => b.addEventListener("click", () => {
++      const l = lembretes[b.dataset.marcar];
++      const campos = { placa: l.placa_vista, modelo: l.modelo || "", nome: l.nome, telefone: l.telefone || "", servico: "Revisão" };
++      for (const [k, v] of Object.entries(campos)) form.elements[k].value = v;
++      form.scrollIntoView({ block: "start" });
++      document.getElementById("ag-hora").focus();
++    }));
+     form.addEventListener("submit", async (ev) => {
+       ev.preventDefault();
+       const botao = form.querySelector("button[type=submit]");
+diff --git a/docs/backlog.md b/docs/backlog.md
+index 079ba37..fd9dabd 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -6,7 +6,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ 
+ ## Prioridade alta
+ 
+-- [ ] (produto) Lembrete de revisão — primeiro pedaço: lista dos carros cuja última visita entregue passou de 6 meses (ou 10 mil km, pela troca de óleo), com o botão "Lembrar pelo WhatsApp" e "marcar na agenda". Serve: tarefa 4. Pronto quando: teste da rota e e2e "lembrete de revisão"; aí lembrete-revisao vira "tem" no capacidades.json com essa prova.
++- [x] (2026-12-16, commit da rodada 23; a regra dos 6 meses — os 10 mil km viraram o segundo pedaço) (produto) Lembrete de revisão — primeiro pedaço: lista dos carros cuja última visita entregue passou de 6 meses (ou 10 mil km, pela troca de óleo), com o botão "Lembrar pelo WhatsApp" e "marcar na agenda". Serve: tarefa 4. Pronto quando: teste da rota e e2e "lembrete de revisão"; aí lembrete-revisao vira "tem" no capacidades.json com essa prova.
+ - [x] (2026-12-16, commit da rodada 21) (arquitetura) Dividir antes dos 600: `test/api.test.js` em os/dinheiro/estoque, `public/app.js` em app + telas-dinheiro, o caixa e o relatório de `lib/oficina.js` em `lib/dinheiro.js` — sem mudar comportamento — ver `docs/decisoes/2026-12-16-0941-dividir-antes-dos-600.md`. Pronto quando: maior arquivo ≤400 linhas, nenhum acima de 500, e os mesmos testes verdes (34 + 47).
+ - [x] (2026-12-16, commit da rodada 19) (produto) Relatório do mês — segundo pedaço: escolher outro mês (voltar e avançar) e ver as 5 peças que mais saíram, além dos serviços. Serve: tarefa 3. Pronto quando: teste da rota com o mês escolhido e e2e "relatório de outro mês"; aí relatorios vira "tem" no capacidades.json com essa prova.
+ - [x] (2026-12-16, commit da rodada 17) (design) Ícones no histórico da placa: calendário na data e km, relato antes da queixa, chave antes do que foi feito, cliente no cabeçalho (Lucide, ISC) — ver `docs/decisoes/2026-12-16-0544-design-historico-com-icones.md`. Pronto quando: o e2e confere os ícones no histórico ("histórico do veículo pela placa") e o juiz marca "ícones" no Histórico.
+@@ -27,6 +27,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ 
+ ## Prioridade média
+ 
++- [ ] (produto) Lembrete de revisão — segundo pedaço: pelos 10 mil km da troca de óleo (o km da última visita + a média de km por mês do próprio carro, pelas visitas dele), com "passou de X km" no cartão. Serve: tarefa 4. Pronto quando: teste da rota com um carro de 2 visitas que rodou 10 mil km em 4 meses e e2e "lembrete de revisão" conferindo o km.
+ - [x] (2026-12-16, commit da rodada 16) (produto) OS e orçamento pra imprimir ou salvar em PDF (folha de impressão do navegador, sem serviço de fora). Serve: tarefa 2. Pronto quando: e2e confere a folha de impressão com itens e total (impressao-os).
+ - [x] (2026-12-16, commit da rodada 18) Desfazer a remoção de um item do orçamento (toque errado com a mão suja). Pronto quando: e2e "desfaz remoção de item".
+ 
+diff --git a/docs/capacidades.json b/docs/capacidades.json
+index 80378af..f0c82a4 100644
+--- a/docs/capacidades.json
++++ b/docs/capacidades.json
+@@ -241,11 +241,12 @@
+       "problema": "O cliente some e faz a próxima revisão em outro lugar",
+       "apps_com": 5,
+       "reclamada": 1,
+-      "estado": "falta",
++      "estado": "tem",
+       "fontes": [
+         "socialhub",
+         "una"
+-      ]
++      ],
++      "prova": "lembrete de revisão"
+     },
+     {
+       "id": "impressao-os",
+diff --git a/lib/agenda.js b/lib/agenda.js
+index e5bbb27..32c92d5 100644
+--- a/lib/agenda.js
++++ b/lib/agenda.js
+@@ -9,7 +9,7 @@
+   const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+   const DIAS_A_FRENTE = 14;
+ 
+-  function criar({ db, relogio, ErroOficina, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp }) {
++  function criar({ db, relogio, ErroOficina, primeiroNome, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp }) {
+     db.exec(`CREATE TABLE IF NOT EXISTS agendamentos (id INTEGER PRIMARY KEY, dia TEXT NOT NULL, hora TEXT NOT NULL, placa TEXT NOT NULL,
+       modelo TEXT NOT NULL DEFAULT '', nome TEXT NOT NULL, telefone TEXT NOT NULL DEFAULT '', servico TEXT NOT NULL, os_id INTEGER, criado_em TEXT NOT NULL)`);
+     const hoje = () => new Date(relogio().getTime() - 3 * 36e5).toISOString().slice(0, 10);
+@@ -20,7 +20,7 @@
+       return dia === hoje() ? `hoje, ${curto}` : dia === somar(hoje(), 1) ? `amanhã, ${curto}` : curto;
+     };
+     const mensagem = (a) => [
+-      `Olá, ${a.nome.split(" ")[0]}! Confirmando o seu horário na oficina: ${diaVisto(a.dia)}, às ${a.hora}, com o ${a.modelo || "veículo"} (placa ${mostrarPlaca(a.placa)}) — ${a.servico}.`,
++      `Olá${primeiroNome(a.nome) ? ", " + primeiroNome(a.nome) : ""}! Confirmando o seu horário na oficina: ${diaVisto(a.dia)}, às ${a.hora}, com o ${a.modelo || "veículo"} (placa ${mostrarPlaca(a.placa)}) — ${a.servico}.`,
+       "Se precisar mudar, é só responder aqui. Até lá!",
+     ].join("\n");
+     const enfeitar = (a) => ({ ...a, placa_vista: mostrarPlaca(a.placa), dia_visto: diaVisto(a.dia), whatsapp_confirmar: linkWhatsapp(a.telefone, mensagem(a)) });
+@@ -73,7 +73,30 @@
+       db.run("DELETE FROM agendamentos WHERE id = ?", [a.id]);
+       return agenda();
+     }
+-    return { agendar, agenda, chegou, desmarcar };
++    // Hora da revisão: carro cuja última visita entregue foi há 6 meses ou mais, sem OS aberta e sem horário marcado
++    // — o mais esquecido primeiro, com a mensagem pronta pra lembrar pelo WhatsApp.
++    const MESES_REVISAO = 6;
++    function lembretes() {
++      const limite = new Date(relogio().getTime() - MESES_REVISAO * 30.44 * 864e5).toISOString();
++      const linhas = db.all(
++        `SELECT v.id, v.placa, v.modelo, c.nome, c.telefone, MAX(o.atualizada_em) AS ultima
++           FROM veiculos v JOIN clientes c ON c.id = v.cliente_id JOIN ordens o ON o.veiculo_id = v.id AND o.status = 'entregue'
++          WHERE NOT EXISTS (SELECT 1 FROM ordens a WHERE a.veiculo_id = v.id AND a.status <> 'entregue')
++            AND NOT EXISTS (SELECT 1 FROM agendamentos g WHERE g.placa = v.placa AND g.os_id IS NULL AND g.dia >= ?)
++          GROUP BY v.id HAVING MAX(o.atualizada_em) <= ? ORDER BY ultima ASC`, [hoje(), limite]);
++      return linhas.map((l) => {
++        const o = db.get("SELECT queixa, km FROM ordens WHERE veiculo_id = ? AND status = 'entregue' AND atualizada_em = ? ORDER BY id DESC", [l.id, l.ultima]);
++        const meses = Math.round((relogio().getTime() - Date.parse(l.ultima)) / (30.44 * 864e5));
++        const r = { placa: l.placa, placa_vista: mostrarPlaca(l.placa), modelo: l.modelo, nome: l.nome, telefone: l.telefone, ultima: l.ultima,
++          ultimo_servico: o ? o.queixa : "", km: o && o.km != null ? Number(o.km) : null, meses };
++        r.whatsapp_lembrar = linkWhatsapp(l.telefone, [
++          `Olá${primeiroNome(l.nome) ? ", " + primeiroNome(l.nome) : ""}! Já faz ${meses} meses da última visita do ${l.modelo || "seu veículo"} (placa ${r.placa_vista}) aqui na oficina.`,
++          "Que tal marcar a revisão? É só responder com o melhor dia e horário.",
++        ].join("\n"));
++        return r;
++      });
++    }
++    return { agendar, agenda, chegou, desmarcar, lembretes };
+   }
+ 
+   return { criar };
+diff --git a/lib/exemplo.js b/lib/exemplo.js
+index b0ba2b9..739e284 100644
+--- a/lib/exemplo.js
++++ b/lib/exemplo.js
+@@ -56,6 +56,13 @@
+     adicionarItem(hoje.id, { tipo: "servico", descricao: "Troca da lâmpada", qtd: 1, valor: "50,00" });
+     mudarStatus(hoje.id, "pronto");
+     registrarPagamento(hoje.id, "dinheiro");
++    // Um Uno que veio há 7 meses e não voltou: aparece na hora da revisão.
++    const uno = abrir({ placa: "UVW7J89", modelo: "Uno 1.0 2015", nome: "Gustavo Reis", telefone: "31944443333", km: 72400, queixa: "Revisão dos 70 mil km" });
++    adicionarItem(uno.id, { tipo: "servico", descricao: "Revisão completa", qtd: 1, valor: "260,00" });
++    mudarStatus(uno.id, "pronto");
++    registrarPagamento(uno.id, "pix");
++    const meses7 = new Date(relogio().getTime() - 213 * 864e5).toISOString();
++    db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ?, pago_em = ? WHERE id = ?", [meses7, meses7, meses7, uno.id]);
+     // A agenda: um carro mais tarde hoje e dois amanhã.
+     const dia = (n) => new Date(relogio().getTime() - 3 * 36e5 + n * 864e5).toISOString().slice(0, 10);
+     agendar({ dia: dia(0), hora: "16:30", placa: "JKL3G21", modelo: "Corsa 1.4 2012", nome: "Paulo Nunes", telefone: "11955554444", servico: "Troca de óleo e filtro" });
+diff --git a/lib/oficina.js b/lib/oficina.js
+index e7ea9f2..7647790 100644
+--- a/lib/oficina.js
++++ b/lib/oficina.js
+@@ -77,9 +77,14 @@
+     os.whatsapp_pronto = os.status === "pronto" ? linkWhatsapp(os.telefone, mensagemPronto(os)) : null;
+     return os;
+   }
++  // O primeiro nome pra cumprimentar: a primeira palavra com letra, sem aspas nem emoji ("😀 \"Zé\" Graxa" → "Zé").
++  function primeiroNome(nome) {
++    const palavra = String(nome || "").split(/\s+/).find((p) => /\p{L}/u.test(p));
++    return palavra ? palavra.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") : "";
++  }
+   // A cobrança do fiado: gentil, com o valor e a data da entrega.
+   function mensagemCobranca(o) {
+-    const primeiro = String(o.cliente || "").split(" ")[0];
++    const primeiro = primeiroNome(o.cliente);
+     const data = new Date(o.entregue_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+     return [
+       `Olá${primeiro ? ", " + primeiro : ""}! Tudo bem?`,
+@@ -88,7 +93,7 @@
+     ].join("\n");
+   }
+   function mensagemPronto(o) {
+-    const primeiro = String(o.cliente || "").split(" ")[0];
++    const primeiro = primeiroNome(o.cliente);
+     return [
+       `Olá${primeiro ? ", " + primeiro : ""}! O ${o.modelo || "seu veículo"} (placa ${o.placa_vista}) está pronto pra retirar. 🚗`,
+       o.total ? `Valor do serviço (OS ${o.id}): *${reais(o.total)}*` : `OS ${o.id}`,
+@@ -98,7 +103,7 @@
+   }
+   function mensagemOrcamento(o, linkAprovacao) {
+     const qtd = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
+-    const primeiro = String(o.cliente || "").split(" ")[0];
++    const primeiro = primeiroNome(o.cliente);
+     return [
+       `Olá${primeiro ? ", " + primeiro : ""}! Segue o orçamento do ${o.modelo || "seu veículo"} (placa ${o.placa_vista}), OS ${o.id}:`,
+       "",
+@@ -363,7 +368,7 @@
+     function verAprovacao(codigo) {
+       const o = porCodigo(codigo);
+       return {
+-        cliente: String(o.cliente).split(" ")[0], modelo: o.modelo, placa_vista: o.placa_vista, os: o.id,
++        cliente: primeiroNome(o.cliente), modelo: o.modelo, placa_vista: o.placa_vista, os: o.id,
+         itens: o.itens.map(({ tipo, descricao, qtd, valor_centavos, subtotal }) => ({ tipo, descricao, qtd, valor_centavos, subtotal })),
+         pecas: o.pecas, servicos: o.servicos, total: o.total, aprovada_em: o.aprovada_em,
+         pode_aprovar: !o.aprovada_em && o.itens.length > 0 && (o.status === "orcamento" || o.status === "aguardando"),
+@@ -383,10 +388,10 @@
+ 
+     // Os dados de exemplo (o pátio de um dia comum) moram em lib/exemplo.js.
+     // A agenda (lib/agenda.js): quem vem quando; quando o carro chega, abre a OS por aqui.
+-    const { agendar, agenda, chegou, desmarcar } = Agenda.criar({ db, relogio, ErroOficina, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp });
++    const { agendar, agenda, chegou, desmarcar, lembretes } = Agenda.criar({ db, relogio, ErroOficina, primeiroNome, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp });
+     const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar });
+ 
+-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, semear };
++    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, lembretes, semear };
+   }
+ 
+   return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, mensagemCobranca, enfeitar };
+diff --git a/public/api.js b/public/api.js
+index 4a81379..a10fdea 100644
+--- a/public/api.js
++++ b/public/api.js
+@@ -24,6 +24,7 @@
+     mudarStatus: (id, status) => chamar("POST", "/api/os/" + id + "/status", { status }),
+     historico: (placa) => chamar("GET", "/api/veiculos/" + encodeURIComponent(placa) + "/historico"),
+     agenda: () => chamar("GET", "/api/agenda"),
++    lembretes: () => chamar("GET", "/api/agenda/lembretes"),
+     agendar: (d) => chamar("POST", "/api/agenda", d),
+     chegou: (id) => chamar("POST", "/api/agenda/" + id + "/chegou"),
+     desmarcar: (id) => chamar("DELETE", "/api/agenda/" + id),
+diff --git a/public/estilo.css b/public/estilo.css
+index 081d242..b5ed25b 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -218,11 +218,17 @@ section.entrada { padding: 8px 12px; }
+ .botao-foto input { position: absolute; inset: -2px; width: auto; height: auto; min-height: 0; opacity: 0; cursor: pointer; }
+ .botao-foto:has(input:focus-visible) { outline: 3px solid var(--laranja); outline-offset: 2px; }
+ /* Agenda */
+-.horario { display: grid; gap: 4px; padding: 12px 16px; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); }
++.horario, .lembrete { display: grid; gap: 4px; padding: 12px 16px; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); }
+ .horario .hora { font-size: 22px; line-height: 28px; margin-right: 8px; }
+-.horario .linha1 { justify-content: flex-start; align-items: center; }
+-.horario .placa { display: inline-flex; align-items: center; }
+-.horario .queixa { color: var(--suave); font-size: 14px; overflow-wrap: anywhere; }
++.horario .linha1, .lembrete .linha1 { justify-content: flex-start; align-items: center; }
++.horario .placa, .lembrete .placa { display: inline-flex; align-items: center; }
++.horario .queixa, .lembrete .queixa { color: var(--suave); font-size: 14px; overflow-wrap: anywhere; }
+ .acoes-horario { display: grid; gap: 8px; margin-top: 4px; }
+ .acoes-horario .botao, .acoes-horario .botao-remover { width: 100%; justify-content: center; }
+ .agenda-hoje { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 12px; margin: 8px 0 0; background: var(--branco); border: 1px solid var(--linha); border-left: 4px solid var(--azul); border-radius: var(--raio); color: var(--texto); text-decoration: none; }
++
++/* Hora da revisão: quem não volta há 6 meses. */
++.revisao { margin-top: 24px; }
++.revisao .dica { margin: 0 0 8px; color: #4a5563; }
++.lembrete .meses { margin-left: auto; white-space: nowrap; color: var(--suave, #4a5563); }
++.horario .modelo, .lembrete .modelo { overflow-wrap: anywhere; }
+diff --git a/public/telas-agenda.js b/public/telas-agenda.js
+index 53f42dd..e94f504 100644
+--- a/public/telas-agenda.js
++++ b/public/telas-agenda.js
+@@ -4,7 +4,7 @@
+   const { tela, esc, abas, mostrar, falha } = window.Rampa;
+ 
+   async function agenda() {
+-    const { hoje, dias } = await API.agenda();
++    const [{ hoje, dias }, lembretes] = await Promise.all([API.agenda(), API.lembretes()]);
+     const cartao = (a) => `
+       <li class="horario" data-agendamento="${a.id}">
+         <span class="linha1"><strong class="hora">${esc(a.hora)}</strong><strong class="placa">${icone("carro")}${esc(a.placa_vista)}</strong></span>
+@@ -23,6 +23,19 @@
+           <ul class="cartoes">${d.itens.map(cartao).join("")}</ul>
+         </section>`).join("")
+         : `<section class="vazio"><p>Ninguém marcado pros próximos 14 dias.</p><p>Marque abaixo quando um cliente ligar.</p></section>`}
++      ${lembretes.length ? `<section class="revisao" aria-labelledby="titulo-revisao">
++          <h2 id="titulo-revisao">Hora da revisão <span class="contagem">${lembretes.length}</span></h2>
++          <p class="dica">Não voltam há 6 meses ou mais. Um lembrete traz o cliente de volta.</p>
++          <ul class="cartoes">${lembretes.map((l, i) => `<li class="lembrete" data-lembrete="${i}">
++            <span class="linha1"><strong class="placa">${icone("carro")}${esc(l.placa_vista)}</strong><span class="meses">há ${l.meses} meses</span></span>
++            <span class="modelo">${esc(l.modelo || "Veículo")} · ${esc(l.nome)}</span>
++            ${l.ultimo_servico ? `<span class="queixa">${icone("relato", 18)}Última vez: ${esc(l.ultimo_servico)}</span>` : ""}
++            <span class="acoes-horario">
++              ${l.whatsapp_lembrar ? `<a class="botao botao-claro" href="${esc(l.whatsapp_lembrar)}" target="_blank" rel="noopener">${icone("mensagem")}Lembrar pelo WhatsApp</a>` : ""}
++              <button type="button" class="botao botao-claro" data-marcar="${i}">${icone("calendario")}Marcar na agenda</button>
++            </span>
++          </li>`).join("")}</ul>
++        </section>` : ""}
+       <p id="erro-agenda" class="erro" role="alert" hidden></p>
+       <form id="form-agenda" class="formulario" aria-labelledby="titulo-agendar" novalidate>
+         <h2 id="titulo-agendar">Marcar horário</h2>
+@@ -57,6 +70,13 @@
+       catch (e) { erro("erro-agenda", e); b.disabled = false; }
+     }));
+     const form = document.getElementById("form-agenda");
++    tela.querySelectorAll("[data-marcar]").forEach((b) => b.addEventListener("click", () => {
++      const l = lembretes[b.dataset.marcar];
++      const campos = { placa: l.placa_vista, modelo: l.modelo || "", nome: l.nome, telefone: l.telefone || "", servico: "Revisão" };
++      for (const [k, v] of Object.entries(campos)) form.elements[k].value = v;
++      form.scrollIntoView({ block: "start" });
++      document.getElementById("ag-hora").focus();
++    }));
+     form.addEventListener("submit", async (ev) => {
+       ev.preventDefault();
+       const botao = form.querySelector("button[type=submit]");
+diff --git a/scripts/demo-api.js b/scripts/demo-api.js
+index 69ec206..f9000d8 100644
+--- a/scripts/demo-api.js
++++ b/scripts/demo-api.js
+@@ -22,6 +22,7 @@
+     listar: chamar((o) => o.listar()),
+     entregues: chamar((o) => o.entregues(30)),
+     agenda: chamar((o) => o.agenda()),
++    lembretes: chamar((o) => o.lembretes()),
+     agendar: chamar((o, d) => o.agendar(d)),
+     chegou: chamar((o, id) => comLinks(o.chegou(id))),
+     desmarcar: chamar((o, id) => o.desmarcar(id)),
+diff --git a/server.js b/server.js
+index 8b4c09c..d3cc458 100644
+--- a/server.js
++++ b/server.js
+@@ -43,6 +43,7 @@ function montarApp({ dbPath, demo } = {}) {
+   app.post("/api/os/:id/pagamento", responder((req) => comLinks(req, oficina.registrarPagamento(req.params.id, (req.body || {}).forma))));
+   app.get("/api/veiculos/:placa/historico", responder((req) => oficina.historico(req.params.placa)));
+   app.get("/api/agenda", responder(() => oficina.agenda()));
++  app.get("/api/agenda/lembretes", responder(() => oficina.lembretes()));
+   app.post("/api/agenda", responder((req) => oficina.agendar(req.body)));
+   app.post("/api/agenda/:id/chegou", responder((req) => comLinks(req, oficina.chegou(req.params.id))));
+   app.delete("/api/agenda/:id", responder((req) => oficina.desmarcar(req.params.id)));
+diff --git a/test/agenda.test.js b/test/agenda.test.js
+index 2d00313..04e43ed 100644
+--- a/test/agenda.test.js
++++ b/test/agenda.test.js
+@@ -62,3 +62,55 @@ test("agenda pela rota: marcar, listar, chegou e desmarcar", async (t) => {
+   assert.strictEqual(del.dados.de_hoje.length, 0);
+   assert.strictEqual((await s.pedir("DELETE", `/api/agenda/${ag.de_hoje[0].id}`)).status, 404);
+ });
++
++test("hora da revisão: carro entregue há 6 meses ou mais, sem OS aberta nem horário marcado, com o lembrete pelo WhatsApp", async () => {
++  let agora = new Date("2026-06-01T10:00:00-03:00");
++  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
++  const entregar = (d) => { const os = o.abrir(d); o.adicionarItem(os.id, { tipo: "servico", descricao: "Troca de óleo", qtd: 1, valor: "150,00" }); o.mudarStatus(os.id, "pronto"); o.registrarPagamento(os.id, "pix"); return os; };
++  entregar({ placa: "AAA1A11", modelo: "Uno 1.0", nome: "Gustavo Reis", telefone: "31944443333", km: 70000, queixa: "Revisão dos 70 mil" });
++  entregar({ placa: "BBB2B22", modelo: "Gol", nome: "Bia", telefone: "", queixa: "Freio" });
++  agora = new Date("2026-07-01T10:00:00-03:00");
++  entregar({ placa: "CCC3C33", modelo: "Ka", nome: "Caio", telefone: "11911112222", queixa: "Óleo" }); // só 5 meses depois
++  entregar({ placa: "DDD4D44", modelo: "Argo", nome: "Dora", telefone: "11933334444", queixa: "Óleo" });
++  agora = new Date("2026-12-10T10:00:00-03:00");
++  assert.deepStrictEqual(o.lembretes().map((l) => l.placa), ["AAA1A11", "BBB2B22"], "5 meses e pouco ainda não; o mais esquecido primeiro");
++  const [uno, gol] = o.lembretes();
++  assert.deepStrictEqual([uno.meses, uno.ultimo_servico, uno.km, uno.placa_vista], [6, "Revisão dos 70 mil", 70000, "AAA1A11"]);
++  assert.strictEqual(new URL(uno.whatsapp_lembrar).searchParams.get("text"),
++    "Olá, Gustavo! Já faz 6 meses da última visita do Uno 1.0 (placa AAA1A11) aqui na oficina.\nQue tal marcar a revisão? É só responder com o melhor dia e horário.");
++  assert.strictEqual(gol.whatsapp_lembrar, null, "sem telefone, sem link");
++  agora = new Date("2027-01-02T10:00:00-03:00");
++  assert.ok(o.lembretes().some((l) => l.placa === "DDD4D44"), "passou de 6 meses: entra");
++  // Voltou (OS aberta) ou já marcou: sai da lista.
++  o.abrir({ placa: "DDD4D44", nome: "Dora", queixa: "Barulho" });
++  o.agendar({ dia: "2027-01-05", hora: "09:00", placa: "aaa-1a11", nome: "Gustavo Reis", servico: "Revisão" });
++  assert.deepStrictEqual(o.lembretes().map((l) => l.placa), ["BBB2B22", "CCC3C33"]);
++  // A rota
++  const { pedir, fechar } = await subir(true);
++  try {
++    const r = await pedir("GET", "/api/agenda/lembretes");
++    assert.strictEqual(r.status, 200);
++    assert.deepStrictEqual(r.dados.map((l) => [l.placa, l.nome, l.meses]), [["UVW7J89", "Gustavo Reis", 7]], "no exemplo: o Uno de 7 meses");
++  } finally { await fechar(); }
++});
++
++test("o primeiro nome da mensagem pula emoji e símbolo: 😀 Zé \"Graxa\" vira Zé, em todas as mensagens do WhatsApp", () => {
++  let agora = new Date("2026-01-01T10:00:00-03:00");
++  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
++  const nome = "😀 \"Zé\" Graxa da Silva";
++  const os = o.abrir({ placa: "abc1d23", modelo: "Fusca", nome, telefone: "11999998888", queixa: "Óleo" });
++  const comItem = o.adicionarItem(os.id, { tipo: "servico", descricao: "Óleo", qtd: 1, valor: "100,00" });
++  const ola = (link) => new URL(link).searchParams.get("text").split("!")[0];
++  assert.strictEqual(ola(comItem.whatsapp_orcamento), "Olá, Zé");
++  o.mudarStatus(os.id, "pronto");
++  assert.strictEqual(ola(o.obter(os.id).whatsapp_pronto), "Olá, Zé");
++  o.registrarPagamento(os.id, "fiado");
++  assert.strictEqual(ola(o.caixa().devendo[0].whatsapp_cobrar), "Olá, Zé");
++  agora = new Date("2026-12-16T10:00:00-03:00");
++  assert.strictEqual(ola(o.lembretes()[0].whatsapp_lembrar), "Olá, Zé");
++  const ag = o.agendar({ dia: "2026-12-17", hora: "09:00", placa: "abc1d23", nome, telefone: "11999998888", servico: "Revisão" });
++  assert.strictEqual(ola(ag.whatsapp_confirmar), "Olá, Zé");
++  // Sem letra nenhuma no nome: cumprimenta sem nome, nunca "Olá, 😀".
++  const so = o.agendar({ dia: "2026-12-17", hora: "10:00", placa: "xyz9k87", nome: "😀😀", telefone: "11999998888", servico: "Revisão" });
++  assert.match(new URL(so.whatsapp_confirmar).searchParams.get("text"), /^Olá! Confirmando/);
++});
+diff --git a/test/congelados/cliente-que-volta.json b/test/congelados/cliente-que-volta.json
+index 89826a7..4debeec 100644
+--- a/test/congelados/cliente-que-volta.json
++++ b/test/congelados/cliente-que-volta.json
+@@ -18,7 +18,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 9,
++          "id": 10,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 0,
+@@ -136,7 +136,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 10,
++          "id": 11,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 0,
+@@ -177,7 +177,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 9,
++          "id": 10,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 0,
+diff --git a/test/congelados/entradas-erradas.json b/test/congelados/entradas-erradas.json
+index c3c5402..dd943a0 100644
+--- a/test/congelados/entradas-erradas.json
++++ b/test/congelados/entradas-erradas.json
+@@ -104,7 +104,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 9,
++          "id": 10,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 0,
+@@ -260,7 +260,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 9,
++          "id": 10,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 1,
+diff --git a/test/congelados/o-curioso.json b/test/congelados/o-curioso.json
+index ab9a3af..dff261a 100644
+--- a/test/congelados/o-curioso.json
++++ b/test/congelados/o-curioso.json
+@@ -18,7 +18,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 9,
++          "id": 10,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 0,
+@@ -59,7 +59,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 9,
++          "id": 10,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 0,
+diff --git a/test/congelados/orcamento-no-limite.json b/test/congelados/orcamento-no-limite.json
+index f6e86a6..4b8ebaa 100644
+--- a/test/congelados/orcamento-no-limite.json
++++ b/test/congelados/orcamento-no-limite.json
+@@ -20,7 +20,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 9,
++          "id": 10,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 0,
+@@ -68,7 +68,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 9,
++          "id": 10,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 0,
+@@ -87,7 +87,7 @@
+           "status_nome": "Em orçamento",
+           "itens": [
+             {
+-              "id": 17,
++              "id": 18,
+               "tipo": "servico",
+               "descricao": "Diagnóstico do câmbio",
+               "qtd": 1.5,
+@@ -107,7 +107,7 @@
+           },
+           "fotos": [],
+           "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+-          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%209%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%0APe%C3%A7as%3A%20R%24%200%2C00%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%20270%2C00*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
++          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%2010%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%0APe%C3%A7as%3A%20R%24%200%2C00%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%20270%2C00*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+           "whatsapp_pronto": null
+         }
+       }
+@@ -126,7 +126,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 9,
++          "id": 10,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 0,
+@@ -145,7 +145,7 @@
+           "status_nome": "Em orçamento",
+           "itens": [
+             {
+-              "id": 17,
++              "id": 18,
+               "tipo": "servico",
+               "descricao": "Diagnóstico do câmbio",
+               "qtd": 1.5,
+@@ -154,7 +154,7 @@
+               "subtotal": 27000
+             },
+             {
+-              "id": 18,
++              "id": 19,
+               "tipo": "peca",
+               "descricao": "Fluido ATF (litro)",
+               "qtd": 4,
+@@ -174,7 +174,7 @@
+           },
+           "fotos": [],
+           "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+-          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%209%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%0APe%C3%A7as%3A%20R%24%20359%2C60%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%20629%2C60*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
++          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%2010%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%0APe%C3%A7as%3A%20R%24%20359%2C60%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%20629%2C60*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+           "whatsapp_pronto": null
+         }
+       }
+@@ -196,7 +196,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 9,
++          "id": 10,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 0,
+@@ -215,7 +215,7 @@
+           "status_nome": "Em orçamento",
+           "itens": [
+             {
+-              "id": 17,
++              "id": 18,
+               "tipo": "servico",
+               "descricao": "Diagnóstico do câmbio",
+               "qtd": 1.5,
+@@ -224,7 +224,7 @@
+               "subtotal": 27000
+             },
+             {
+-              "id": 18,
++              "id": 19,
+               "tipo": "peca",
+               "descricao": "Fluido ATF (litro)",
+               "qtd": 4,
+@@ -233,7 +233,7 @@
+               "subtotal": 35960
+             },
+             {
+-              "id": 19,
++              "id": 20,
+               "tipo": "peca",
+               "descricao": "Corpo de válvulas recondicionado",
+               "qtd": 1,
+@@ -253,7 +253,7 @@
+           },
+           "fotos": [],
+           "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+-          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%209%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%E2%80%A2%20Corpo%20de%20v%C3%A1lvulas%20recondicionado%3A%201%20%C3%97%20R%24%2010.000%2C00%20%3D%20R%24%2010.000%2C00%0A%0APe%C3%A7as%3A%20R%24%2010.359%2C60%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%2010.629%2C60*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
++          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%2010%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%E2%80%A2%20Corpo%20de%20v%C3%A1lvulas%20recondicionado%3A%201%20%C3%97%20R%24%2010.000%2C00%20%3D%20R%24%2010.000%2C00%0A%0APe%C3%A7as%3A%20R%24%2010.359%2C60%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%2010.629%2C60*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+           "whatsapp_pronto": null
+         }
+       }
+@@ -266,7 +266,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 9,
++          "id": 10,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 0,
+@@ -285,7 +285,7 @@
+           "status_nome": "Em orçamento",
+           "itens": [
+             {
+-              "id": 17,
++              "id": 18,
+               "tipo": "servico",
+               "descricao": "Diagnóstico do câmbio",
+               "qtd": 1.5,
+@@ -294,7 +294,7 @@
+               "subtotal": 27000
+             },
+             {
+-              "id": 18,
++              "id": 19,
+               "tipo": "peca",
+               "descricao": "Fluido ATF (litro)",
+               "qtd": 4,
+@@ -314,7 +314,7 @@
+           },
+           "fotos": [],
+           "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+-          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%209%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%0APe%C3%A7as%3A%20R%24%20359%2C60%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%20629%2C60*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
++          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%2010%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%0APe%C3%A7as%3A%20R%24%20359%2C60%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%20629%2C60*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+           "whatsapp_pronto": null
+         }
+       }
+@@ -333,7 +333,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 9,
++          "id": 10,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 0,
+@@ -352,7 +352,7 @@
+           "status_nome": "Em orçamento",
+           "itens": [
+             {
+-              "id": 17,
++              "id": 18,
+               "tipo": "servico",
+               "descricao": "Diagnóstico do câmbio",
+               "qtd": 1.5,
+@@ -361,7 +361,7 @@
+               "subtotal": 27000
+             },
+             {
+-              "id": 18,
++              "id": 19,
+               "tipo": "peca",
+               "descricao": "Fluido ATF (litro)",
+               "qtd": 4,
+@@ -370,7 +370,7 @@
+               "subtotal": 35960
+             },
+             {
+-              "id": 19,
++              "id": 20,
+               "tipo": "peca",
+               "descricao": "Corpo de válvulas recondicionado",
+               "qtd": 1,
+@@ -390,7 +390,7 @@
+           },
+           "fotos": [],
+           "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+-          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%209%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%E2%80%A2%20Corpo%20de%20v%C3%A1lvulas%20recondicionado%3A%201%20%C3%97%20R%24%201.234%2C50%20%3D%20R%24%201.234%2C50%0A%0APe%C3%A7as%3A%20R%24%201.594%2C10%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%201.864%2C10*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
++          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%2010%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%E2%80%A2%20Corpo%20de%20v%C3%A1lvulas%20recondicionado%3A%201%20%C3%97%20R%24%201.234%2C50%20%3D%20R%24%201.234%2C50%0A%0APe%C3%A7as%3A%20R%24%201.594%2C10%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%201.864%2C10*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+           "whatsapp_pronto": null
+         }
+       }
+@@ -406,7 +406,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 9,
++          "id": 10,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 0,
+@@ -425,7 +425,7 @@
+           "status_nome": "Aguardando aprovação",
+           "itens": [
+             {
+-              "id": 17,
++              "id": 18,
+               "tipo": "servico",
+               "descricao": "Diagnóstico do câmbio",
+               "qtd": 1.5,
+@@ -434,7 +434,7 @@
+               "subtotal": 27000
+             },
+             {
+-              "id": 18,
++              "id": 19,
+               "tipo": "peca",
+               "descricao": "Fluido ATF (litro)",
+               "qtd": 4,
+@@ -443,7 +443,7 @@
+               "subtotal": 35960
+             },
+             {
+-              "id": 19,
++              "id": 20,
+               "tipo": "peca",
+               "descricao": "Corpo de válvulas recondicionado",
+               "qtd": 1,
+@@ -463,7 +463,7 @@
+           },
+           "fotos": [],
+           "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+-          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%209%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%E2%80%A2%20Corpo%20de%20v%C3%A1lvulas%20recondicionado%3A%201%20%C3%97%20R%24%201.234%2C50%20%3D%20R%24%201.234%2C50%0A%0APe%C3%A7as%3A%20R%24%201.594%2C10%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%201.864%2C10*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
++          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%2010%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%E2%80%A2%20Corpo%20de%20v%C3%A1lvulas%20recondicionado%3A%201%20%C3%97%20R%24%201.234%2C50%20%3D%20R%24%201.234%2C50%0A%0APe%C3%A7as%3A%20R%24%201.594%2C10%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%201.864%2C10*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+           "whatsapp_pronto": null
+         }
+       }
+@@ -475,7 +475,7 @@
+       "resposta": {
+         "status": 200,
+         "corpo": {
+-          "id": 9,
++          "id": 10,
+           "codigo": "‹ignorado›",
+           "aprovada_em": null,
+           "estoque_baixado": 0,
+@@ -494,7 +494,7 @@
+           "status_nome": "Aguardando aprovação",
+           "itens": [
+             {
+-              "id": 17,
++              "id": 18,
+               "tipo": "servico",
+               "descricao": "Diagnóstico do câmbio",
+               "qtd": 1.5,
+@@ -503,7 +503,7 @@
+               "subtotal": 27000
+             },
+             {
+-              "id": 18,
++              "id": 19,
+               "tipo": "peca",
+               "descricao": "Fluido ATF (litro)",
+               "qtd": 4,
+@@ -512,7 +512,7 @@
+               "subtotal": 35960
+             },
+             {
+-              "id": 19,
++              "id": 20,
+               "tipo": "peca",
+               "descricao": "Corpo de válvulas recondicionado",
+               "qtd": 1,
+@@ -532,7 +532,7 @@
+           },
+           "fotos": [],
+           "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+-          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%209%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%E2%80%A2%20Corpo%20de%20v%C3%A1lvulas%20recondicionado%3A%201%20%C3%97%20R%24%201.234%2C50%20%3D%20R%24%201.234%2C50%0A%0APe%C3%A7as%3A%20R%24%201.594%2C10%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%201.864%2C10*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
++          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%2010%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%E2%80%A2%20Corpo%20de%20v%C3%A1lvulas%20recondicionado%3A%201%20%C3%97%20R%24%201.234%2C50%20%3D%20R%24%201.234%2C50%0A%0APe%C3%A7as%3A%20R%24%201.594%2C10%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%201.864%2C10*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+           "whatsapp_pronto": null
+         }
+       }
+diff --git a/test/e2e-agenda.js b/test/e2e-agenda.js
+index 0cb9abb..6b96c2f 100644
+--- a/test/e2e-agenda.js
++++ b/test/e2e-agenda.js
+@@ -49,4 +49,29 @@ module.exports = async function (page) {
+     await page.waitForSelector(".grupo");
+     assert.strictEqual(await page.$("#agenda-hoje"), null, "ninguém mais na agenda de hoje");
+   });
++
++  await conferir("lembrete de revisão", async () => {
++    await page.evaluate(() => { location.hash = "#/agenda"; });
++    await page.waitForSelector(".lembrete");
++    assert.match(await page.textContent("#titulo-revisao"), /Hora da revisão\s*1/);
++    const uno = ".lembrete:has-text('UVW7J89')";
++    assert.match(await page.textContent(uno), /há 7 meses[\s\S]*Uno 1\.0 2015 · Gustavo Reis[\s\S]*Última vez: Revisão dos 70 mil km/);
++    const link = new URL(await page.getAttribute(`${uno} a[href^='https://wa.me']`, "href"));
++    assert.strictEqual(link.pathname, "/5531944443333");
++    assert.match(link.searchParams.get("text"), /^Olá, Gustavo! Já faz 7 meses da última visita do Uno 1\.0 2015 \(placa UVW7J89\)/);
++    const [modelo, ultima] = await page.$$eval(`${uno} .modelo, ${uno} .queixa`, (l) => l.map((e) => e.getBoundingClientRect()));
++    assert.ok(ultima.top >= modelo.bottom - 1, "a última vez fica embaixo do modelo, não na mesma linha");
++    assert.notStrictEqual(await page.$eval(uno, (e) => getComputedStyle(e).borderTopStyle), "none", "o lembrete é um cartão, como os horários");
++    await semRolagemLateral(page);
++    await alvosGrandes(page);
++    // Marcar na agenda: o formulário já vem com o carro e o cliente; falta só o dia e a hora.
++    await page.click(`${uno} [data-marcar]`);
++    assert.strictEqual(await page.evaluate(() => document.activeElement.id), "ag-hora");
++    assert.deepStrictEqual(await page.$$eval("#ag-placa, #ag-nome, #ag-telefone, #ag-servico", (l) => l.map((e) => e.value)),
++      ["UVW7J89", "Gustavo Reis", "31944443333", "Revisão"]);
++    await page.fill("#ag-hora", "17:45");
++    await page.click("#form-agenda button[type=submit]");
++    await page.waitForSelector(".horario:has-text('UVW7J89')");
++    assert.strictEqual(await page.$(".lembrete"), null, "marcou: sai da hora da revisão");
++  });
+ };

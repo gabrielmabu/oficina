@@ -22,6 +22,7 @@
     listar: chamar((o) => o.listar()),
     entregues: chamar((o) => o.entregues(30)),
     agenda: chamar((o) => o.agenda()),
+    lembretes: chamar((o) => o.lembretes()),
     agendar: chamar((o, d) => o.agendar(d)),
     chegou: chamar((o, id) => comLinks(o.chegou(id))),
     desmarcar: chamar((o, id) => o.desmarcar(id)),

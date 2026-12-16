@@ -24,6 +24,7 @@
     mudarStatus: (id, status) => chamar("POST", "/api/os/" + id + "/status", { status }),
     historico: (placa) => chamar("GET", "/api/veiculos/" + encodeURIComponent(placa) + "/historico"),
     agenda: () => chamar("GET", "/api/agenda"),
+    lembretes: () => chamar("GET", "/api/agenda/lembretes"),
     agendar: (d) => chamar("POST", "/api/agenda", d),
     chegou: (id) => chamar("POST", "/api/agenda/" + id + "/chegou"),
     desmarcar: (id) => chamar("DELETE", "/api/agenda/" + id),

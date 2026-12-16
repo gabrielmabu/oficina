@@ -4,7 +4,7 @@
   const { tela, esc, abas, mostrar, falha } = window.Rampa;
 
   async function agenda() {
-    const { hoje, dias } = await API.agenda();
+    const [{ hoje, dias }, lembretes] = await Promise.all([API.agenda(), API.lembretes()]);
     const cartao = (a) => `
       <li class="horario" data-agendamento="${a.id}">
         <span class="linha1"><strong class="hora">${esc(a.hora)}</strong><strong class="placa">${icone("carro")}${esc(a.placa_vista)}</strong></span>
@@ -23,6 +23,19 @@
           <ul class="cartoes">${d.itens.map(cartao).join("")}</ul>
         </section>`).join("")
         : `<section class="vazio"><p>Ninguém marcado pros próximos 14 dias.</p><p>Marque abaixo quando um cliente ligar.</p></section>`}
+      ${lembretes.length ? `<section class="revisao" aria-labelledby="titulo-revisao">
+          <h2 id="titulo-revisao">Hora da revisão <span class="contagem">${lembretes.length}</span></h2>
+          <p class="dica">Não voltam há 6 meses ou já rodaram uns 10 mil km (pela média de cada carro). Um lembrete traz o cliente de volta.</p>
+          <ul class="cartoes">${lembretes.map((l, i) => `<li class="lembrete" data-lembrete="${i}">
+            <span class="linha1"><strong class="placa">${icone("carro")}${esc(l.placa_vista)}</strong><span class="meses">há ${l.meses} ${l.meses === 1 ? "mês" : "meses"}${l.pelos_km ? ` · ${esc(l.km_rodado_visto)}` : ""}</span></span>
+            <span class="modelo">${esc(l.modelo || "Veículo")} · ${esc(l.nome)}</span>
+            ${l.ultimo_servico ? `<span class="queixa">${icone("relato", 18)}Última vez: ${esc(l.ultimo_servico)}</span>` : ""}
+            <span class="acoes-horario">
+              ${l.whatsapp_lembrar ? `<a class="botao botao-claro" href="${esc(l.whatsapp_lembrar)}" target="_blank" rel="noopener">${icone("mensagem")}Lembrar pelo WhatsApp</a>` : ""}
+              <button type="button" class="botao botao-claro" data-marcar="${i}">${icone("calendario")}Marcar na agenda</button>
+            </span>
+          </li>`).join("")}</ul>
+        </section>` : ""}
       <p id="erro-agenda" class="erro" role="alert" hidden></p>
       <form id="form-agenda" class="formulario" aria-labelledby="titulo-agendar" novalidate>
         <h2 id="titulo-agendar">Marcar horário</h2>
@@ -57,6 +70,13 @@
       catch (e) { erro("erro-agenda", e); b.disabled = false; }
     }));
     const form = document.getElementById("form-agenda");
+    tela.querySelectorAll("[data-marcar]").forEach((b) => b.addEventListener("click", () => {
+      const l = lembretes[b.dataset.marcar];
+      const campos = { placa: l.placa_vista, modelo: l.modelo || "", nome: l.nome, telefone: l.telefone || "", servico: "Revisão" };
+      for (const [k, v] of Object.entries(campos)) form.elements[k].value = v;
+      form.scrollIntoView({ block: "start" });
+      document.getElementById("ag-hora").focus();
+    }));
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const botao = form.querySelector("button[type=submit]");

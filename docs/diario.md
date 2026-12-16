@@ -2,6 +2,20 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-16 — rodada 24: Hora da revisão pelos km (Dev + Produto)
+
+- **Feito:** o lembrete de revisão também pega quem, pela média de km por mês do próprio carro (as visitas entregues com km), já rodou uns 10 mil km desde a última visita, mesmo antes dos 6 meses. O cartão mostra "há 3 meses · uns 14.900 km" e a mensagem do WhatsApp fala da troca de óleo. Com uma visita só, ou com km que desceu (digitado errado), vale só a regra dos 6 meses. O exemplo ganhou um Polo de motorista de aplicativo (os 4 casos do `repetir` andaram +2 no número da OS: congelados de propósito).
+- **Produto:** capacidade nova no estudo, `comissao-mecanico` (Una e Actana listam comissão por mecânico): cobertura 100% → 97% (35 de 36). O primeiro pedaço, "Produção por mecânico", subiu pra Prioridade alta.
+- **Pra olhar:** no cartão do Polo, "há 3 meses · uns 14.900 km" quebra pra uma segunda linha (cabe sem cortar; o e2e mede).
+- **Prova:** `verificar` verde (41 testes do servidor, 51 conferências), portão PASSA (`docs/evolucao/2026-12-16-1044-dev`).
+
+## 2026-12-16 — rodada 23: Hora da revisão (Dev + Teste)
+
+- **Feito:** na Agenda, a seção "Hora da revisão" lista quem não volta há 6 meses ou mais (sem OS aberta e sem horário marcado, o mais esquecido primeiro), com "Lembrar pelo WhatsApp" (mensagem pronta) e "Marcar na agenda" (preenche placa, cliente, telefone e serviço — falta só dia e hora; marcou, sai da lista). Rota `GET /api/agenda/lembretes`. O exemplo ganhou um Uno de 7 meses atrás (os 4 casos do `repetir` andaram +1 no número da OS: congelados de propósito).
+- **Teste (persona "O curioso"):** nome com emoji na frente cumprimentava "Olá, 😀!" nas 5 mensagens do WhatsApp — [issue #2](https://github.com/gabrielmabu/oficina/issues/2), consertado com uma função só (`primeiroNome`); teste que falhava antes em `test/agenda.test.js`.
+- **Dev:** o cartão do lembrete saiu sem moldura, com o modelo e a última visita na mesma linha; o e2e agora mede (falhava antes do CSS).
+- **Prova:** `verificar` verde (40 testes do servidor, 51 conferências), portão PASSA (`docs/evolucao/2026-12-16-0946-dev`). `lembrete-revisao` virou "tem" no `capacidades.json` com a prova "lembrete de revisão". Os 10 mil km ficaram pro segundo pedaço (Prioridade média).
+
 ## 2026-12-16 11:41 — Agenda de entrada de veículos (Dev + Produto)
 
 - **O que entrou:** a aba **Agenda** (as abas viraram Pátio, Entregues, Estoque e Agenda, a 14px, e cabem em 327px):
