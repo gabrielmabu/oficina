@@ -311,7 +311,7 @@ else if (typeof exports === 'object'){
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  function semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca }) {
+  function semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar }) {
     if (db.get("SELECT COUNT(*) AS n FROM ordens", []).n > 0) return;
     const os1 = abrir({ placa: "RIO2A18", modelo: "Onix 1.0 2021", nome: "Mariana Souza", telefone: "21987654321", km: 48210, queixa: "Barulho no freio dianteiro ao parar" });
     adicionarItem(os1.id, { tipo: "peca", descricao: "Pastilha de freio dianteira (jogo)", qtd: 1, valor: "189,90" });
@@ -361,9 +361,96 @@ else if (typeof exports === 'object'){
     adicionarItem(hoje.id, { tipo: "servico", descricao: "Troca da lâmpada", qtd: 1, valor: "50,00" });
     mudarStatus(hoje.id, "pronto");
     registrarPagamento(hoje.id, "dinheiro");
+    // A agenda: um carro mais tarde hoje e dois amanhã.
+    const dia = (n) => new Date(relogio().getTime() - 3 * 36e5 + n * 864e5).toISOString().slice(0, 10);
+    agendar({ dia: dia(0), hora: "16:30", placa: "JKL3G21", modelo: "Corsa 1.4 2012", nome: "Paulo Nunes", telefone: "11955554444", servico: "Troca de óleo e filtro" });
+    agendar({ dia: dia(1), hora: "08:00", placa: "RIO2A18", modelo: "Onix 1.0 2021", nome: "Mariana Souza", telefone: "21987654321", servico: "Revisão dos 50 mil km" });
+    agendar({ dia: dia(1), hora: "10:30", placa: "MNO4H56", modelo: "Sandero 1.6 2016", nome: "Rita Campos", telefone: "", servico: "Barulho na suspensão dianteira" });
   }
 
   return { semear };
+});
+
+;
+// A agenda da oficina: quem vem quando, o que vai fazer, a confirmação pelo WhatsApp e, quando o carro chega, a OS.
+// O dia e a hora são os de Brasília, guardados como texto ("2026-12-17" e "08:30"). Nada aqui sabe de HTTP nem de tela.
+(function (raiz, fabrica) {
+  if (typeof module === "object" && module.exports) module.exports = fabrica();
+  else raiz.OficinaAgenda = fabrica();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+  const DIAS_A_FRENTE = 14;
+
+  function criar({ db, relogio, ErroOficina, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp }) {
+    db.exec(`CREATE TABLE IF NOT EXISTS agendamentos (id INTEGER PRIMARY KEY, dia TEXT NOT NULL, hora TEXT NOT NULL, placa TEXT NOT NULL,
+      modelo TEXT NOT NULL DEFAULT '', nome TEXT NOT NULL, telefone TEXT NOT NULL DEFAULT '', servico TEXT NOT NULL, os_id INTEGER, criado_em TEXT NOT NULL)`);
+    const hoje = () => new Date(relogio().getTime() - 3 * 36e5).toISOString().slice(0, 10);
+    const somar = (dia, n) => new Date(Date.parse(dia + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+    const diaVisto = (dia) => {
+      const d = new Date(dia + "T12:00:00Z");
+      const curto = `${SEMANA[d.getUTCDay()]}, ${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+      return dia === hoje() ? `hoje, ${curto}` : dia === somar(hoje(), 1) ? `amanhã, ${curto}` : curto;
+    };
+    const mensagem = (a) => [
+      `Olá, ${a.nome.split(" ")[0]}! Confirmando o seu horário na oficina: ${diaVisto(a.dia)}, às ${a.hora}, com o ${a.modelo || "veículo"} (placa ${mostrarPlaca(a.placa)}) — ${a.servico}.`,
+      "Se precisar mudar, é só responder aqui. Até lá!",
+    ].join("\n");
+    const enfeitar = (a) => ({ ...a, placa_vista: mostrarPlaca(a.placa), dia_visto: diaVisto(a.dia), whatsapp_confirmar: linkWhatsapp(a.telefone, mensagem(a)) });
+
+    function agendar(d = {}) {
+      const dia = String(d.dia || ""), hora = String(d.hora || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || Number.isNaN(Date.parse(dia + "T12:00:00Z")) || new Date(dia + "T12:00:00Z").toISOString().slice(0, 10) !== dia)
+        throw new ErroOficina("Escolha o dia da visita.");
+      if (dia < hoje()) throw new ErroOficina("Esse dia já passou. Escolha hoje ou um dia que vem.");
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) throw new ErroOficina("Escolha a hora da visita (ex.: 08:30).");
+      const placa = normalizarPlaca(d.placa);
+      if (!placa) throw new ErroOficina("Confira a placa: são 3 letras e 4 números (ABC-1234) ou o padrão Mercosul (ABC1D23).");
+      const nome = texto(d.nome, 80);
+      if (!nome) throw new ErroOficina("Escreva o nome do cliente.");
+      const servico = texto(d.servico, 200);
+      if (!servico) throw new ErroOficina("Escreva o que o cliente quer fazer (ex.: revisão dos 40 mil).");
+      const telefone = String(d.telefone || "").replace(/\D/g, "").slice(0, 13);
+      if (telefone && telefone.length < 10) throw new ErroOficina("O telefone precisa do DDD e do número (ex.: 11 98765-4321).");
+      const id = db.run("INSERT INTO agendamentos (dia, hora, placa, modelo, nome, telefone, servico, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [dia, hora, placa, texto(d.modelo, 60), nome, telefone, servico, relogio().toISOString()]).id;
+      return pegar(id);
+    }
+    function pegar(id) {
+      const a = db.get("SELECT * FROM agendamentos WHERE id = ?", [Number(id)]);
+      if (!a) throw new ErroOficina("Esse horário não está mais na agenda.", 404);
+      return enfeitar(a);
+    }
+    // De hoje até duas semanas pra frente, só quem ainda não chegou, por dia e hora.
+    function agenda() {
+      const ate = somar(hoje(), DIAS_A_FRENTE);
+      const lista = db.all("SELECT * FROM agendamentos WHERE os_id IS NULL AND dia >= ? AND dia <= ? ORDER BY dia, hora, id", [hoje(), ate]).map(enfeitar);
+      const dias = [];
+      for (const a of lista) {
+        if (!dias.length || dias[dias.length - 1].dia !== a.dia) dias.push({ dia: a.dia, dia_visto: a.dia_visto, itens: [] });
+        dias[dias.length - 1].itens.push(a);
+      }
+      return { hoje: hoje(), dias, de_hoje: lista.filter((a) => a.dia === hoje()) };
+    }
+    // O carro chegou: a OS abre com o que já se sabia, e o horário sai da agenda.
+    function chegou(id) {
+      const a = pegar(id);
+      if (a.os_id) throw new ErroOficina(`Esse carro já chegou: a OS ${a.os_id} foi aberta.`);
+      const os = abrir({ placa: a.placa, modelo: a.modelo, nome: a.nome, telefone: a.telefone, queixa: a.servico });
+      db.run("UPDATE agendamentos SET os_id = ? WHERE id = ? AND os_id IS NULL", [os.id, a.id]);
+      return os;
+    }
+    function desmarcar(id) {
+      const a = pegar(id);
+      if (a.os_id) throw new ErroOficina("Esse carro já chegou: o horário não sai mais da agenda.");
+      db.run("DELETE FROM agendamentos WHERE id = ?", [a.id]);
+      return agenda();
+    }
+    return { agendar, agenda, chegou, desmarcar };
+  }
+
+  return { criar };
 });
 
 ;
@@ -371,9 +458,9 @@ else if (typeof exports === 'object'){
 // do navegador (sql.js) — quem chama entrega um "banco" com exec(sql), all(sql, params), get(sql, params) e
 // run(sql, params) → { id }. Nada aqui sabe de HTTP nem de tela.
 (function (raiz, fabrica) {
-  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./dinheiro"), require("./exemplo"));
-  else raiz.Oficina = fabrica(raiz.OficinaDinheiro, raiz.OficinaExemplo);
-})(typeof self !== "undefined" ? self : this, function (Dinheiro, Exemplo) {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./dinheiro"), require("./exemplo"), require("./agenda"));
+  else raiz.Oficina = fabrica(raiz.OficinaDinheiro, raiz.OficinaExemplo, raiz.OficinaAgenda);
+})(typeof self !== "undefined" ? self : this, function (Dinheiro, Exemplo, Agenda) {
   "use strict";
 
   const STATUS = [
@@ -750,9 +837,11 @@ else if (typeof exports === 'object'){
     }
 
     // Os dados de exemplo (o pátio de um dia comum) moram em lib/exemplo.js.
-    const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca });
+    // A agenda (lib/agenda.js): quem vem quando; quando o carro chega, abre a OS por aqui.
+    const { agendar, agenda, chegou, desmarcar } = Agenda.criar({ db, relogio, ErroOficina, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp });
+    const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar });
 
-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
+    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, semear };
   }
 
   return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, mensagemCobranca, enfeitar };
@@ -782,6 +871,10 @@ else if (typeof exports === 'object'){
   window.API = {
     listar: chamar((o) => o.listar()),
     entregues: chamar((o) => o.entregues(30)),
+    agenda: chamar((o) => o.agenda()),
+    agendar: chamar((o, d) => o.agendar(d)),
+    chegou: chamar((o, id) => comLinks(o.chegou(id))),
+    desmarcar: chamar((o, id) => o.desmarcar(id)),
     caixa: chamar((o) => o.caixa()),
     relatorio: chamar((o, mes) => o.relatorio(mes)),
     abrir: chamar((o, d) => o.abrir(d)),

@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const { tela, esc, reais, telVisto, qtdVista, abas, mostrar, falha } = window.Rampa;
-  const { entregues, estoque } = window.Rampa.telas;
+  const { entregues, estoque, agenda } = window.Rampa.telas;
   document.getElementById("nova-os").innerHTML = icone("mais") + "Nova OS";
 
   // O próximo passo de cada andamento: o botão principal da ordem.
@@ -16,7 +16,8 @@
 
   // ---------- Pátio ----------
   async function patio() {
-    const { grupos, abertas } = await API.listar();
+    const [{ grupos, abertas }, ag] = await Promise.all([API.listar(), API.agenda()]);
+    const agendaHoje = ag.de_hoje.length ? `<a class="agenda-hoje" id="agenda-hoje" href="#/agenda">${icone("calendario")}<span><strong>Hoje na agenda:</strong> ${ag.de_hoje.map((a) => `${esc(a.hora)} ${esc(a.modelo ? a.modelo.split(" ")[0] : a.placa_vista)}`).join(", ")}</span></a>` : "";
     if (!abertas) {
       mostrar(`${abas("patio")}<h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
         <label for="placa-busca">Histórico pela placa</label>
@@ -36,7 +37,7 @@
     mostrar(`${abas("patio")}<div class="titulo-com-desenho"><h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1>${ilustracao("elevador", 96)}</div><form id="busca-placa" class="busca" role="search" novalidate>
         <label for="placa-busca">Histórico pela placa</label>
         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
-      </form>${blocos}`, "Pátio");
+      </form>${agendaHoje}${blocos}`, "Pátio");
     ligarBusca();
   }
 
@@ -342,7 +343,7 @@
     const h = location.hash.replace(/^#/, "") || "/";
     const m = h.match(/^\/os\/(\d+)$/);
     const p = h.match(/^\/placa\/([^/]*)$/);
-    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : h === "/entregues" ? entregues() : h === "/estoque" ? estoque() : patio();
+    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : h === "/entregues" ? entregues() : h === "/estoque" ? estoque() : h === "/agenda" ? agenda() : patio();
     Promise.resolve(feito).catch(falha).then(() => window.scrollTo(0, 0));
   }
   window.addEventListener("hashchange", rotear);

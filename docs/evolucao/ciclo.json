@@ -1,5 +1,5 @@
 {
-  "topo": "(arquitetura) Dividir antes dos 600: `test/api.test.js` em os/dinheiro/estoque, `public/app.js` em app + telas-dinheiro, o caixa e o relatór",
-  "rodadas": 20,
+  "topo": "(produto) Agenda de entrada de veículos (agenda).",
+  "rodadas": 21,
   "vezes": 1
 }

@@ -2,6 +2,25 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-16 11:41 — Agenda de entrada de veículos (Dev + Produto)
+
+- **O que entrou:** a aba **Agenda** (as abas viraram Pátio, Entregues, Estoque e Agenda, a 14px, e cabem em 327px):
+  quem vem nos próximos 14 dias, por dia ("hoje", "amanhã", "sexta, 18/12") e hora; **Marcar horário** (dia, hora,
+  placa, modelo, cliente, WhatsApp, o que vai fazer); **Confirmar pelo WhatsApp** com a mensagem pronta;
+  **Chegou: abrir a OS** (só no dia) abre a ordem com placa, cliente, telefone e o serviço como relato, e tira o
+  horário da agenda; **Desmarcar** pergunta antes. No pátio, "Hoje na agenda: 16:30 Corsa" leva pra agenda. As regras
+  moram em `lib/agenda.js`; a tela em `public/telas-agenda.js`.
+- **Dados de exemplo:** um Corsa hoje às 16:30, o Onix e um Sandero (sem telefone) amanhã.
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/agenda`
+- **Prova:** `node loop/cli.js verificar` — tudo verde (37 testes do servidor, 49 conferências no navegador, com
+  "agenda de entrada" no servidor e na demonstração). Dia que já passou, dia que não existe (30/02), hora errada e
+  telefone curto voltam frase inteira; o dia vira à meia-noite de Brasília. Portão PASSA. Agenda virou "tem":
+  cobertura 89% → 94%.
+- **Pego no print, antes do commit:** o campo do dia invadia o da hora em 327px (a data do navegador tem largura
+  mínima). Conferência escrita primeiro (falhou: "até 185px … de 168px"), consertado com `min-width: 0`.
+- **Produto:** o lembrete de revisão (a última capacidade que falta, fora a nota fiscal bloqueada) subiu pra
+  Prioridade alta.
+
 ## 2026-12-16 10:41 — Arquivos divididos por assunto (Dev + Designer)
 
 - **O que mudou:** arrumação sem mudar o que o app faz (proposta do arquiteto "dividir antes dos 600"):

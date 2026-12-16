@@ -9,7 +9,7 @@ const sqljs = path.dirname(require.resolve("sql.js/dist/sql-wasm.js"));
 
 fs.rmSync(saida, { recursive: true, force: true });
 fs.mkdirSync(saida, { recursive: true });
-for (const f of ["comum.js", "telas-dinheiro.js", "app.js", "aprovar.js", "icones.js", "ilustracoes.js", "estilo.css"]) fs.copyFileSync(path.join(raiz, "public", f), path.join(saida, f));
+for (const f of ["comum.js", "telas-dinheiro.js", "telas-agenda.js", "app.js", "aprovar.js", "icones.js", "ilustracoes.js", "estilo.css"]) fs.copyFileSync(path.join(raiz, "public", f), path.join(saida, f));
 fs.copyFileSync(path.join(sqljs, "sql-wasm.wasm"), path.join(saida, "sql-wasm.wasm"));
 const html = fs.readFileSync(path.join(raiz, "public", "index.html"), "utf8")
   .replace("<main", '<p class="faixa-demo">Demonstração: os dados são de exemplo e voltam ao começo quando a página recarrega.</p>\n  <main');
@@ -21,6 +21,7 @@ fs.writeFileSync(path.join(saida, "api.js"), [
   fs.readFileSync(path.join(sqljs, "sql-wasm.js"), "utf8"),
   fs.readFileSync(path.join(raiz, "lib", "dinheiro.js"), "utf8"),
   fs.readFileSync(path.join(raiz, "lib", "exemplo.js"), "utf8"),
+  fs.readFileSync(path.join(raiz, "lib", "agenda.js"), "utf8"),
   fs.readFileSync(path.join(raiz, "lib", "oficina.js"), "utf8"),
   fs.readFileSync(path.join(__dirname, "demo-api.js"), "utf8"),
 ].join("\n;\n"));

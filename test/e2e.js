@@ -13,6 +13,7 @@ async function caminhoDaOficina(page, base) {
   await require("./e2e-ordem")(page, base);
   await require("./e2e-dinheiro")(page, base);
   await require("./e2e-bancada")(page, base);
+  await require("./e2e-agenda")(page, base);
 }
 
 (async () => {

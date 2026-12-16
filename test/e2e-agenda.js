@@ -1,0 +1,52 @@
+// A agenda: quem vem hoje aparece no pátio; marcar um horário, confirmar, "chegou" abre a OS, e desmarcar pergunta antes.
+const { assert, conferir, semRolagemLateral, alvosGrandes } = require("./e2e-ajuda");
+
+module.exports = async function (page) {
+  await conferir("agenda de entrada", async () => {
+    await page.evaluate(() => { location.hash = "#/"; });
+    await page.waitForSelector("#agenda-hoje");
+    assert.match(await page.textContent("#agenda-hoje"), /Hoje na agenda: 16:30 Corsa/);
+    await page.click("#agenda-hoje");
+    await page.waitForSelector("#form-agenda");
+    assert.strictEqual(await page.getAttribute(".abas a[href='#/agenda']", "aria-current"), "page");
+    const dias = await page.$$eval(".dia-agenda h2", (l) => l.map((h) => h.textContent));
+    assert.match(dias[0], /^hoje, /);
+    assert.match(dias[1], /^amanhã, /);
+    assert.match(await page.textContent(".horario:has-text('Sandero')"), /10:30[\s\S]*MNO4H56[\s\S]*Rita Campos[\s\S]*Barulho na suspensão/);
+    assert.strictEqual(await page.$(".horario:has-text('Sandero') a[href^='https://wa.me']"), null, "sem telefone, sem WhatsApp");
+    assert.strictEqual(await page.$(".horario:has-text('Sandero') [data-chegou]"), null, "amanhã ainda não chega");
+    const [dia, hora] = await page.$$eval("#ag-dia, #ag-hora", (l) => l.map((e) => e.getBoundingClientRect()));
+    assert.ok(dia.right <= hora.left, `o campo do dia (até ${Math.round(dia.right)}px) não invade o da hora (de ${Math.round(hora.left)}px)`);
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
+    // Marcar sem o que vai fazer: frase inteira.
+    await page.fill("#ag-hora", "17:15");
+    await page.fill("#ag-placa", "def-4g56");
+    await page.fill("#ag-nome", "Caio Prado");
+    await page.click("#form-agenda button[type=submit]");
+    await page.waitForSelector("#erro-agendar:not([hidden])");
+    assert.match(await page.textContent("#erro-agendar"), /Escreva o que o cliente quer fazer/);
+    await page.fill("#ag-telefone", "11 91234-5678");
+    await page.fill("#ag-servico", "Alinhamento e balanceamento");
+    await page.click("#form-agenda button[type=submit]");
+    await page.waitForSelector(".horario:has-text('DEF4G56')");
+    const hoje = await page.$$eval(".dia-agenda:first-of-type .hora", (l) => l.map((x) => x.textContent));
+    assert.deepStrictEqual(hoje, ["16:30", "17:15"], "o novo entra na ordem da hora");
+    assert.match(await page.getAttribute(".horario:has-text('DEF4G56') a[href^='https://wa.me']", "href"), /^https:\/\/wa\.me\/5511912345678\?text=Ol%C3%A1%2C%20Caio/);
+    // Desmarcar pergunta antes; cancelando, fica.
+    page.once("dialog", (d) => d.dismiss());
+    await page.click(".horario:has-text('Corsa') [data-desmarcar]");
+    assert.ok(await page.$(".horario:has-text('Corsa')"), "cancelou: o horário fica");
+    page.once("dialog", (d) => { assert.match(d.message(), /Desmarcar 16:30 de Paulo Nunes\?/); d.accept(); });
+    await page.click(".horario:has-text('Corsa') [data-desmarcar]");
+    await page.waitForFunction(() => !document.querySelector(".horario[data-agendamento] .modelo") || ![...document.querySelectorAll(".horario")].some((h) => h.textContent.includes("Corsa")));
+    // O carro chegou: abre a OS com o que já se sabia.
+    await page.click(".horario:has-text('DEF4G56') [data-chegou]");
+    await page.waitForSelector(".cabeca-os");
+    assert.match(await page.textContent(".cabeca-os h1"), /DEF4G56/);
+    assert.match(await page.textContent(".cabeca-os"), /Caio Prado[\s\S]*Alinhamento e balanceamento/);
+    await page.evaluate(() => { location.hash = "#/"; });
+    await page.waitForSelector(".grupo");
+    assert.strictEqual(await page.$("#agenda-hoje"), null, "ninguém mais na agenda de hoje");
+  });
+};

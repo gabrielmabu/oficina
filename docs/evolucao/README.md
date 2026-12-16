@@ -3,6 +3,26 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-16 08:45 — Dev + Produto: Agenda de entrada de veículos
+
+Commit `aee47e7 (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Produto: cobertura do ramo 89% → 94% (33 de 35 pontos), essenciais 9 de 9; o lembrete de revisão subiu pra Prioridade alta.
+
+**Implementado**
+
+- Nova aba Agenda: quem vem nos próximos 14 dias, por dia e hora; marcar um horário (dia, hora, placa, cliente, WhatsApp, o que vai fazer); Confirmar pelo WhatsApp com a mensagem pronta; Chegou: abrir a OS já com placa, cliente e o serviço; Desmarcar pergunta antes. No pátio, Hoje na agenda mostra quem vem hoje.
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 3065 linhas · maior arquivo lib/oficina.js (393) · 37 testes do servidor · 26 conferências no navegador · 23 rotas (0 sem teste aparente)
+
+**Código:** +523 −34 em 24 arquivo(s) ([o que mudou](2026-12-16-0845-dev/mudancas.diff))
+
+<img src="2026-12-16-0845-dev/1-patio.jpg" width="160" alt="Pátio"> <img src="2026-12-16-0845-dev/6-entregues.jpg" width="160" alt="Entregues"> <img src="2026-12-16-0845-dev/7-estoque.jpg" width="160" alt="Estoque"> <img src="2026-12-16-0845-dev/8-agenda.jpg" width="160" alt="Agenda">
+
 ## 2026-12-16 07:44 — Dev + Designer: Arquivos divididos por assunto
 
 Commit `4373d8f (a rodada sobe no commit seguinte)`

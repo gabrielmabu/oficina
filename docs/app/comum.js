@@ -7,8 +7,8 @@
   const telVisto = (t) => (/^\d{10,11}$/.test(t) ? `(${t.slice(0, 2)}) ${t.slice(2, -4)}-${t.slice(-4)}` : t);
   const qtdVista = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
 
-  // As abas do alto: o pátio, as entregues e o estoque.
-  const ABAS = [["patio", "#/", "No pátio"], ["entregues", "#/entregues", "Entregues"], ["estoque", "#/estoque", "Estoque"]];
+  // As abas do alto: o pátio, as entregues, o estoque e a agenda.
+  const ABAS = [["patio", "#/", "Pátio"], ["entregues", "#/entregues", "Entregues"], ["estoque", "#/estoque", "Estoque"], ["agenda", "#/agenda", "Agenda"]];
   const abas = (atual) => `<nav class="abas" aria-label="Seções da oficina">${ABAS.map(([id, href, nome]) => `<a href="${href}"${id === atual ? ' aria-current="page"' : ""}>${nome}</a>`).join("")}</nav>`;
 
   function mostrar(html, titulo) {

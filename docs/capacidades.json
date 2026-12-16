@@ -228,11 +228,12 @@
       "problema": "Fila no portão de manhã e box parado à tarde",
       "apps_com": 6,
       "reclamada": 0,
-      "estado": "falta",
+      "estado": "tem",
       "fontes": [
         "tekmetric",
         "comparativo-br"
-      ]
+      ],
+      "prova": "agenda de entrada"
     },
     {
       "id": "lembrete-revisao",

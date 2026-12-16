@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-16T10:46:22.121Z",
+  "atualizado": "2026-12-16T11:45:43.501Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,8 +19,9 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 20,
+      "rodadas": 21,
       "pastas": [
+        "2026-12-16-0845-dev",
         "2026-12-16-0744-dev",
         "2026-12-16-0648-dev",
         "2026-12-16-0543-dev",
@@ -43,9 +44,9 @@
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Arquivos divididos por assunto",
-        "data": "2026-12-16T10:44:37.833Z",
-        "pasta": "2026-12-16-0744-dev",
+        "titulo": "Agenda de entrada de veículos",
+        "data": "2026-12-16T11:45:34.348Z",
+        "pasta": "2026-12-16-0845-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -75,17 +76,18 @@
     {
       "papel": "Produto",
       "faz": "Pesquisa o que falta no produto e põe no backlog com o critério de pronto.",
-      "rodadas": 4,
+      "rodadas": 5,
       "pastas": [
+        "2026-12-16-0845-dev",
         "2026-12-16-0442-dev",
         "2026-12-16-0042-dev",
         "2026-12-15-2042-dev",
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Desfazer o item tirado do orçamento",
-        "data": "2026-12-16T07:42:45.290Z",
-        "pasta": "2026-12-16-0442-dev",
+        "titulo": "Agenda de entrada de veículos",
+        "data": "2026-12-16T11:45:34.348Z",
+        "pasta": "2026-12-16-0845-dev",
         "print": "1-patio.jpg"
       },
       "placar": null

@@ -236,6 +236,20 @@
             "esperar": "#resumo-estoque"
           }
         ]
+      },
+      {
+        "arquivo": "8-agenda.jpg",
+        "nome": "Agenda",
+        "aparelho": "celular",
+        "pagina_inteira": true,
+        "passos": [
+          {
+            "ir": "/#/agenda"
+          },
+          {
+            "esperar": "#form-agenda"
+          }
+        ]
       }
     ]
   },
@@ -309,7 +323,8 @@
       "Aprovação do cliente": null,
       "Histórico da placa": null,
       "Entregues": "painel-operador",
-      "Estoque": "painel-operador"
+      "Estoque": "painel-operador",
+      "Agenda": "painel-operador"
     },
     "acabamento": "acabamento-visual"
   }

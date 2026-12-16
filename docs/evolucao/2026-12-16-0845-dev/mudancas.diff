@@ -1,0 +1,921 @@
+diff --git a/docs/app/api.js b/docs/app/api.js
+index 56474ae..1396389 100644
+--- a/docs/app/api.js
++++ b/docs/app/api.js
+@@ -311,7 +311,7 @@ else if (typeof exports === 'object'){
+ })(typeof self !== "undefined" ? self : this, function () {
+   "use strict";
+ 
+-  function semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca }) {
++  function semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar }) {
+     if (db.get("SELECT COUNT(*) AS n FROM ordens", []).n > 0) return;
+     const os1 = abrir({ placa: "RIO2A18", modelo: "Onix 1.0 2021", nome: "Mariana Souza", telefone: "21987654321", km: 48210, queixa: "Barulho no freio dianteiro ao parar" });
+     adicionarItem(os1.id, { tipo: "peca", descricao: "Pastilha de freio dianteira (jogo)", qtd: 1, valor: "189,90" });
+@@ -361,19 +361,106 @@ else if (typeof exports === 'object'){
+     adicionarItem(hoje.id, { tipo: "servico", descricao: "Troca da lâmpada", qtd: 1, valor: "50,00" });
+     mudarStatus(hoje.id, "pronto");
+     registrarPagamento(hoje.id, "dinheiro");
++    // A agenda: um carro mais tarde hoje e dois amanhã.
++    const dia = (n) => new Date(relogio().getTime() - 3 * 36e5 + n * 864e5).toISOString().slice(0, 10);
++    agendar({ dia: dia(0), hora: "16:30", placa: "JKL3G21", modelo: "Corsa 1.4 2012", nome: "Paulo Nunes", telefone: "11955554444", servico: "Troca de óleo e filtro" });
++    agendar({ dia: dia(1), hora: "08:00", placa: "RIO2A18", modelo: "Onix 1.0 2021", nome: "Mariana Souza", telefone: "21987654321", servico: "Revisão dos 50 mil km" });
++    agendar({ dia: dia(1), hora: "10:30", placa: "MNO4H56", modelo: "Sandero 1.6 2016", nome: "Rita Campos", telefone: "", servico: "Barulho na suspensão dianteira" });
+   }
+ 
+   return { semear };
+ });
+ 
++;
++// A agenda da oficina: quem vem quando, o que vai fazer, a confirmação pelo WhatsApp e, quando o carro chega, a OS.
++// O dia e a hora são os de Brasília, guardados como texto ("2026-12-17" e "08:30"). Nada aqui sabe de HTTP nem de tela.
++(function (raiz, fabrica) {
++  if (typeof module === "object" && module.exports) module.exports = fabrica();
++  else raiz.OficinaAgenda = fabrica();
++})(typeof self !== "undefined" ? self : this, function () {
++  "use strict";
++
++  const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
++  const DIAS_A_FRENTE = 14;
++
++  function criar({ db, relogio, ErroOficina, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp }) {
++    db.exec(`CREATE TABLE IF NOT EXISTS agendamentos (id INTEGER PRIMARY KEY, dia TEXT NOT NULL, hora TEXT NOT NULL, placa TEXT NOT NULL,
++      modelo TEXT NOT NULL DEFAULT '', nome TEXT NOT NULL, telefone TEXT NOT NULL DEFAULT '', servico TEXT NOT NULL, os_id INTEGER, criado_em TEXT NOT NULL)`);
++    const hoje = () => new Date(relogio().getTime() - 3 * 36e5).toISOString().slice(0, 10);
++    const somar = (dia, n) => new Date(Date.parse(dia + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
++    const diaVisto = (dia) => {
++      const d = new Date(dia + "T12:00:00Z");
++      const curto = `${SEMANA[d.getUTCDay()]}, ${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
++      return dia === hoje() ? `hoje, ${curto}` : dia === somar(hoje(), 1) ? `amanhã, ${curto}` : curto;
++    };
++    const mensagem = (a) => [
++      `Olá, ${a.nome.split(" ")[0]}! Confirmando o seu horário na oficina: ${diaVisto(a.dia)}, às ${a.hora}, com o ${a.modelo || "veículo"} (placa ${mostrarPlaca(a.placa)}) — ${a.servico}.`,
++      "Se precisar mudar, é só responder aqui. Até lá!",
++    ].join("\n");
++    const enfeitar = (a) => ({ ...a, placa_vista: mostrarPlaca(a.placa), dia_visto: diaVisto(a.dia), whatsapp_confirmar: linkWhatsapp(a.telefone, mensagem(a)) });
++
++    function agendar(d = {}) {
++      const dia = String(d.dia || ""), hora = String(d.hora || "");
++      if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || Number.isNaN(Date.parse(dia + "T12:00:00Z")) || new Date(dia + "T12:00:00Z").toISOString().slice(0, 10) !== dia)
++        throw new ErroOficina("Escolha o dia da visita.");
++      if (dia < hoje()) throw new ErroOficina("Esse dia já passou. Escolha hoje ou um dia que vem.");
++      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) throw new ErroOficina("Escolha a hora da visita (ex.: 08:30).");
++      const placa = normalizarPlaca(d.placa);
++      if (!placa) throw new ErroOficina("Confira a placa: são 3 letras e 4 números (ABC-1234) ou o padrão Mercosul (ABC1D23).");
++      const nome = texto(d.nome, 80);
++      if (!nome) throw new ErroOficina("Escreva o nome do cliente.");
++      const servico = texto(d.servico, 200);
++      if (!servico) throw new ErroOficina("Escreva o que o cliente quer fazer (ex.: revisão dos 40 mil).");
++      const telefone = String(d.telefone || "").replace(/\D/g, "").slice(0, 13);
++      if (telefone && telefone.length < 10) throw new ErroOficina("O telefone precisa do DDD e do número (ex.: 11 98765-4321).");
++      const id = db.run("INSERT INTO agendamentos (dia, hora, placa, modelo, nome, telefone, servico, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
++        [dia, hora, placa, texto(d.modelo, 60), nome, telefone, servico, relogio().toISOString()]).id;
++      return pegar(id);
++    }
++    function pegar(id) {
++      const a = db.get("SELECT * FROM agendamentos WHERE id = ?", [Number(id)]);
++      if (!a) throw new ErroOficina("Esse horário não está mais na agenda.", 404);
++      return enfeitar(a);
++    }
++    // De hoje até duas semanas pra frente, só quem ainda não chegou, por dia e hora.
++    function agenda() {
++      const ate = somar(hoje(), DIAS_A_FRENTE);
++      const lista = db.all("SELECT * FROM agendamentos WHERE os_id IS NULL AND dia >= ? AND dia <= ? ORDER BY dia, hora, id", [hoje(), ate]).map(enfeitar);
++      const dias = [];
++      for (const a of lista) {
++        if (!dias.length || dias[dias.length - 1].dia !== a.dia) dias.push({ dia: a.dia, dia_visto: a.dia_visto, itens: [] });
++        dias[dias.length - 1].itens.push(a);
++      }
++      return { hoje: hoje(), dias, de_hoje: lista.filter((a) => a.dia === hoje()) };
++    }
++    // O carro chegou: a OS abre com o que já se sabia, e o horário sai da agenda.
++    function chegou(id) {
++      const a = pegar(id);
++      if (a.os_id) throw new ErroOficina(`Esse carro já chegou: a OS ${a.os_id} foi aberta.`);
++      const os = abrir({ placa: a.placa, modelo: a.modelo, nome: a.nome, telefone: a.telefone, queixa: a.servico });
++      db.run("UPDATE agendamentos SET os_id = ? WHERE id = ? AND os_id IS NULL", [os.id, a.id]);
++      return os;
++    }
++    function desmarcar(id) {
++      const a = pegar(id);
++      if (a.os_id) throw new ErroOficina("Esse carro já chegou: o horário não sai mais da agenda.");
++      db.run("DELETE FROM agendamentos WHERE id = ?", [a.id]);
++      return agenda();
++    }
++    return { agendar, agenda, chegou, desmarcar };
++  }
++
++  return { criar };
++});
++
+ ;
+ // As regras da oficina: ordem de serviço, orçamento e pátio. Roda igual no servidor (node:sqlite) e na demonstração
+ // do navegador (sql.js) — quem chama entrega um "banco" com exec(sql), all(sql, params), get(sql, params) e
+ // run(sql, params) → { id }. Nada aqui sabe de HTTP nem de tela.
+ (function (raiz, fabrica) {
+-  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./dinheiro"), require("./exemplo"));
+-  else raiz.Oficina = fabrica(raiz.OficinaDinheiro, raiz.OficinaExemplo);
+-})(typeof self !== "undefined" ? self : this, function (Dinheiro, Exemplo) {
++  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./dinheiro"), require("./exemplo"), require("./agenda"));
++  else raiz.Oficina = fabrica(raiz.OficinaDinheiro, raiz.OficinaExemplo, raiz.OficinaAgenda);
++})(typeof self !== "undefined" ? self : this, function (Dinheiro, Exemplo, Agenda) {
+   "use strict";
+ 
+   const STATUS = [
+@@ -750,9 +837,11 @@ else if (typeof exports === 'object'){
+     }
+ 
+     // Os dados de exemplo (o pátio de um dia comum) moram em lib/exemplo.js.
+-    const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca });
++    // A agenda (lib/agenda.js): quem vem quando; quando o carro chega, abre a OS por aqui.
++    const { agendar, agenda, chegou, desmarcar } = Agenda.criar({ db, relogio, ErroOficina, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp });
++    const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar });
+ 
+-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
++    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, semear };
+   }
+ 
+   return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, mensagemCobranca, enfeitar };
+@@ -782,6 +871,10 @@ else if (typeof exports === 'object'){
+   window.API = {
+     listar: chamar((o) => o.listar()),
+     entregues: chamar((o) => o.entregues(30)),
++    agenda: chamar((o) => o.agenda()),
++    agendar: chamar((o, d) => o.agendar(d)),
++    chegou: chamar((o, id) => comLinks(o.chegou(id))),
++    desmarcar: chamar((o, id) => o.desmarcar(id)),
+     caixa: chamar((o) => o.caixa()),
+     relatorio: chamar((o, mes) => o.relatorio(mes)),
+     abrir: chamar((o, d) => o.abrir(d)),
+diff --git a/docs/app/app.js b/docs/app/app.js
+index 086dd82..91f6d38 100644
+--- a/docs/app/app.js
++++ b/docs/app/app.js
+@@ -2,7 +2,7 @@
+ (function () {
+   "use strict";
+   const { tela, esc, reais, telVisto, qtdVista, abas, mostrar, falha } = window.Rampa;
+-  const { entregues, estoque } = window.Rampa.telas;
++  const { entregues, estoque, agenda } = window.Rampa.telas;
+   document.getElementById("nova-os").innerHTML = icone("mais") + "Nova OS";
+ 
+   // O próximo passo de cada andamento: o botão principal da ordem.
+@@ -16,7 +16,8 @@
+ 
+   // ---------- Pátio ----------
+   async function patio() {
+-    const { grupos, abertas } = await API.listar();
++    const [{ grupos, abertas }, ag] = await Promise.all([API.listar(), API.agenda()]);
++    const agendaHoje = ag.de_hoje.length ? `<a class="agenda-hoje" id="agenda-hoje" href="#/agenda">${icone("calendario")}<span><strong>Hoje na agenda:</strong> ${ag.de_hoje.map((a) => `${esc(a.hora)} ${esc(a.modelo ? a.modelo.split(" ")[0] : a.placa_vista)}`).join(", ")}</span></a>` : "";
+     if (!abertas) {
+       mostrar(`${abas("patio")}<h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
+         <label for="placa-busca">Histórico pela placa</label>
+@@ -36,7 +37,7 @@
+     mostrar(`${abas("patio")}<div class="titulo-com-desenho"><h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1>${ilustracao("elevador", 96)}</div><form id="busca-placa" class="busca" role="search" novalidate>
+         <label for="placa-busca">Histórico pela placa</label>
+         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
+-      </form>${blocos}`, "Pátio");
++      </form>${agendaHoje}${blocos}`, "Pátio");
+     ligarBusca();
+   }
+ 
+@@ -342,7 +343,7 @@
+     const h = location.hash.replace(/^#/, "") || "/";
+     const m = h.match(/^\/os\/(\d+)$/);
+     const p = h.match(/^\/placa\/([^/]*)$/);
+-    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : h === "/entregues" ? entregues() : h === "/estoque" ? estoque() : patio();
++    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : h === "/entregues" ? entregues() : h === "/estoque" ? estoque() : h === "/agenda" ? agenda() : patio();
+     Promise.resolve(feito).catch(falha).then(() => window.scrollTo(0, 0));
+   }
+   window.addEventListener("hashchange", rotear);
+diff --git a/docs/app/comum.js b/docs/app/comum.js
+index 49c406e..5e46e20 100644
+--- a/docs/app/comum.js
++++ b/docs/app/comum.js
+@@ -7,8 +7,8 @@
+   const telVisto = (t) => (/^\d{10,11}$/.test(t) ? `(${t.slice(0, 2)}) ${t.slice(2, -4)}-${t.slice(-4)}` : t);
+   const qtdVista = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
+ 
+-  // As abas do alto: o pátio, as entregues e o estoque.
+-  const ABAS = [["patio", "#/", "No pátio"], ["entregues", "#/entregues", "Entregues"], ["estoque", "#/estoque", "Estoque"]];
++  // As abas do alto: o pátio, as entregues, o estoque e a agenda.
++  const ABAS = [["patio", "#/", "Pátio"], ["entregues", "#/entregues", "Entregues"], ["estoque", "#/estoque", "Estoque"], ["agenda", "#/agenda", "Agenda"]];
+   const abas = (atual) => `<nav class="abas" aria-label="Seções da oficina">${ABAS.map(([id, href, nome]) => `<a href="${href}"${id === atual ? ' aria-current="page"' : ""}>${nome}</a>`).join("")}</nav>`;
+ 
+   function mostrar(html, titulo) {
+diff --git a/docs/app/estilo.css b/docs/app/estilo.css
+index a5b68a8..ed53917 100644
+--- a/docs/app/estilo.css
++++ b/docs/app/estilo.css
+@@ -113,8 +113,8 @@ input:user-invalid, textarea:user-invalid, [aria-invalid="true"] { border: 2px s
+ .busca-linha .botao { min-height: 48px; }
+ .link-historico { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; }
+ .historico .feito { font-size: 14px; overflow-wrap: anywhere; }
+-.abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 16px 0 0; padding: 4px; background: #eceef1; border-radius: var(--raio); }
+-.abas a { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 8px; font-weight: 600; color: var(--suave); text-decoration: none; }
++.abas { display: grid; grid-template-columns: repeat(4, auto); gap: 4px; margin: 16px 0 0; padding: 4px; background: #eceef1; border-radius: var(--raio); }
++.abas a { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 8px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--suave); text-decoration: none; }
+ .abas a[aria-current="page"] { background: var(--branco); color: var(--texto); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+ .estoque .peca { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); }
+ .estoque .peca.acabando { border-left: 4px solid var(--laranja); }
+@@ -216,5 +216,14 @@ section.entrada { padding: 8px 12px; }
+ .botao-foto { position: relative; }
+ .botao-foto input { position: absolute; inset: -2px; width: auto; height: auto; min-height: 0; opacity: 0; cursor: pointer; }
+ .botao-foto:has(input:focus-visible) { outline: 3px solid var(--laranja); outline-offset: 2px; }
++/* Agenda */
++.horario { display: grid; gap: 4px; padding: 12px 16px; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); }
++.horario .hora { font-size: 22px; line-height: 28px; margin-right: 8px; }
++.horario .linha1 { justify-content: flex-start; align-items: center; }
++.horario .placa { display: inline-flex; align-items: center; }
++.horario .queixa { color: var(--suave); font-size: 14px; overflow-wrap: anywhere; }
++.acoes-horario { display: grid; gap: 8px; margin-top: 4px; }
++.acoes-horario .botao, .acoes-horario .botao-remover { width: 100%; justify-content: center; }
++.agenda-hoje { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 12px; margin: 8px 0 0; background: var(--branco); border: 1px solid var(--linha); border-left: 4px solid var(--azul); border-radius: var(--raio); color: var(--texto); text-decoration: none; }
+ 
+ .faixa-demo { margin: 0; padding: 8px 16px; background: #fff4d6; color: #5c4400; font-size: 14px; text-align: center; }
+diff --git a/docs/app/index.html b/docs/app/index.html
+index 7b6b324..a2ae464 100644
+--- a/docs/app/index.html
++++ b/docs/app/index.html
+@@ -19,6 +19,7 @@
+   <script src="api.js"></script>
+   <script src="comum.js"></script>
+   <script src="telas-dinheiro.js"></script>
++  <script src="telas-agenda.js"></script>
+   <script src="app.js"></script>
+ </body>
+ </html>
+diff --git a/docs/backlog.md b/docs/backlog.md
+index 496d629..079ba37 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -6,6 +6,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ 
+ ## Prioridade alta
+ 
++- [ ] (produto) Lembrete de revisão — primeiro pedaço: lista dos carros cuja última visita entregue passou de 6 meses (ou 10 mil km, pela troca de óleo), com o botão "Lembrar pelo WhatsApp" e "marcar na agenda". Serve: tarefa 4. Pronto quando: teste da rota e e2e "lembrete de revisão"; aí lembrete-revisao vira "tem" no capacidades.json com essa prova.
+ - [x] (2026-12-16, commit da rodada 21) (arquitetura) Dividir antes dos 600: `test/api.test.js` em os/dinheiro/estoque, `public/app.js` em app + telas-dinheiro, o caixa e o relatório de `lib/oficina.js` em `lib/dinheiro.js` — sem mudar comportamento — ver `docs/decisoes/2026-12-16-0941-dividir-antes-dos-600.md`. Pronto quando: maior arquivo ≤400 linhas, nenhum acima de 500, e os mesmos testes verdes (34 + 47).
+ - [x] (2026-12-16, commit da rodada 19) (produto) Relatório do mês — segundo pedaço: escolher outro mês (voltar e avançar) e ver as 5 peças que mais saíram, além dos serviços. Serve: tarefa 3. Pronto quando: teste da rota com o mês escolhido e e2e "relatório de outro mês"; aí relatorios vira "tem" no capacidades.json com essa prova.
+ - [x] (2026-12-16, commit da rodada 17) (design) Ícones no histórico da placa: calendário na data e km, relato antes da queixa, chave antes do que foi feito, cliente no cabeçalho (Lucide, ISC) — ver `docs/decisoes/2026-12-16-0544-design-historico-com-icones.md`. Pronto quando: o e2e confere os ícones no histórico ("histórico do veículo pela placa") e o juiz marca "ícones" no Histórico.
+@@ -32,8 +33,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ ## Prioridade baixa
+ 
+ - [x] (2026-12-16, commit da rodada 20) (produto) Checklist de entrada com fotos do veículo (inspecao-fotos): combustível, riscos e avarias que já tinha e até 8 fotos reduzidas no celular; sai na folha de impressão.
+-- [ ] (produto) Agenda de entrada de veículos (agenda).
+-- [ ] (produto) Lembrete de revisão pelo histórico (lembrete-revisao).
++- [x] (2026-12-16, commit da rodada 22) (produto) Agenda de entrada de veículos (agenda): marcar dia e hora, confirmar pelo WhatsApp, "chegou" abre a OS, desmarcar pergunta antes; hoje na agenda aparece no pátio.
+ - [ ] Login quando houver mais de um usuário na oficina (dono e mecânicos).
+ - [!] Emissão de NF-e e NFS-e — precisa de certificado digital e cadastro na SEFAZ/prefeitura; decisão e custo do dono.
+ 
+diff --git a/docs/capacidades.json b/docs/capacidades.json
+index e697c79..80378af 100644
+--- a/docs/capacidades.json
++++ b/docs/capacidades.json
+@@ -228,11 +228,12 @@
+       "problema": "Fila no portão de manhã e box parado à tarde",
+       "apps_com": 6,
+       "reclamada": 0,
+-      "estado": "falta",
++      "estado": "tem",
+       "fontes": [
+         "tekmetric",
+         "comparativo-br"
+-      ]
++      ],
++      "prova": "agenda de entrada"
+     },
+     {
+       "id": "lembrete-revisao",
+diff --git a/lib/exemplo.js b/lib/exemplo.js
+index a5b5a17..b0ba2b9 100644
+--- a/lib/exemplo.js
++++ b/lib/exemplo.js
+@@ -6,7 +6,7 @@
+ })(typeof self !== "undefined" ? self : this, function () {
+   "use strict";
+ 
+-  function semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca }) {
++  function semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar }) {
+     if (db.get("SELECT COUNT(*) AS n FROM ordens", []).n > 0) return;
+     const os1 = abrir({ placa: "RIO2A18", modelo: "Onix 1.0 2021", nome: "Mariana Souza", telefone: "21987654321", km: 48210, queixa: "Barulho no freio dianteiro ao parar" });
+     adicionarItem(os1.id, { tipo: "peca", descricao: "Pastilha de freio dianteira (jogo)", qtd: 1, valor: "189,90" });
+@@ -56,6 +56,11 @@
+     adicionarItem(hoje.id, { tipo: "servico", descricao: "Troca da lâmpada", qtd: 1, valor: "50,00" });
+     mudarStatus(hoje.id, "pronto");
+     registrarPagamento(hoje.id, "dinheiro");
++    // A agenda: um carro mais tarde hoje e dois amanhã.
++    const dia = (n) => new Date(relogio().getTime() - 3 * 36e5 + n * 864e5).toISOString().slice(0, 10);
++    agendar({ dia: dia(0), hora: "16:30", placa: "JKL3G21", modelo: "Corsa 1.4 2012", nome: "Paulo Nunes", telefone: "11955554444", servico: "Troca de óleo e filtro" });
++    agendar({ dia: dia(1), hora: "08:00", placa: "RIO2A18", modelo: "Onix 1.0 2021", nome: "Mariana Souza", telefone: "21987654321", servico: "Revisão dos 50 mil km" });
++    agendar({ dia: dia(1), hora: "10:30", placa: "MNO4H56", modelo: "Sandero 1.6 2016", nome: "Rita Campos", telefone: "", servico: "Barulho na suspensão dianteira" });
+   }
+ 
+   return { semear };
+diff --git a/lib/oficina.js b/lib/oficina.js
+index ff95f7f..00dda57 100644
+--- a/lib/oficina.js
++++ b/lib/oficina.js
+@@ -2,9 +2,9 @@
+ // do navegador (sql.js) — quem chama entrega um "banco" com exec(sql), all(sql, params), get(sql, params) e
+ // run(sql, params) → { id }. Nada aqui sabe de HTTP nem de tela.
+ (function (raiz, fabrica) {
+-  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./dinheiro"), require("./exemplo"));
+-  else raiz.Oficina = fabrica(raiz.OficinaDinheiro, raiz.OficinaExemplo);
+-})(typeof self !== "undefined" ? self : this, function (Dinheiro, Exemplo) {
++  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./dinheiro"), require("./exemplo"), require("./agenda"));
++  else raiz.Oficina = fabrica(raiz.OficinaDinheiro, raiz.OficinaExemplo, raiz.OficinaAgenda);
++})(typeof self !== "undefined" ? self : this, function (Dinheiro, Exemplo, Agenda) {
+   "use strict";
+ 
+   const STATUS = [
+@@ -381,9 +381,11 @@
+     }
+ 
+     // Os dados de exemplo (o pátio de um dia comum) moram em lib/exemplo.js.
+-    const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca });
++    // A agenda (lib/agenda.js): quem vem quando; quando o carro chega, abre a OS por aqui.
++    const { agendar, agenda, chegou, desmarcar } = Agenda.criar({ db, relogio, ErroOficina, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp });
++    const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar });
+ 
+-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
++    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, semear };
+   }
+ 
+   return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, mensagemCobranca, enfeitar };
+diff --git a/loop.config.json b/loop.config.json
+index b0c312c..d6fd361 100644
+--- a/loop.config.json
++++ b/loop.config.json
+@@ -236,6 +236,20 @@
+             "esperar": "#resumo-estoque"
+           }
+         ]
++      },
++      {
++        "arquivo": "8-agenda.jpg",
++        "nome": "Agenda",
++        "aparelho": "celular",
++        "pagina_inteira": true,
++        "passos": [
++          {
++            "ir": "/#/agenda"
++          },
++          {
++            "esperar": "#form-agenda"
++          }
++        ]
+       }
+     ]
+   },
+@@ -309,7 +323,8 @@
+       "Aprovação do cliente": null,
+       "Histórico da placa": null,
+       "Entregues": "painel-operador",
+-      "Estoque": "painel-operador"
++      "Estoque": "painel-operador",
++      "Agenda": "painel-operador"
+     },
+     "acabamento": "acabamento-visual"
+   }
+diff --git a/public/api.js b/public/api.js
+index b37a9b9..4a81379 100644
+--- a/public/api.js
++++ b/public/api.js
+@@ -23,6 +23,10 @@
+     removerItem: (id, item) => chamar("DELETE", "/api/os/" + id + "/itens/" + item),
+     mudarStatus: (id, status) => chamar("POST", "/api/os/" + id + "/status", { status }),
+     historico: (placa) => chamar("GET", "/api/veiculos/" + encodeURIComponent(placa) + "/historico"),
++    agenda: () => chamar("GET", "/api/agenda"),
++    agendar: (d) => chamar("POST", "/api/agenda", d),
++    chegou: (id) => chamar("POST", "/api/agenda/" + id + "/chegou"),
++    desmarcar: (id) => chamar("DELETE", "/api/agenda/" + id),
+     estoque: () => chamar("GET", "/api/estoque"),
+     cadastrarPeca: (d) => chamar("POST", "/api/estoque", d),
+     ajustarEstoque: (id, delta) => chamar("POST", "/api/estoque/" + id + "/ajuste", { delta }),
+diff --git a/public/app.js b/public/app.js
+index 086dd82..91f6d38 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -2,7 +2,7 @@
+ (function () {
+   "use strict";
+   const { tela, esc, reais, telVisto, qtdVista, abas, mostrar, falha } = window.Rampa;
+-  const { entregues, estoque } = window.Rampa.telas;
++  const { entregues, estoque, agenda } = window.Rampa.telas;
+   document.getElementById("nova-os").innerHTML = icone("mais") + "Nova OS";
+ 
+   // O próximo passo de cada andamento: o botão principal da ordem.
+@@ -16,7 +16,8 @@
+ 
+   // ---------- Pátio ----------
+   async function patio() {
+-    const { grupos, abertas } = await API.listar();
++    const [{ grupos, abertas }, ag] = await Promise.all([API.listar(), API.agenda()]);
++    const agendaHoje = ag.de_hoje.length ? `<a class="agenda-hoje" id="agenda-hoje" href="#/agenda">${icone("calendario")}<span><strong>Hoje na agenda:</strong> ${ag.de_hoje.map((a) => `${esc(a.hora)} ${esc(a.modelo ? a.modelo.split(" ")[0] : a.placa_vista)}`).join(", ")}</span></a>` : "";
+     if (!abertas) {
+       mostrar(`${abas("patio")}<h1>Pátio</h1><form id="busca-placa" class="busca" role="search" novalidate>
+         <label for="placa-busca">Histórico pela placa</label>
+@@ -36,7 +37,7 @@
+     mostrar(`${abas("patio")}<div class="titulo-com-desenho"><h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1>${ilustracao("elevador", 96)}</div><form id="busca-placa" class="busca" role="search" novalidate>
+         <label for="placa-busca">Histórico pela placa</label>
+         <span class="busca-linha"><input id="placa-busca" name="placa" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" placeholder="ABC1D23" enterkeyhint="search"><button class="botao" type="submit">Buscar</button></span>
+-      </form>${blocos}`, "Pátio");
++      </form>${agendaHoje}${blocos}`, "Pátio");
+     ligarBusca();
+   }
+ 
+@@ -342,7 +343,7 @@
+     const h = location.hash.replace(/^#/, "") || "/";
+     const m = h.match(/^\/os\/(\d+)$/);
+     const p = h.match(/^\/placa\/([^/]*)$/);
+-    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : h === "/entregues" ? entregues() : h === "/estoque" ? estoque() : patio();
++    const feito = m ? ordem(m[1]) : p ? historico(decodeURIComponent(p[1])) : h === "/nova" ? Promise.resolve(nova()) : h === "/entregues" ? entregues() : h === "/estoque" ? estoque() : h === "/agenda" ? agenda() : patio();
+     Promise.resolve(feito).catch(falha).then(() => window.scrollTo(0, 0));
+   }
+   window.addEventListener("hashchange", rotear);
+diff --git a/public/comum.js b/public/comum.js
+index 49c406e..5e46e20 100644
+--- a/public/comum.js
++++ b/public/comum.js
+@@ -7,8 +7,8 @@
+   const telVisto = (t) => (/^\d{10,11}$/.test(t) ? `(${t.slice(0, 2)}) ${t.slice(2, -4)}-${t.slice(-4)}` : t);
+   const qtdVista = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
+ 
+-  // As abas do alto: o pátio, as entregues e o estoque.
+-  const ABAS = [["patio", "#/", "No pátio"], ["entregues", "#/entregues", "Entregues"], ["estoque", "#/estoque", "Estoque"]];
++  // As abas do alto: o pátio, as entregues, o estoque e a agenda.
++  const ABAS = [["patio", "#/", "Pátio"], ["entregues", "#/entregues", "Entregues"], ["estoque", "#/estoque", "Estoque"], ["agenda", "#/agenda", "Agenda"]];
+   const abas = (atual) => `<nav class="abas" aria-label="Seções da oficina">${ABAS.map(([id, href, nome]) => `<a href="${href}"${id === atual ? ' aria-current="page"' : ""}>${nome}</a>`).join("")}</nav>`;
+ 
+   function mostrar(html, titulo) {
+diff --git a/public/estilo.css b/public/estilo.css
+index 2b25d76..081d242 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -71,6 +71,7 @@ input:user-invalid, textarea:user-invalid, [aria-invalid="true"] { border: 2px s
+ .tipo span:has(input:focus-visible) { outline: 3px solid var(--laranja); outline-offset: 2px; }
+ .lado-a-lado { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+ .lado-a-lado span { display: grid; gap: 4px; min-width: 0; }
++.lado-a-lado input { min-width: 0; }
+ 
+ .voltar { margin: 8px 0 0; }
+ .voltar a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; }
+@@ -113,8 +114,8 @@ input:user-invalid, textarea:user-invalid, [aria-invalid="true"] { border: 2px s
+ .busca-linha .botao { min-height: 48px; }
+ .link-historico { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; }
+ .historico .feito { font-size: 14px; overflow-wrap: anywhere; }
+-.abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 16px 0 0; padding: 4px; background: #eceef1; border-radius: var(--raio); }
+-.abas a { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 8px; font-weight: 600; color: var(--suave); text-decoration: none; }
++.abas { display: grid; grid-template-columns: repeat(4, auto); gap: 4px; margin: 16px 0 0; padding: 4px; background: #eceef1; border-radius: var(--raio); }
++.abas a { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 8px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--suave); text-decoration: none; }
+ .abas a[aria-current="page"] { background: var(--branco); color: var(--texto); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+ .estoque .peca { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); }
+ .estoque .peca.acabando { border-left: 4px solid var(--laranja); }
+@@ -216,3 +217,12 @@ section.entrada { padding: 8px 12px; }
+ .botao-foto { position: relative; }
+ .botao-foto input { position: absolute; inset: -2px; width: auto; height: auto; min-height: 0; opacity: 0; cursor: pointer; }
+ .botao-foto:has(input:focus-visible) { outline: 3px solid var(--laranja); outline-offset: 2px; }
++/* Agenda */
++.horario { display: grid; gap: 4px; padding: 12px 16px; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); }
++.horario .hora { font-size: 22px; line-height: 28px; margin-right: 8px; }
++.horario .linha1 { justify-content: flex-start; align-items: center; }
++.horario .placa { display: inline-flex; align-items: center; }
++.horario .queixa { color: var(--suave); font-size: 14px; overflow-wrap: anywhere; }
++.acoes-horario { display: grid; gap: 8px; margin-top: 4px; }
++.acoes-horario .botao, .acoes-horario .botao-remover { width: 100%; justify-content: center; }
++.agenda-hoje { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 12px; margin: 8px 0 0; background: var(--branco); border: 1px solid var(--linha); border-left: 4px solid var(--azul); border-radius: var(--raio); color: var(--texto); text-decoration: none; }
+diff --git a/public/index.html b/public/index.html
+index a41fdca..d6b8e04 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -18,6 +18,7 @@
+   <script src="api.js"></script>
+   <script src="comum.js"></script>
+   <script src="telas-dinheiro.js"></script>
++  <script src="telas-agenda.js"></script>
+   <script src="app.js"></script>
+ </body>
+ </html>
+diff --git a/scripts/demo-api.js b/scripts/demo-api.js
+index 10a7231..69ec206 100644
+--- a/scripts/demo-api.js
++++ b/scripts/demo-api.js
+@@ -21,6 +21,10 @@
+   window.API = {
+     listar: chamar((o) => o.listar()),
+     entregues: chamar((o) => o.entregues(30)),
++    agenda: chamar((o) => o.agenda()),
++    agendar: chamar((o, d) => o.agendar(d)),
++    chegou: chamar((o, id) => comLinks(o.chegou(id))),
++    desmarcar: chamar((o, id) => o.desmarcar(id)),
+     caixa: chamar((o) => o.caixa()),
+     relatorio: chamar((o, mes) => o.relatorio(mes)),
+     abrir: chamar((o, d) => o.abrir(d)),
+diff --git a/scripts/demo.js b/scripts/demo.js
+index 5dca6b3..50acc01 100644
+--- a/scripts/demo.js
++++ b/scripts/demo.js
+@@ -9,7 +9,7 @@ const sqljs = path.dirname(require.resolve("sql.js/dist/sql-wasm.js"));
+ 
+ fs.rmSync(saida, { recursive: true, force: true });
+ fs.mkdirSync(saida, { recursive: true });
+-for (const f of ["comum.js", "telas-dinheiro.js", "app.js", "aprovar.js", "icones.js", "ilustracoes.js", "estilo.css"]) fs.copyFileSync(path.join(raiz, "public", f), path.join(saida, f));
++for (const f of ["comum.js", "telas-dinheiro.js", "telas-agenda.js", "app.js", "aprovar.js", "icones.js", "ilustracoes.js", "estilo.css"]) fs.copyFileSync(path.join(raiz, "public", f), path.join(saida, f));
+ fs.copyFileSync(path.join(sqljs, "sql-wasm.wasm"), path.join(saida, "sql-wasm.wasm"));
+ const html = fs.readFileSync(path.join(raiz, "public", "index.html"), "utf8")
+   .replace("<main", '<p class="faixa-demo">Demonstração: os dados são de exemplo e voltam ao começo quando a página recarrega.</p>\n  <main');
+@@ -21,6 +21,7 @@ fs.writeFileSync(path.join(saida, "api.js"), [
+   fs.readFileSync(path.join(sqljs, "sql-wasm.js"), "utf8"),
+   fs.readFileSync(path.join(raiz, "lib", "dinheiro.js"), "utf8"),
+   fs.readFileSync(path.join(raiz, "lib", "exemplo.js"), "utf8"),
++  fs.readFileSync(path.join(raiz, "lib", "agenda.js"), "utf8"),
+   fs.readFileSync(path.join(raiz, "lib", "oficina.js"), "utf8"),
+   fs.readFileSync(path.join(__dirname, "demo-api.js"), "utf8"),
+ ].join("\n;\n"));
+diff --git a/server.js b/server.js
+index 421bebe..8b4c09c 100644
+--- a/server.js
++++ b/server.js
+@@ -42,6 +42,10 @@ function montarApp({ dbPath, demo } = {}) {
+   app.post("/api/os/:id/status", responder((req) => comLinks(req, oficina.mudarStatus(req.params.id, (req.body || {}).status))));
+   app.post("/api/os/:id/pagamento", responder((req) => comLinks(req, oficina.registrarPagamento(req.params.id, (req.body || {}).forma))));
+   app.get("/api/veiculos/:placa/historico", responder((req) => oficina.historico(req.params.placa)));
++  app.get("/api/agenda", responder(() => oficina.agenda()));
++  app.post("/api/agenda", responder((req) => oficina.agendar(req.body)));
++  app.post("/api/agenda/:id/chegou", responder((req) => comLinks(req, oficina.chegou(req.params.id))));
++  app.delete("/api/agenda/:id", responder((req) => oficina.desmarcar(req.params.id)));
+   app.get("/api/estoque", responder(() => oficina.listarEstoque()));
+   app.post("/api/estoque", responder((req) => oficina.cadastrarPeca(req.body)));
+   app.post("/api/estoque/:id/ajuste", responder((req) => oficina.ajustarEstoque(req.params.id, (req.body || {}).delta)));
+diff --git a/test/e2e.js b/test/e2e.js
+index 90772c0..3fb499a 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -13,6 +13,7 @@ async function caminhoDaOficina(page, base) {
+   await require("./e2e-ordem")(page, base);
+   await require("./e2e-dinheiro")(page, base);
+   await require("./e2e-bancada")(page, base);
++  await require("./e2e-agenda")(page, base);
+ }
+ 
+ (async () => {
+diff --git a/docs/app/telas-agenda.js b/docs/app/telas-agenda.js
+new file
+--- /dev/null
++++ b/docs/app/telas-agenda.js
+@@ -0,0 +1,70 @@
++// A agenda (#/agenda): quem vem quando, confirmar pelo WhatsApp, "chegou" abre a OS, e marcar um horário novo.
++(function () {
++  "use strict";
++  const { tela, esc, abas, mostrar, falha } = window.Rampa;
++
++  async function agenda() {
++    const { hoje, dias } = await API.agenda();
++    const cartao = (a) => `
++      <li class="horario" data-agendamento="${a.id}">
++        <span class="linha1"><strong class="hora">${esc(a.hora)}</strong><strong class="placa">${icone("carro")}${esc(a.placa_vista)}</strong></span>
++        <span class="modelo">${esc(a.modelo || "Veículo")} · ${esc(a.nome)}</span>
++        <span class="queixa">${icone("relato", 18)}${esc(a.servico)}</span>
++        <span class="acoes-horario">
++          ${a.dia === hoje ? `<button type="button" class="botao botao-cheio" data-chegou="${a.id}">Chegou: abrir a OS</button>` : ""}
++          ${a.whatsapp_confirmar ? `<a class="botao botao-claro" href="${esc(a.whatsapp_confirmar)}" target="_blank" rel="noopener">${icone("mensagem")}Confirmar pelo WhatsApp</a>` : ""}
++          <button type="button" class="botao-remover" data-desmarcar="${a.id}" aria-label="Desmarcar ${esc(a.hora)} de ${esc(a.nome)}">${icone("lixeira", 18)}Desmarcar</button>
++        </span>
++      </li>`;
++    mostrar(`${abas("agenda")}
++      <h1>Agenda <span class="contagem">${dias.reduce((n, d) => n + d.itens.length, 0)}</span></h1>
++      ${dias.length ? dias.map((d) => `<section class="dia-agenda" aria-labelledby="dia-${d.dia}">
++          <h2 id="dia-${d.dia}" class="primeira-maiuscula">${esc(d.dia_visto)}</h2>
++          <ul class="cartoes">${d.itens.map(cartao).join("")}</ul>
++        </section>`).join("")
++        : `<section class="vazio"><p>Ninguém marcado pros próximos 14 dias.</p><p>Marque abaixo quando um cliente ligar.</p></section>`}
++      <p id="erro-agenda" class="erro" role="alert" hidden></p>
++      <form id="form-agenda" class="formulario" aria-labelledby="titulo-agendar" novalidate>
++        <h2 id="titulo-agendar">Marcar horário</h2>
++        <div class="lado-a-lado">
++          <span><label for="ag-dia">Dia</label><input id="ag-dia" name="dia" type="date" min="${hoje}" value="${hoje}" required></span>
++          <span><label for="ag-hora">Hora</label><input id="ag-hora" name="hora" type="time" step="900" required></span>
++        </div>
++        <label for="ag-placa">Placa</label>
++        <input id="ag-placa" name="placa" required maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC1D23">
++        <label for="ag-modelo">Modelo <span class="obrig">(opcional)</span></label>
++        <input id="ag-modelo" name="modelo" maxlength="60" placeholder="Onix 1.0 2021">
++        <label for="ag-nome">Nome do cliente</label>
++        <input id="ag-nome" name="nome" required maxlength="80" autocomplete="off">
++        <label for="ag-telefone">WhatsApp <span class="obrig">(opcional)</span></label>
++        <input id="ag-telefone" name="telefone" type="tel" inputmode="tel" maxlength="20" placeholder="11 98765-4321">
++        <label for="ag-servico">O que vai fazer</label>
++        <input id="ag-servico" name="servico" required maxlength="200" placeholder="Revisão dos 40 mil km" enterkeyhint="done">
++        <p id="erro-agendar" class="erro" role="alert" hidden></p>
++        <button class="botao botao-cheio" type="submit">Marcar na agenda</button>
++      </form>`, "Agenda");
++    const erro = (id, e) => { const er = document.getElementById(id); er.textContent = e.message; er.hidden = false; };
++    tela.querySelectorAll("[data-chegou]").forEach((b) => b.addEventListener("click", async () => {
++      b.disabled = true;
++      try { const os = await API.chegou(b.dataset.chegou); location.hash = "#/os/" + os.id; }
++      catch (e) { erro("erro-agenda", e); b.disabled = false; }
++    }));
++    tela.querySelectorAll("[data-desmarcar]").forEach((b) => b.addEventListener("click", async () => {
++      const li = b.closest("[data-agendamento]");
++      if (!confirm(`Desmarcar ${li.querySelector(".hora").textContent} de ${li.querySelector(".modelo").textContent.split(" · ")[1]}? O horário sai da agenda.`)) return;
++      b.disabled = true;
++      try { await API.desmarcar(b.dataset.desmarcar); await agenda(); }
++      catch (e) { erro("erro-agenda", e); b.disabled = false; }
++    }));
++    const form = document.getElementById("form-agenda");
++    form.addEventListener("submit", async (ev) => {
++      ev.preventDefault();
++      const botao = form.querySelector("button[type=submit]");
++      botao.disabled = true;
++      try { await API.agendar(Object.fromEntries(new FormData(form))); await agenda(); document.getElementById("h1-agenda")?.focus(); }
++      catch (e) { erro("erro-agendar", e); botao.disabled = false; }
++    });
++  }
++
++  Object.assign(window.Rampa.telas, { agenda });
++})();
+diff --git a/lib/agenda.js b/lib/agenda.js
+new file
+--- /dev/null
++++ b/lib/agenda.js
+@@ -0,0 +1,80 @@
++// A agenda da oficina: quem vem quando, o que vai fazer, a confirmação pelo WhatsApp e, quando o carro chega, a OS.
++// O dia e a hora são os de Brasília, guardados como texto ("2026-12-17" e "08:30"). Nada aqui sabe de HTTP nem de tela.
++(function (raiz, fabrica) {
++  if (typeof module === "object" && module.exports) module.exports = fabrica();
++  else raiz.OficinaAgenda = fabrica();
++})(typeof self !== "undefined" ? self : this, function () {
++  "use strict";
++
++  const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
++  const DIAS_A_FRENTE = 14;
++
++  function criar({ db, relogio, ErroOficina, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp }) {
++    db.exec(`CREATE TABLE IF NOT EXISTS agendamentos (id INTEGER PRIMARY KEY, dia TEXT NOT NULL, hora TEXT NOT NULL, placa TEXT NOT NULL,
++      modelo TEXT NOT NULL DEFAULT '', nome TEXT NOT NULL, telefone TEXT NOT NULL DEFAULT '', servico TEXT NOT NULL, os_id INTEGER, criado_em TEXT NOT NULL)`);
++    const hoje = () => new Date(relogio().getTime() - 3 * 36e5).toISOString().slice(0, 10);
++    const somar = (dia, n) => new Date(Date.parse(dia + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
++    const diaVisto = (dia) => {
++      const d = new Date(dia + "T12:00:00Z");
++      const curto = `${SEMANA[d.getUTCDay()]}, ${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
++      return dia === hoje() ? `hoje, ${curto}` : dia === somar(hoje(), 1) ? `amanhã, ${curto}` : curto;
++    };
++    const mensagem = (a) => [
++      `Olá, ${a.nome.split(" ")[0]}! Confirmando o seu horário na oficina: ${diaVisto(a.dia)}, às ${a.hora}, com o ${a.modelo || "veículo"} (placa ${mostrarPlaca(a.placa)}) — ${a.servico}.`,
++      "Se precisar mudar, é só responder aqui. Até lá!",
++    ].join("\n");
++    const enfeitar = (a) => ({ ...a, placa_vista: mostrarPlaca(a.placa), dia_visto: diaVisto(a.dia), whatsapp_confirmar: linkWhatsapp(a.telefone, mensagem(a)) });
++
++    function agendar(d = {}) {
++      const dia = String(d.dia || ""), hora = String(d.hora || "");
++      if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || Number.isNaN(Date.parse(dia + "T12:00:00Z")) || new Date(dia + "T12:00:00Z").toISOString().slice(0, 10) !== dia)
++        throw new ErroOficina("Escolha o dia da visita.");
++      if (dia < hoje()) throw new ErroOficina("Esse dia já passou. Escolha hoje ou um dia que vem.");
++      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) throw new ErroOficina("Escolha a hora da visita (ex.: 08:30).");
++      const placa = normalizarPlaca(d.placa);
++      if (!placa) throw new ErroOficina("Confira a placa: são 3 letras e 4 números (ABC-1234) ou o padrão Mercosul (ABC1D23).");
++      const nome = texto(d.nome, 80);
++      if (!nome) throw new ErroOficina("Escreva o nome do cliente.");
++      const servico = texto(d.servico, 200);
++      if (!servico) throw new ErroOficina("Escreva o que o cliente quer fazer (ex.: revisão dos 40 mil).");
++      const telefone = String(d.telefone || "").replace(/\D/g, "").slice(0, 13);
++      if (telefone && telefone.length < 10) throw new ErroOficina("O telefone precisa do DDD e do número (ex.: 11 98765-4321).");
++      const id = db.run("INSERT INTO agendamentos (dia, hora, placa, modelo, nome, telefone, servico, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
++        [dia, hora, placa, texto(d.modelo, 60), nome, telefone, servico, relogio().toISOString()]).id;
++      return pegar(id);
++    }
++    function pegar(id) {
++      const a = db.get("SELECT * FROM agendamentos WHERE id = ?", [Number(id)]);
++      if (!a) throw new ErroOficina("Esse horário não está mais na agenda.", 404);
++      return enfeitar(a);
++    }
++    // De hoje até duas semanas pra frente, só quem ainda não chegou, por dia e hora.
++    function agenda() {
++      const ate = somar(hoje(), DIAS_A_FRENTE);
++      const lista = db.all("SELECT * FROM agendamentos WHERE os_id IS NULL AND dia >= ? AND dia <= ? ORDER BY dia, hora, id", [hoje(), ate]).map(enfeitar);
++      const dias = [];
++      for (const a of lista) {
++        if (!dias.length || dias[dias.length - 1].dia !== a.dia) dias.push({ dia: a.dia, dia_visto: a.dia_visto, itens: [] });
++        dias[dias.length - 1].itens.push(a);
++      }
++      return { hoje: hoje(), dias, de_hoje: lista.filter((a) => a.dia === hoje()) };
++    }
++    // O carro chegou: a OS abre com o que já se sabia, e o horário sai da agenda.
++    function chegou(id) {
++      const a = pegar(id);
++      if (a.os_id) throw new ErroOficina(`Esse carro já chegou: a OS ${a.os_id} foi aberta.`);
++      const os = abrir({ placa: a.placa, modelo: a.modelo, nome: a.nome, telefone: a.telefone, queixa: a.servico });
++      db.run("UPDATE agendamentos SET os_id = ? WHERE id = ? AND os_id IS NULL", [os.id, a.id]);
++      return os;
++    }
++    function desmarcar(id) {
++      const a = pegar(id);
++      if (a.os_id) throw new ErroOficina("Esse carro já chegou: o horário não sai mais da agenda.");
++      db.run("DELETE FROM agendamentos WHERE id = ?", [a.id]);
++      return agenda();
++    }
++    return { agendar, agenda, chegou, desmarcar };
++  }
++
++  return { criar };
++});
+diff --git a/public/telas-agenda.js b/public/telas-agenda.js
+new file
+--- /dev/null
++++ b/public/telas-agenda.js
+@@ -0,0 +1,70 @@
++// A agenda (#/agenda): quem vem quando, confirmar pelo WhatsApp, "chegou" abre a OS, e marcar um horário novo.
++(function () {
++  "use strict";
++  const { tela, esc, abas, mostrar, falha } = window.Rampa;
++
++  async function agenda() {
++    const { hoje, dias } = await API.agenda();
++    const cartao = (a) => `
++      <li class="horario" data-agendamento="${a.id}">
++        <span class="linha1"><strong class="hora">${esc(a.hora)}</strong><strong class="placa">${icone("carro")}${esc(a.placa_vista)}</strong></span>
++        <span class="modelo">${esc(a.modelo || "Veículo")} · ${esc(a.nome)}</span>
++        <span class="queixa">${icone("relato", 18)}${esc(a.servico)}</span>
++        <span class="acoes-horario">
++          ${a.dia === hoje ? `<button type="button" class="botao botao-cheio" data-chegou="${a.id}">Chegou: abrir a OS</button>` : ""}
++          ${a.whatsapp_confirmar ? `<a class="botao botao-claro" href="${esc(a.whatsapp_confirmar)}" target="_blank" rel="noopener">${icone("mensagem")}Confirmar pelo WhatsApp</a>` : ""}
++          <button type="button" class="botao-remover" data-desmarcar="${a.id}" aria-label="Desmarcar ${esc(a.hora)} de ${esc(a.nome)}">${icone("lixeira", 18)}Desmarcar</button>
++        </span>
++      </li>`;
++    mostrar(`${abas("agenda")}
++      <h1>Agenda <span class="contagem">${dias.reduce((n, d) => n + d.itens.length, 0)}</span></h1>
++      ${dias.length ? dias.map((d) => `<section class="dia-agenda" aria-labelledby="dia-${d.dia}">
++          <h2 id="dia-${d.dia}" class="primeira-maiuscula">${esc(d.dia_visto)}</h2>
++          <ul class="cartoes">${d.itens.map(cartao).join("")}</ul>
++        </section>`).join("")
++        : `<section class="vazio"><p>Ninguém marcado pros próximos 14 dias.</p><p>Marque abaixo quando um cliente ligar.</p></section>`}
++      <p id="erro-agenda" class="erro" role="alert" hidden></p>
++      <form id="form-agenda" class="formulario" aria-labelledby="titulo-agendar" novalidate>
++        <h2 id="titulo-agendar">Marcar horário</h2>
++        <div class="lado-a-lado">
++          <span><label for="ag-dia">Dia</label><input id="ag-dia" name="dia" type="date" min="${hoje}" value="${hoje}" required></span>
++          <span><label for="ag-hora">Hora</label><input id="ag-hora" name="hora" type="time" step="900" required></span>
++        </div>
++        <label for="ag-placa">Placa</label>
++        <input id="ag-placa" name="placa" required maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC1D23">
++        <label for="ag-modelo">Modelo <span class="obrig">(opcional)</span></label>
++        <input id="ag-modelo" name="modelo" maxlength="60" placeholder="Onix 1.0 2021">
++        <label for="ag-nome">Nome do cliente</label>
++        <input id="ag-nome" name="nome" required maxlength="80" autocomplete="off">
++        <label for="ag-telefone">WhatsApp <span class="obrig">(opcional)</span></label>
++        <input id="ag-telefone" name="telefone" type="tel" inputmode="tel" maxlength="20" placeholder="11 98765-4321">
++        <label for="ag-servico">O que vai fazer</label>
++        <input id="ag-servico" name="servico" required maxlength="200" placeholder="Revisão dos 40 mil km" enterkeyhint="done">
++        <p id="erro-agendar" class="erro" role="alert" hidden></p>
++        <button class="botao botao-cheio" type="submit">Marcar na agenda</button>
++      </form>`, "Agenda");
++    const erro = (id, e) => { const er = document.getElementById(id); er.textContent = e.message; er.hidden = false; };
++    tela.querySelectorAll("[data-chegou]").forEach((b) => b.addEventListener("click", async () => {
++      b.disabled = true;
++      try { const os = await API.chegou(b.dataset.chegou); location.hash = "#/os/" + os.id; }
++      catch (e) { erro("erro-agenda", e); b.disabled = false; }
++    }));
++    tela.querySelectorAll("[data-desmarcar]").forEach((b) => b.addEventListener("click", async () => {
++      const li = b.closest("[data-agendamento]");
++      if (!confirm(`Desmarcar ${li.querySelector(".hora").textContent} de ${li.querySelector(".modelo").textContent.split(" · ")[1]}? O horário sai da agenda.`)) return;
++      b.disabled = true;
++      try { await API.desmarcar(b.dataset.desmarcar); await agenda(); }
++      catch (e) { erro("erro-agenda", e); b.disabled = false; }
++    }));
++    const form = document.getElementById("form-agenda");
++    form.addEventListener("submit", async (ev) => {
++      ev.preventDefault();
++      const botao = form.querySelector("button[type=submit]");
++      botao.disabled = true;
++      try { await API.agendar(Object.fromEntries(new FormData(form))); await agenda(); document.getElementById("h1-agenda")?.focus(); }
++      catch (e) { erro("erro-agendar", e); botao.disabled = false; }
++    });
++  }
++
++  Object.assign(window.Rampa.telas, { agenda });
++})();
+diff --git a/test/agenda.test.js b/test/agenda.test.js
+new file
+--- /dev/null
++++ b/test/agenda.test.js
+@@ -0,0 +1,64 @@
++const { test } = require("node:test");
++const assert = require("node:assert");
++const { subir, Oficina } = require("./ajuda");
++const { abrirBanco } = require("../lib/banco");
++
++test("agenda: marca, lista de hoje em diante por dia e hora, confirma pelo WhatsApp e o carro chegou abre a OS", () => {
++  let agora = new Date("2026-12-16T23:30:00-03:00"); // ainda dia 16 em Brasília (já 17 em Greenwich)
++  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
++  const base = { placa: "abc-1d23", modelo: "Onix 1.0 2021", nome: "Ana Dias", telefone: "(11) 98765-4321", servico: "Revisão dos 40 mil km" };
++  const b = o.agendar({ ...base, dia: "2026-12-17", hora: "10:30" });
++  const a = o.agendar({ ...base, dia: "2026-12-17", hora: "08:00", placa: "XYZ9K87", nome: "Bia", telefone: "" });
++  const h = o.agendar({ ...base, dia: "2026-12-16", hora: "23:45" });
++  o.agendar({ ...base, dia: "2026-12-31", hora: "09:00" }); // 15 dias à frente: fora da lista
++  const ag = o.agenda();
++  assert.strictEqual(ag.hoje, "2026-12-16");
++  assert.deepStrictEqual(ag.dias.map((d) => [d.dia_visto, d.itens.map((x) => x.hora)]), [["hoje, quarta, 16/12", ["23:45"]], ["amanhã, quinta, 17/12", ["08:00", "10:30"]]]);
++  assert.deepStrictEqual(ag.de_hoje.map((x) => x.id), [h.id]);
++  assert.strictEqual(b.placa_vista, "ABC1D23");
++  const link = new URL(b.whatsapp_confirmar);
++  assert.strictEqual(link.pathname, "/5511987654321");
++  assert.strictEqual(link.searchParams.get("text"), "Olá, Ana! Confirmando o seu horário na oficina: amanhã, quinta, 17/12, às 10:30, com o Onix 1.0 2021 (placa ABC1D23) — Revisão dos 40 mil km.\nSe precisar mudar, é só responder aqui. Até lá!");
++  assert.strictEqual(a.whatsapp_confirmar, null, "sem telefone, sem link");
++  // O carro chegou: a OS abre com o que já se sabia, e o horário sai da agenda.
++  const os = o.chegou(h.id);
++  assert.deepStrictEqual([os.placa, os.modelo, os.cliente, os.telefone, os.queixa, os.status], ["ABC1D23", "Onix 1.0 2021", "Ana Dias", "11987654321", "Revisão dos 40 mil km", "orcamento"]);
++  assert.deepStrictEqual(o.agenda().de_hoje, []);
++  assert.throws(() => o.chegou(h.id), /já chegou: a OS 1 foi aberta/);
++  assert.throws(() => o.desmarcar(h.id), /já chegou/);
++  // Virou o dia: o de ontem que não veio sai da lista; o de amanhã vira hoje.
++  agora = new Date("2026-12-17T00:10:00-03:00");
++  assert.deepStrictEqual(o.agenda().de_hoje.map((x) => x.hora), ["08:00", "10:30"]);
++  o.desmarcar(a.id);
++  assert.deepStrictEqual(o.agenda().de_hoje.map((x) => x.hora), ["10:30"]);
++  assert.throws(() => o.desmarcar(a.id), /não está mais na agenda/);
++});
++
++test("agenda: dia, hora, placa, nome, serviço e telefone errados voltam frase inteira", () => {
++  const o = Oficina.criar(abrirBanco(":memory:"), () => new Date("2026-12-16T12:00:00-03:00"));
++  const ok = { dia: "2026-12-17", hora: "08:00", placa: "ABC1D23", nome: "Ana", servico: "Revisão" };
++  for (const [muda, frase] of [[{ dia: "" }, /^Escolha o dia da visita\.$/], [{ dia: "2026-02-30" }, /Escolha o dia/], [{ dia: "17/12/2026" }, /Escolha o dia/],
++    [{ dia: "2026-12-15" }, /Esse dia já passou/], [{ hora: "24:00" }, /Escolha a hora/], [{ hora: "8h" }, /Escolha a hora/],
++    [{ placa: "12" }, /Confira a placa/], [{ nome: "  " }, /nome do cliente/], [{ servico: "" }, /o que o cliente quer fazer/], [{ telefone: "1234" }, /DDD/]])
++    assert.throws(() => o.agendar({ ...ok, ...muda }), (e) => e instanceof Oficina.ErroOficina && frase.test(e.message), JSON.stringify(muda));
++  assert.throws(() => o.chegou(99), /não está mais na agenda/);
++});
++
++test("agenda pela rota: marcar, listar, chegou e desmarcar", async (t) => {
++  const s = await subir(true); t.after(s.fechar);
++  let { dados: ag } = await s.pedir("GET", "/api/agenda");
++  assert.strictEqual(ag.de_hoje.length, 1, "o Corsa dos dados de exemplo, mais tarde hoje");
++  const r = await s.pedir("POST", "/api/agenda", { dia: ag.hoje, hora: "17:15", placa: "DEF4G56", nome: "Caio", servico: "Alinhamento" });
++  assert.strictEqual(r.status, 200);
++  const errado = await s.pedir("POST", "/api/agenda", { dia: ag.hoje, hora: "25:00", placa: "DEF4G56", nome: "Caio", servico: "x" });
++  assert.strictEqual(errado.status, 400);
++  assert.match(errado.dados.erro, /Escolha a hora/);
++  const os = await s.pedir("POST", `/api/agenda/${r.dados.id}/chegou`);
++  assert.strictEqual(os.dados.queixa, "Alinhamento");
++  assert.ok(os.dados.codigo, "a OS nova vem com o link de aprovação");
++  const { dados: patio } = await s.pedir("GET", "/api/os");
++  assert.ok(patio.grupos.some((g) => g.ordens.some((x) => x.placa === "DEF4G56")), "a OS aparece no pátio");
++  const del = await s.pedir("DELETE", `/api/agenda/${ag.de_hoje[0].id}`);
++  assert.strictEqual(del.dados.de_hoje.length, 0);
++  assert.strictEqual((await s.pedir("DELETE", `/api/agenda/${ag.de_hoje[0].id}`)).status, 404);
++});
+diff --git a/test/e2e-agenda.js b/test/e2e-agenda.js
+new file
+--- /dev/null
++++ b/test/e2e-agenda.js
+@@ -0,0 +1,52 @@
++// A agenda: quem vem hoje aparece no pátio; marcar um horário, confirmar, "chegou" abre a OS, e desmarcar pergunta antes.
++const { assert, conferir, semRolagemLateral, alvosGrandes } = require("./e2e-ajuda");
++
++module.exports = async function (page) {
++  await conferir("agenda de entrada", async () => {
++    await page.evaluate(() => { location.hash = "#/"; });
++    await page.waitForSelector("#agenda-hoje");
++    assert.match(await page.textContent("#agenda-hoje"), /Hoje na agenda: 16:30 Corsa/);
++    await page.click("#agenda-hoje");
++    await page.waitForSelector("#form-agenda");
++    assert.strictEqual(await page.getAttribute(".abas a[href='#/agenda']", "aria-current"), "page");
++    const dias = await page.$$eval(".dia-agenda h2", (l) => l.map((h) => h.textContent));
++    assert.match(dias[0], /^hoje, /);
++    assert.match(dias[1], /^amanhã, /);
++    assert.match(await page.textContent(".horario:has-text('Sandero')"), /10:30[\s\S]*MNO4H56[\s\S]*Rita Campos[\s\S]*Barulho na suspensão/);
++    assert.strictEqual(await page.$(".horario:has-text('Sandero') a[href^='https://wa.me']"), null, "sem telefone, sem WhatsApp");
++    assert.strictEqual(await page.$(".horario:has-text('Sandero') [data-chegou]"), null, "amanhã ainda não chega");
++    const [dia, hora] = await page.$$eval("#ag-dia, #ag-hora", (l) => l.map((e) => e.getBoundingClientRect()));
++    assert.ok(dia.right <= hora.left, `o campo do dia (até ${Math.round(dia.right)}px) não invade o da hora (de ${Math.round(hora.left)}px)`);
++    await semRolagemLateral(page);
++    await alvosGrandes(page);
++    // Marcar sem o que vai fazer: frase inteira.
++    await page.fill("#ag-hora", "17:15");
++    await page.fill("#ag-placa", "def-4g56");
++    await page.fill("#ag-nome", "Caio Prado");
++    await page.click("#form-agenda button[type=submit]");
++    await page.waitForSelector("#erro-agendar:not([hidden])");
++    assert.match(await page.textContent("#erro-agendar"), /Escreva o que o cliente quer fazer/);
++    await page.fill("#ag-telefone", "11 91234-5678");
++    await page.fill("#ag-servico", "Alinhamento e balanceamento");
++    await page.click("#form-agenda button[type=submit]");
++    await page.waitForSelector(".horario:has-text('DEF4G56')");
++    const hoje = await page.$$eval(".dia-agenda:first-of-type .hora", (l) => l.map((x) => x.textContent));
++    assert.deepStrictEqual(hoje, ["16:30", "17:15"], "o novo entra na ordem da hora");
++    assert.match(await page.getAttribute(".horario:has-text('DEF4G56') a[href^='https://wa.me']", "href"), /^https:\/\/wa\.me\/5511912345678\?text=Ol%C3%A1%2C%20Caio/);
++    // Desmarcar pergunta antes; cancelando, fica.
++    page.once("dialog", (d) => d.dismiss());
++    await page.click(".horario:has-text('Corsa') [data-desmarcar]");
++    assert.ok(await page.$(".horario:has-text('Corsa')"), "cancelou: o horário fica");
++    page.once("dialog", (d) => { assert.match(d.message(), /Desmarcar 16:30 de Paulo Nunes\?/); d.accept(); });
++    await page.click(".horario:has-text('Corsa') [data-desmarcar]");
++    await page.waitForFunction(() => !document.querySelector(".horario[data-agendamento] .modelo") || ![...document.querySelectorAll(".horario")].some((h) => h.textContent.includes("Corsa")));
++    // O carro chegou: abre a OS com o que já se sabia.
++    await page.click(".horario:has-text('DEF4G56') [data-chegou]");
++    await page.waitForSelector(".cabeca-os");
++    assert.match(await page.textContent(".cabeca-os h1"), /DEF4G56/);
++    assert.match(await page.textContent(".cabeca-os"), /Caio Prado[\s\S]*Alinhamento e balanceamento/);
++    await page.evaluate(() => { location.hash = "#/"; });
++    await page.waitForSelector(".grupo");
++    assert.strictEqual(await page.$("#agenda-hoje"), null, "ninguém mais na agenda de hoje");
++  });
++};
