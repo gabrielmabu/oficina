@@ -18,7 +18,7 @@ async function semRolagemLateral(page) {
   assert.ok(largo <= 0, "rolagem lateral de " + largo + "px");
 }
 async function alvosGrandes(page) {
-  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input, .abas a, .botao-qtd", (els) =>
+  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input, .abas a, .botao-qtd, main summary", (els) =>
     els.filter((e) => e.offsetParent).map((e) => [e.textContent.trim().slice(0, 30), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 48));
   assert.deepStrictEqual(pequenos, [], "alvos de toque menores que 48px");
 }
@@ -247,7 +247,7 @@ async function caminhoDaOficina(page, base) {
   });
 
   await conferir("listas compactas", async () => {
-    // Em 327px, cada cartão do pátio e das entregues cabe em 72px (duas linhas curtas e a seta de abrir).
+    // Em 327px, cada cartão do pátio e das entregues, e cada peça fechada do estoque, cabe em 72px.
     const alturas = async (sel) => page.$$eval(sel, (l) => l.map((c) => Math.round(c.getBoundingClientRect().height)));
     await page.evaluate(() => { location.hash = "#/"; });
     await page.waitForSelector(".grupo .cartao");
@@ -258,6 +258,11 @@ async function caminhoDaOficina(page, base) {
     await page.waitForSelector("#resumo-entregues");
     const entregues = await alturas(".compacto .cartao");
     assert.ok(entregues.length >= 3 && entregues.every((h) => h <= 72), `cartões das entregues: ${entregues.join(", ")}px`);
+    await page.evaluate(() => { location.hash = "#/estoque"; });
+    await page.waitForSelector(".estoque .peca");
+    const pecas = await alturas(".estoque .peca");
+    assert.ok(pecas.length >= 5 && pecas.every((h) => h <= 72), `peças do estoque: ${pecas.join(", ")}px`);
+    assert.match(await page.textContent(".peca.acabando:has-text('Pneu') .so-leitor"), /acabando/, "o leitor de tela ouve que está acabando");
     await semRolagemLateral(page);
     await alvosGrandes(page);
     await page.evaluate(() => { location.hash = "#/"; });
@@ -272,6 +277,8 @@ async function caminhoDaOficina(page, base) {
     assert.deepStrictEqual(primeira.slice(0, 2).sort(), ["Pneu 175/65 R14", "Óleo 5W30 sintético (litro)"], "as que estão acabando vêm primeiro");
     const pneu = ".peca:has-text('Pneu 175/65 R14')";
     assert.strictEqual(await page.textContent(pneu + " .quantidade"), "0");
+    assert.strictEqual(await page.isVisible(pneu + " [data-ajuste='-1']"), false, "fechada, a peça mostra só o nome e a quantidade");
+    await page.click(pneu + " summary");
     await page.click(pneu + " [data-ajuste='-1']");
     await page.waitForSelector("#erro-estoque:not([hidden])");
     assert.match(await page.textContent("#erro-estoque"), /Não dá pra tirar 1: só tem 0 de Pneu/);
@@ -283,7 +290,8 @@ async function caminhoDaOficina(page, base) {
     await page.fill("#peca-preco", "45,90");
     await page.click("#form-peca button[type=submit]");
     await page.waitForSelector(".peca:has-text('Filtro de ar')");
-    assert.match(await page.textContent(".peca:has-text('Filtro de ar')"), /mínimo 2 · R\$ 45,90[\s\S]*6/);
+    assert.strictEqual(await page.textContent(".peca:has-text('Filtro de ar') .quantidade"), "6");
+    assert.match(await page.textContent(".peca:has-text('Filtro de ar') .peca-info"), /mínimo 2 · R\$ 45,90/);
     await semRolagemLateral(page);
     await alvosGrandes(page);
   });

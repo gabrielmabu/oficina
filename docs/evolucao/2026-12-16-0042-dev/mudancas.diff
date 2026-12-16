@@ -1,0 +1,139 @@
+diff --git a/docs/backlog.md b/docs/backlog.md
+index 05c6a0c..1a64b5a 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -6,7 +6,8 @@ cadastro ou decisão do dono — a linha diz o quê).
+ 
+ ## Prioridade alta
+ 
+-- [ ] (design) Estoque compacto: hoje cada peça ocupa 94 a 118px em 327px (nome comprido em duas linhas, "Acabando · mínimo · preço" ao lado dos botões ± de 48px). Tentar: nome e quantidade numa linha, o toque na peça abre o ajuste (−, +, preço). Pronto quando: e2e "listas compactas" mede a peça ≤72px e o juiz marca "lista compacta" no Estoque.
++- [ ] (produto) Relatório do mês — primeiro pedaço: na aba Entregues, o mês corrente em números (faturado, carros entregues, ticket médio) e os 5 serviços mais feitos, com o mês anterior ao lado pra comparar. Serve: tarefa 3. Pronto quando: teste da rota e e2e "relatório do mês"; aí relatorios vira "parcial" no capacidades.json com essa prova.
++- [x] (2026-12-16, commit da rodada 14) (design) Estoque compacto: hoje cada peça ocupa 94 a 118px em 327px (nome comprido em duas linhas, "Acabando · mínimo · preço" ao lado dos botões ± de 48px). Tentar: nome e quantidade numa linha, o toque na peça abre o ajuste (−, +, preço). Pronto quando: e2e "listas compactas" mede a peça ≤72px e o juiz marca "lista compacta" no Estoque.
+ - [x] (2026-12-16, commit da rodada 13; Pátio e Entregues ≤72px, o Estoque virou o item de baixo) (design) Listas compactas: cartão de uma linha e meia no Pátio, Entregues e Estoque (placa e valor; modelo · cliente · etapa numa linha só), ≤72px em 327px, com uma ação só por item — ver `docs/decisoes/2026-12-16-0200-design-listas-compactas.md`. Pronto quando: o juiz cego marca "lista compacta" como atende nas 3 telas, e o e2e mede a altura do cartão ("listas compactas").
+ - [x] (2026-12-15, commit da rodada 9) (design) Ilustração da oficina (SVG feito na rodada, nas cores da marca) no pátio vazio, na nova ordem, na página do cliente e no estoque vazio; ícones nos rótulos da Nova ordem; etapas neutras com só o laranja nas que pedem ação; nome "Rampa" na página do cliente — ver `docs/decisoes/2026-12-15-2150-design-ilustracao-da-oficina.md`. Pronto quando: o juiz cego marca "ilustração" como atende em 4 telas a mais, e o e2e confere a ilustração ("ilustração da oficina").
+ - [x] (2026-12-15, commit da rodada 5) (design) Ícones de um conjunto só (Lucide, ISC) e uma cor de destaque (o laranja) nas 4 telas, e respiro entre o total e o botão de aprovar — ver `docs/decisoes/2026-12-15-1550-design-icones-e-uma-cor.md`. Serve: tarefas 1 a 4. Pronto quando: o juiz cego marca "ícones" e "uma cor de destaque" como atende em todas as telas, e o e2e confere um ícone em cada tela ("ícones de um conjunto só").
+@@ -23,7 +24,6 @@ cadastro ou decisão do dono — a linha diz o quê).
+ ## Prioridade média
+ 
+ - [ ] (produto) OS e orçamento pra imprimir ou salvar em PDF (folha de impressão do navegador, sem serviço de fora). Serve: tarefa 2. Pronto quando: e2e confere a folha de impressão com itens e total (impressao-os).
+-- [ ] (produto) Relatório do mês: faturamento, número de OS, ticket médio, serviços mais feitos. Pronto quando: teste e e2e (relatorios).
+ - [ ] Desfazer a remoção de um item do orçamento (toque errado com a mão suja). Pronto quando: e2e "desfaz remoção de item".
+ 
+ ## Prioridade baixa
+diff --git a/public/app.js b/public/app.js
+index 4129ec4..01bccea 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -109,15 +109,16 @@
+       <h1>Estoque <span class="contagem">${pecas.length} ${pecas.length === 1 ? "peça" : "peças"}</span></h1>
+       <p class="modelo" id="resumo-estoque">${acabando ? `${acabando} ${acabando === 1 ? "peça acabando" : "peças acabando"}: compre antes de precisar` : "Nenhuma peça abaixo do mínimo"}</p>
+       ${pecas.length ? `<ul class="cartoes estoque">${pecas.map((p) => `
+-        <li class="peca${p.acabando ? " acabando" : ""}" data-peca="${p.id}">
+-          <span class="peca-nome">${icone("peca")}${esc(p.nome)}</span>
+-          <span class="peca-info">${p.acabando ? `<strong class="alerta">Acabando</strong> · ` : ""}mínimo ${qtd(p.minimo)}${p.preco_centavos ? ` · ${reais(p.preco_centavos)}` : ""}</span>
+-          <span class="peca-qtd">
+-            <button type="button" class="botao-qtd" data-ajuste="-1" aria-label="Tirar 1 de ${esc(p.nome)}">−</button>
+-            <output class="quantidade" aria-label="Quantidade de ${esc(p.nome)}">${qtd(p.quantidade)}</output>
+-            <button type="button" class="botao-qtd" data-ajuste="1" aria-label="Pôr 1 de ${esc(p.nome)}">+</button>
+-          </span>
+-        </li>`).join("")}</ul>` : `<section class="vazio">${ilustracao("elevador", 200)}<p>Nenhuma peça no estoque ainda. Cadastre abaixo as que você mais usa.</p></section>`}
++        <li class="peca${p.acabando ? " acabando" : ""}" data-peca="${p.id}"><details>
++          <summary><span class="peca-nome">${icone("peca")}${esc(p.nome)}</span><span class="peca-resumo"><output class="quantidade" aria-label="Quantidade de ${esc(p.nome)}">${qtd(p.quantidade)}</output><span class="so-leitor aviso-acabando">${p.acabando ? ", acabando" : ""}</span>${icone("abrir")}</span></summary>
++          <div class="peca-ajuste">
++            <span class="peca-info">${p.acabando ? `<strong class="alerta">Acabando</strong> · ` : ""}mínimo ${qtd(p.minimo)}${p.preco_centavos ? ` · ${reais(p.preco_centavos)}` : ""}</span>
++            <span class="peca-qtd">
++              <button type="button" class="botao-qtd" data-ajuste="-1" aria-label="Tirar 1 de ${esc(p.nome)}">−</button>
++              <button type="button" class="botao-qtd" data-ajuste="1" aria-label="Pôr 1 de ${esc(p.nome)}">+</button>
++            </span>
++          </div>
++        </details></li>`).join("")}</ul>` : `<section class="vazio">${ilustracao("elevador", 200)}<p>Nenhuma peça no estoque ainda. Cadastre abaixo as que você mais usa.</p></section>`}
+       <p id="erro-estoque" class="erro" role="alert" hidden></p>
+       <form id="form-peca" class="formulario" aria-labelledby="titulo-peca" novalidate>
+         <div class="titulo-com-desenho"><h2 id="titulo-peca">Cadastrar peça</h2>${ilustracao("prancheta", 80)}</div>
+@@ -139,6 +140,7 @@
+         const p = await API.ajustarEstoque(li.dataset.peca, Number(b.dataset.ajuste));
+         li.querySelector(".quantidade").textContent = qtd(p.quantidade);
+         li.classList.toggle("acabando", p.acabando);
++        li.querySelector(".aviso-acabando").textContent = p.acabando ? ", acabando" : "";
+         document.getElementById("erro-estoque").hidden = true;
+       } catch (e) { const er = document.getElementById("erro-estoque"); er.textContent = e.message; er.hidden = false; }
+       b.disabled = false;
+diff --git a/public/estilo.css b/public/estilo.css
+index 705a18d..0f1d949 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -116,10 +116,19 @@ input:user-invalid, textarea:user-invalid, [aria-invalid="true"] { border: 2px s
+ .abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 16px 0 0; padding: 4px; background: #eceef1; border-radius: var(--raio); }
+ .abas a { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 8px; font-weight: 600; color: var(--suave); text-decoration: none; }
+ .abas a[aria-current="page"] { background: var(--branco); color: var(--texto); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+-.estoque .peca { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: 8px 12px; }
++.estoque .peca { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); }
+ .estoque .peca.acabando { border-left: 4px solid var(--laranja); }
+-.peca-nome { grid-column: 1 / -1; display: flex; align-items: center; font-weight: 600; overflow-wrap: anywhere; }
++.estoque summary { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; min-height: 48px; padding: 8px 12px; cursor: pointer; list-style: none; }
++.estoque summary::-webkit-details-marker { display: none; }
++.estoque summary:focus-visible { outline: 3px solid var(--laranja); outline-offset: 2px; border-radius: var(--raio); }
++.peca-nome { display: flex; align-items: center; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
++.peca-resumo { display: inline-flex; align-items: center; gap: 4px; color: var(--suave); }
++.peca-resumo .quantidade { color: var(--texto); }
++.acabando .peca-resumo .quantidade { color: #8a3a06; }
++.estoque details[open] .icone-abrir { transform: rotate(90deg); }
++.peca-ajuste { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 12px 8px; }
+ .peca-info { font-size: 14px; color: var(--suave); }
++.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+ .alerta { color: #8a3a06; }
+ .peca-qtd { display: inline-flex; align-items: center; gap: 4px; }
+ .botao-qtd { width: 48px; height: 48px; border-radius: 8px; border: 1px solid var(--linha); background: var(--branco); color: var(--texto); font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
+diff --git a/test/e2e.js b/test/e2e.js
+index e482950..cd8abd8 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -18,7 +18,7 @@ async function semRolagemLateral(page) {
+   assert.ok(largo <= 0, "rolagem lateral de " + largo + "px");
+ }
+ async function alvosGrandes(page) {
+-  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input, .abas a, .botao-qtd", (els) =>
++  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input, .abas a, .botao-qtd, main summary", (els) =>
+     els.filter((e) => e.offsetParent).map((e) => [e.textContent.trim().slice(0, 30), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 48));
+   assert.deepStrictEqual(pequenos, [], "alvos de toque menores que 48px");
+ }
+@@ -247,7 +247,7 @@ async function caminhoDaOficina(page, base) {
+   });
+ 
+   await conferir("listas compactas", async () => {
+-    // Em 327px, cada cartão do pátio e das entregues cabe em 72px (duas linhas curtas e a seta de abrir).
++    // Em 327px, cada cartão do pátio e das entregues, e cada peça fechada do estoque, cabe em 72px.
+     const alturas = async (sel) => page.$$eval(sel, (l) => l.map((c) => Math.round(c.getBoundingClientRect().height)));
+     await page.evaluate(() => { location.hash = "#/"; });
+     await page.waitForSelector(".grupo .cartao");
+@@ -258,6 +258,11 @@ async function caminhoDaOficina(page, base) {
+     await page.waitForSelector("#resumo-entregues");
+     const entregues = await alturas(".compacto .cartao");
+     assert.ok(entregues.length >= 3 && entregues.every((h) => h <= 72), `cartões das entregues: ${entregues.join(", ")}px`);
++    await page.evaluate(() => { location.hash = "#/estoque"; });
++    await page.waitForSelector(".estoque .peca");
++    const pecas = await alturas(".estoque .peca");
++    assert.ok(pecas.length >= 5 && pecas.every((h) => h <= 72), `peças do estoque: ${pecas.join(", ")}px`);
++    assert.match(await page.textContent(".peca.acabando:has-text('Pneu') .so-leitor"), /acabando/, "o leitor de tela ouve que está acabando");
+     await semRolagemLateral(page);
+     await alvosGrandes(page);
+     await page.evaluate(() => { location.hash = "#/"; });
+@@ -272,6 +277,8 @@ async function caminhoDaOficina(page, base) {
+     assert.deepStrictEqual(primeira.slice(0, 2).sort(), ["Pneu 175/65 R14", "Óleo 5W30 sintético (litro)"], "as que estão acabando vêm primeiro");
+     const pneu = ".peca:has-text('Pneu 175/65 R14')";
+     assert.strictEqual(await page.textContent(pneu + " .quantidade"), "0");
++    assert.strictEqual(await page.isVisible(pneu + " [data-ajuste='-1']"), false, "fechada, a peça mostra só o nome e a quantidade");
++    await page.click(pneu + " summary");
+     await page.click(pneu + " [data-ajuste='-1']");
+     await page.waitForSelector("#erro-estoque:not([hidden])");
+     assert.match(await page.textContent("#erro-estoque"), /Não dá pra tirar 1: só tem 0 de Pneu/);
+@@ -283,7 +290,8 @@ async function caminhoDaOficina(page, base) {
+     await page.fill("#peca-preco", "45,90");
+     await page.click("#form-peca button[type=submit]");
+     await page.waitForSelector(".peca:has-text('Filtro de ar')");
+-    assert.match(await page.textContent(".peca:has-text('Filtro de ar')"), /mínimo 2 · R\$ 45,90[\s\S]*6/);
++    assert.strictEqual(await page.textContent(".peca:has-text('Filtro de ar') .quantidade"), "6");
++    assert.match(await page.textContent(".peca:has-text('Filtro de ar') .peca-info"), /mínimo 2 · R\$ 45,90/);
+     await semRolagemLateral(page);
+     await alvosGrandes(page);
+   });

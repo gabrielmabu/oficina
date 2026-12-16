@@ -109,15 +109,16 @@
       <h1>Estoque <span class="contagem">${pecas.length} ${pecas.length === 1 ? "peça" : "peças"}</span></h1>
       <p class="modelo" id="resumo-estoque">${acabando ? `${acabando} ${acabando === 1 ? "peça acabando" : "peças acabando"}: compre antes de precisar` : "Nenhuma peça abaixo do mínimo"}</p>
       ${pecas.length ? `<ul class="cartoes estoque">${pecas.map((p) => `
-        <li class="peca${p.acabando ? " acabando" : ""}" data-peca="${p.id}">
-          <span class="peca-nome">${icone("peca")}${esc(p.nome)}</span>
-          <span class="peca-info">${p.acabando ? `<strong class="alerta">Acabando</strong> · ` : ""}mínimo ${qtd(p.minimo)}${p.preco_centavos ? ` · ${reais(p.preco_centavos)}` : ""}</span>
-          <span class="peca-qtd">
-            <button type="button" class="botao-qtd" data-ajuste="-1" aria-label="Tirar 1 de ${esc(p.nome)}">−</button>
-            <output class="quantidade" aria-label="Quantidade de ${esc(p.nome)}">${qtd(p.quantidade)}</output>
-            <button type="button" class="botao-qtd" data-ajuste="1" aria-label="Pôr 1 de ${esc(p.nome)}">+</button>
-          </span>
-        </li>`).join("")}</ul>` : `<section class="vazio">${ilustracao("elevador", 200)}<p>Nenhuma peça no estoque ainda. Cadastre abaixo as que você mais usa.</p></section>`}
+        <li class="peca${p.acabando ? " acabando" : ""}" data-peca="${p.id}"><details>
+          <summary><span class="peca-nome">${icone("peca")}${esc(p.nome)}</span><span class="peca-resumo"><output class="quantidade" aria-label="Quantidade de ${esc(p.nome)}">${qtd(p.quantidade)}</output><span class="so-leitor aviso-acabando">${p.acabando ? ", acabando" : ""}</span>${icone("abrir")}</span></summary>
+          <div class="peca-ajuste">
+            <span class="peca-info">${p.acabando ? `<strong class="alerta">Acabando</strong> · ` : ""}mínimo ${qtd(p.minimo)}${p.preco_centavos ? ` · ${reais(p.preco_centavos)}` : ""}</span>
+            <span class="peca-qtd">
+              <button type="button" class="botao-qtd" data-ajuste="-1" aria-label="Tirar 1 de ${esc(p.nome)}">−</button>
+              <button type="button" class="botao-qtd" data-ajuste="1" aria-label="Pôr 1 de ${esc(p.nome)}">+</button>
+            </span>
+          </div>
+        </details></li>`).join("")}</ul>` : `<section class="vazio">${ilustracao("elevador", 200)}<p>Nenhuma peça no estoque ainda. Cadastre abaixo as que você mais usa.</p></section>`}
       <p id="erro-estoque" class="erro" role="alert" hidden></p>
       <form id="form-peca" class="formulario" aria-labelledby="titulo-peca" novalidate>
         <div class="titulo-com-desenho"><h2 id="titulo-peca">Cadastrar peça</h2>${ilustracao("prancheta", 80)}</div>
@@ -139,6 +140,7 @@
         const p = await API.ajustarEstoque(li.dataset.peca, Number(b.dataset.ajuste));
         li.querySelector(".quantidade").textContent = qtd(p.quantidade);
         li.classList.toggle("acabando", p.acabando);
+        li.querySelector(".aviso-acabando").textContent = p.acabando ? ", acabando" : "";
         document.getElementById("erro-estoque").hidden = true;
       } catch (e) { const er = document.getElementById("erro-estoque"); er.textContent = e.message; er.hidden = false; }
       b.disabled = false;

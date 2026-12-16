@@ -3,6 +3,26 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-16 00:42 — Dev + Produto: Estoque compacto
+
+Commit `eb2fd66 (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Produto: cobertura do ramo 66% (23 de 35 pontos), essenciais 7 de 9; o relatório do mês (essencial, 8 de 10 apps) subiu pra Prioridade alta, primeiro pedaço na aba Entregues.
+
+**Implementado**
+
+- No Estoque, cada peça virou uma linha só com o nome e a quantidade (em laranja quando está acabando); o toque na peça abre o mínimo, o preço e os botões − e +. Cada peça fechada cabe em 72px na tela de 327px (antes, 94 a 118px).
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 1280 linhas · maior arquivo lib/oficina.js (437) · 29 testes do servidor · 19 conferências no navegador · 15 rotas (0 sem teste aparente)
+
+**Código:** +35 −16 em 4 arquivo(s) ([o que mudou](2026-12-16-0042-dev/mudancas.diff))
+
+<img src="2026-12-16-0042-dev/7-estoque.jpg" width="160" alt="Estoque">
+
 ## 2026-12-15 23:43 — Dev + Arquiteto: Listas compactas no pátio e nas entregues
 
 Commit `2199385 (a rodada sobe no commit seguinte)`

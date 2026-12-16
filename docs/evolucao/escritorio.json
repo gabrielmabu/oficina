@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-16T02:43:36.105Z",
+  "atualizado": "2026-12-16T03:42:48.101Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,8 +19,9 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 12,
+      "rodadas": 13,
       "pastas": [
+        "2026-12-16-0042-dev",
         "2026-12-15-2343-dev",
         "2026-12-15-2244-dev",
         "2026-12-15-2143-dev",
@@ -35,9 +36,9 @@
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Listas compactas no pátio e nas entregues",
-        "data": "2026-12-16T02:43:29.192Z",
-        "pasta": "2026-12-15-2343-dev",
+        "titulo": "Estoque compacto",
+        "data": "2026-12-16T03:42:41.185Z",
+        "pasta": "2026-12-16-0042-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -64,15 +65,16 @@
     {
       "papel": "Produto",
       "faz": "Pesquisa o que falta no produto e põe no backlog com o critério de pronto.",
-      "rodadas": 2,
+      "rodadas": 3,
       "pastas": [
+        "2026-12-16-0042-dev",
         "2026-12-15-2042-dev",
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Baixa do estoque pela OS",
-        "data": "2026-12-15T23:42:49.409Z",
-        "pasta": "2026-12-15-2042-dev",
+        "titulo": "Estoque compacto",
+        "data": "2026-12-16T03:42:41.185Z",
+        "pasta": "2026-12-16-0042-dev",
         "print": "1-patio.jpg"
       },
       "placar": null

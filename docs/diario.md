@@ -2,6 +2,19 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-16 03:41 — Estoque compacto (Dev + Produto)
+
+- **O que entrou:** no Estoque, cada peça virou uma linha só, com o nome e a quantidade (em laranja, com a borda
+  laranja, quando está acabando). O toque na peça abre o mínimo, o preço e os botões − e +. Fechada, cada peça cabe
+  em 72px na tela de 327px (antes, 94 a 118px); as 5 peças de exemplo cabem numa tela. O leitor de tela ouve
+  "acabando" junto da quantidade.
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/estoque`
+- **Prova:** `node loop/cli.js verificar` — tudo verde (29 testes do servidor, 35 conferências no navegador; "listas
+  compactas" agora mede as peças do estoque também, e a conferência de toque inclui a linha que abre). Portão PASSA.
+- **Guia web:** html (o abre-e-fecha nativo `details`/`summary`, sem JavaScript pra abrir).
+- **Produto:** cobertura do ramo 66% (23 de 35 pontos), essenciais 7 de 9. O relatório do mês (essencial, em 8 de
+  10 apps) subiu pra Prioridade alta, com o primeiro pedaço na aba Entregues.
+
 ## 2026-12-16 02:41 — Listas compactas no pátio e nas entregues (Dev + Arquiteto)
 
 - **O que entrou:** os cartões do Pátio e das Entregues viraram duas linhas curtas — placa e valor; embaixo modelo e
