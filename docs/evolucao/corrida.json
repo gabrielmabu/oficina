@@ -11,6 +11,17 @@
    "apoio": "designer",
    "item": "(arquitetura) Dividir antes dos 600",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T10:46:57.990Z",
+   "tipo": "fim_rodada",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T10:46:58.079Z",
+   "tipo": "fim",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -56,5 +67,5 @@
   }
  ],
  "id": "2026-12-16T10:41:40.223Z",
- "atualizado": "2026-12-16T10:41:42.815Z"
+ "atualizado": "2026-12-16T10:46:58.079Z"
 }
