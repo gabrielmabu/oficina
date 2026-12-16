@@ -3,6 +3,24 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-16 04:42 — Dev + Produto: Desfazer o item tirado do orçamento
+
+Commit `d271bdd (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Produto: cobertura do ramo 79% (27,5 de 35 pontos), essenciais 8 de 9; o relatório (essencial, parcial) subiu pra Prioridade alta com o segundo pedaço: outro mês e as peças mais vendidas.
+
+**Implementado**
+
+- Na ordem, tirar um item mostra o aviso Você tirou … com o botão Desfazer (o foco vai direto nele): o toque traz o item de volta com a mesma quantidade, o mesmo valor e a mesma peça do estoque. O aviso some ao desfazer, ao pôr outro item ou ao sair da ordem.
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 1380 linhas · maior arquivo lib/oficina.js (462) · 31 testes do servidor · 23 conferências no navegador · 16 rotas (0 sem teste aparente)
+
+**Código:** +51 −3 em 4 arquivo(s) ([o que mudou](2026-12-16-0442-dev/mudancas.diff))
+
 ## 2026-12-16 03:42 — Dev + Teste: Ícones no histórico da placa
 
 Commit `4a0a1fd (a rodada sobe no commit seguinte)`

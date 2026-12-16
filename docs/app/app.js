@@ -251,8 +251,11 @@
   }
 
   // ---------- A ordem ----------
+  // O último item tirado do orçamento, pra desfazer o toque errado (vale enquanto se está na mesma ordem).
+  let tirado = null;
   async function ordem(id) {
     const o = await API.obter(id);
+    if (tirado && tirado.os !== o.id) tirado = null;
     const estoque = o.status === "entregue" ? { pecas: [] } : await API.estoque();
     const fechada = o.status === "entregue";
     const itens = o.itens.length
@@ -285,6 +288,7 @@
       </section>
       <section class="orcamento" aria-labelledby="titulo-orc">
         <h2 id="titulo-orc">Orçamento</h2>
+        ${tirado ? `<p class="desfazer" role="status"><span>Você tirou “${esc(tirado.item.descricao)}”.</span><button type="button" class="botao botao-claro" id="desfazer">Desfazer</button></p>` : ""}
         ${itens}
         <dl class="totais">
           <div><dt>Peças</dt><dd>${reais(o.pecas)}</dd></div>
@@ -334,9 +338,21 @@
     }));
     tela.querySelectorAll("[data-remover]").forEach((b) => b.addEventListener("click", async () => {
       b.disabled = true;
-      try { await API.removerItem(o.id, b.dataset.remover); ordem(o.id).catch(falha); }
-      catch (e) { falha(e); }
+      const i = o.itens.find((x) => String(x.id) === b.dataset.remover);
+      try {
+        await API.removerItem(o.id, b.dataset.remover);
+        tirado = { os: o.id, item: { tipo: i.tipo, descricao: i.descricao, qtd: i.qtd, valor_centavos: i.valor_centavos, peca_id: i.peca_id } };
+        await ordem(o.id);
+        document.getElementById("desfazer")?.focus();
+      } catch (e) { falha(e); }
     }));
+    document.getElementById("desfazer")?.addEventListener("click", async (ev) => {
+      ev.currentTarget.disabled = true;
+      const { item } = tirado;
+      tirado = null;
+      try { await API.adicionarItem(o.id, item); ordem(o.id).catch(falha); }
+      catch (e) { falha(e); }
+    });
     const form = document.getElementById("form-item");
     if (form) {
       // Peça do estoque: escolher preenche a descrição e o preço; mão de obra não tem estoque.
@@ -360,6 +376,7 @@
       botao.disabled = true;
       try {
         await API.adicionarItem(o.id, Object.fromEntries(new FormData(form)));
+        tirado = null;
         await ordem(o.id);
         document.getElementById("descricao").focus();
       } catch (e) {

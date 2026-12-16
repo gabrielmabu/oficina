@@ -191,5 +191,8 @@ h3 { font-size: 16px; line-height: 24px; margin: 16px 0 4px; }
   .assinatura { margin-top: 48pt; border-top: 1px solid #000; width: 60%; padding-top: 4pt; }
   a { color: #000; text-decoration: none; }
 }
+/* Desfazer o item tirado do orçamento */
+.desfazer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: #fff4ec; border: 1px solid var(--laranja); border-radius: var(--raio); padding: 8px 12px; margin: 0 0 8px; }
+.desfazer span { overflow-wrap: anywhere; min-width: 0; }
 
 .faixa-demo { margin: 0; padding: 8px 16px; background: #fff4d6; color: #5c4400; font-size: 14px; text-align: center; }

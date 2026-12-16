@@ -2,6 +2,18 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-16 07:41 — Desfazer o item tirado do orçamento (Dev + Produto)
+
+- **O que entrou:** na ordem, tirar um item mostra "Você tirou “Óleo 5W30 sintético (litro)”" com o botão
+  **Desfazer**, e o foco vai direto nele. O toque traz o item de volta com a mesma quantidade, o mesmo valor e a
+  mesma peça do estoque (se a OS já baixou o estoque, a peça sai de novo). O aviso some ao desfazer, ao pôr outro
+  item ou ao sair da ordem. O item volta no fim da lista.
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/os/2` — toque em "Tirar" num item.
+- **Prova:** `node loop/cli.js verificar` — tudo verde (31 testes do servidor, 43 conferências no navegador, com
+  "desfaz remoção de item" no servidor e na demonstração). Portão PASSA.
+- **Produto:** cobertura do ramo 79% (27,5 de 35 pontos), essenciais 8 de 9. O relatório (essencial, ainda parcial)
+  subiu pra Prioridade alta com o segundo pedaço: escolher outro mês e ver as peças mais vendidas.
+
 ## 2026-12-16 06:41 — Ícones no histórico da placa (Dev + Teste)
 
 - **O que entrou:** no histórico da placa, cada visita tem ícones do mesmo conjunto do app (Lucide, ISC): calendário

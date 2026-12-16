@@ -324,6 +324,33 @@ async function caminhoDaOficina(page, base) {
     } finally { await page.emulateMedia({ media: "screen" }); }
   });
 
+  await conferir("desfaz remoção de item", async () => {
+    // A mão suja de graxa toca em "Tirar" no item errado: dá pra desfazer na hora, com o mesmo valor e quantidade.
+    await page.evaluate(() => { location.hash = "#/os/2"; });
+    await page.waitForSelector(".itens li");
+    const antes = await page.textContent("#total");
+    const itens = async () => page.$$eval(".itens li .item-desc", (l) => l.map((x) => x.textContent.replace(/\s+/g, " ").trim()).sort());
+    const listaAntes = await itens();
+    assert.strictEqual(await page.$("#desfazer"), null, "sem nada tirado, sem desfazer");
+    await page.click(".itens li:has-text('Óleo 5W30') [data-remover]");
+    await page.waitForSelector("#desfazer");
+    assert.match(await page.textContent(".desfazer"), /Você tirou “Óleo 5W30 sintético \(litro\)”/);
+    assert.notStrictEqual(await page.textContent("#total"), antes);
+    assert.strictEqual(await page.evaluate(() => document.activeElement.id), "desfazer", "o foco vai pro Desfazer");
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
+    await page.click("#desfazer");
+    await page.waitForFunction((t) => document.querySelector("#total").textContent === t, antes);
+    assert.deepStrictEqual(await itens(), listaAntes, "o item volta com a quantidade e o valor de antes");
+    assert.strictEqual(await page.$("#desfazer"), null, "desfeito, o aviso some");
+    // Tirar e sair da ordem: o desfazer não aparece em outra OS.
+    await page.click(".itens li:has-text('Filtro de óleo') [data-remover]");
+    await page.waitForSelector("#desfazer");
+    await page.evaluate(() => { location.hash = "#/os/1"; });
+    await page.waitForSelector(".cabeca-os h1:has-text('RIO2A18')");
+    assert.strictEqual(await page.$("#desfazer"), null);
+  });
+
   await conferir("listas compactas", async () => {
     // Em 327px, cada cartão do pátio e das entregues, e cada peça fechada do estoque, cabe em 72px.
     const alturas = async (sel) => page.$$eval(sel, (l) => l.map((c) => Math.round(c.getBoundingClientRect().height)));

@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-16T06:42:50.604Z",
+  "atualizado": "2026-12-16T07:42:54.005Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,8 +19,9 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 16,
+      "rodadas": 17,
       "pastas": [
+        "2026-12-16-0442-dev",
         "2026-12-16-0342-dev",
         "2026-12-16-0244-dev",
         "2026-12-16-0143-dev",
@@ -39,9 +40,9 @@
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Ícones no histórico da placa",
-        "data": "2026-12-16T06:42:42.432Z",
-        "pasta": "2026-12-16-0342-dev",
+        "titulo": "Desfazer o item tirado do orçamento",
+        "data": "2026-12-16T07:42:45.290Z",
+        "pasta": "2026-12-16-0442-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -70,16 +71,17 @@
     {
       "papel": "Produto",
       "faz": "Pesquisa o que falta no produto e põe no backlog com o critério de pronto.",
-      "rodadas": 3,
+      "rodadas": 4,
       "pastas": [
+        "2026-12-16-0442-dev",
         "2026-12-16-0042-dev",
         "2026-12-15-2042-dev",
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Estoque compacto",
-        "data": "2026-12-16T03:42:41.185Z",
-        "pasta": "2026-12-16-0042-dev",
+        "titulo": "Desfazer o item tirado do orçamento",
+        "data": "2026-12-16T07:42:45.290Z",
+        "pasta": "2026-12-16-0442-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
