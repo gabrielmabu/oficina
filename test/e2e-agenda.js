@@ -53,7 +53,13 @@ module.exports = async function (page) {
   await conferir("lembrete de revisão", async () => {
     await page.evaluate(() => { location.hash = "#/agenda"; });
     await page.waitForSelector(".lembrete");
-    assert.match(await page.textContent("#titulo-revisao"), /Hora da revisão\s*1/);
+    assert.match(await page.textContent("#titulo-revisao"), /Hora da revisão\s*2/);
+    // Pelos km: o Polo trocou o óleo há 3 meses, mas pela média dele já rodou uns 14.900 km.
+    const polo = ".lembrete:has-text('PQR5K67')";
+    assert.match(await page.textContent(`${polo} .meses`), /^há 3 meses · uns 14\.900 km$/);
+    assert.match(new URL(await page.getAttribute(`${polo} a[href^='https://wa.me']`, "href")).searchParams.get("text"),
+      /^Olá, Lúcia! Pelas nossas contas, o Polo 1\.0 TSI 2022 \(placa PQR5K67\) já rodou uns 14\.900 km desde a última visita/);
+    assert.strictEqual(await page.$eval(`${polo} .meses`, (e) => e.scrollWidth <= e.clientWidth + 1), true, "o km cabe sem cortar em 327px");
     const uno = ".lembrete:has-text('UVW7J89')";
     assert.match(await page.textContent(uno), /há 7 meses[\s\S]*Uno 1\.0 2015 · Gustavo Reis[\s\S]*Última vez: Revisão dos 70 mil km/);
     const link = new URL(await page.getAttribute(`${uno} a[href^='https://wa.me']`, "href"));
@@ -72,6 +78,7 @@ module.exports = async function (page) {
     await page.fill("#ag-hora", "17:45");
     await page.click("#form-agenda button[type=submit]");
     await page.waitForSelector(".horario:has-text('UVW7J89')");
-    assert.strictEqual(await page.$(".lembrete"), null, "marcou: sai da hora da revisão");
+    assert.strictEqual(await page.$(uno), null, "marcou: sai da hora da revisão");
+    assert.ok(await page.$(polo), "o outro continua");
   });
 };

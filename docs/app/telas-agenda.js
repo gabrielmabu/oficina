@@ -25,9 +25,9 @@
         : `<section class="vazio"><p>Ninguém marcado pros próximos 14 dias.</p><p>Marque abaixo quando um cliente ligar.</p></section>`}
       ${lembretes.length ? `<section class="revisao" aria-labelledby="titulo-revisao">
           <h2 id="titulo-revisao">Hora da revisão <span class="contagem">${lembretes.length}</span></h2>
-          <p class="dica">Não voltam há 6 meses ou mais. Um lembrete traz o cliente de volta.</p>
+          <p class="dica">Não voltam há 6 meses ou já rodaram uns 10 mil km (pela média de cada carro). Um lembrete traz o cliente de volta.</p>
           <ul class="cartoes">${lembretes.map((l, i) => `<li class="lembrete" data-lembrete="${i}">
-            <span class="linha1"><strong class="placa">${icone("carro")}${esc(l.placa_vista)}</strong><span class="meses">há ${l.meses} meses</span></span>
+            <span class="linha1"><strong class="placa">${icone("carro")}${esc(l.placa_vista)}</strong><span class="meses">há ${l.meses} ${l.meses === 1 ? "mês" : "meses"}${l.pelos_km ? ` · ${esc(l.km_rodado_visto)}` : ""}</span></span>
             <span class="modelo">${esc(l.modelo || "Veículo")} · ${esc(l.nome)}</span>
             ${l.ultimo_servico ? `<span class="queixa">${icone("relato", 18)}Última vez: ${esc(l.ultimo_servico)}</span>` : ""}
             <span class="acoes-horario">

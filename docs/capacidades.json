@@ -1,6 +1,6 @@
 {
   "nicho": "oficina mecânica de veículos",
-  "atualizado": "2026-12-15",
+  "atualizado": "2026-12-16",
   "_nota": "Estudo pelas páginas de funcionalidades e comparativos públicos (fontes abaixo). Na dúvida se um app tem, não contou. Contagens aproximadas: o próximo apoio de produto confere app por app.",
   "apps": 10,
   "fontes": [
@@ -272,6 +272,18 @@
       "fontes": [
         "comparativo-br",
         "una"
+      ]
+    },
+    {
+      "id": "comissao-mecanico",
+      "nome": "Comissão e produção por mecânico",
+      "problema": "O dono não sabe quanto cada mecânico produziu no mês nem quanto pagar de comissão",
+      "apps_com": 2,
+      "reclamada": 0,
+      "estado": "falta",
+      "fontes": [
+        "una",
+        "actana"
       ]
     }
   ]

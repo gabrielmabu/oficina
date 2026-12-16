@@ -3,6 +3,26 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-16 10:44 — Dev + Produto: Hora da revisão pelos km: a média de cada carro avisa a troca de óleo
+
+Commit `50a2523 (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Produto: cobertura 100% (35 de 35) → 97% (35 de 36) com uma capacidade nova no estudo, comissao-mecanico (Una e Actana listam comissão por mecânico); o primeiro pedaço (Produção por mecânico) subiu pra Prioridade alta.
+
+**Implementado**
+
+- O lembrete de revisão agora também pega o carro que, pela média de km por mês dele (das visitas entregues com km), já rodou uns 10 mil km desde a última visita — mesmo antes dos 6 meses. O cartão mostra 'há 3 meses · uns 14.900 km' e a mensagem do WhatsApp fala da troca de óleo. Sem duas visitas com km (ou com km que desceu), vale só a regra dos 6 meses. O exemplo ganhou um Polo de motorista de aplicativo. Teste da rota e e2e lembrete de revisão conferindo o km.
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 3284 linhas · maior arquivo lib/oficina.js (399) · 41 testes do servidor · 27 conferências no navegador · 24 rotas (0 sem teste aparente)
+
+**Código:** +138 −58 em 11 arquivo(s) ([o que mudou](2026-12-16-1044-dev/mudancas.diff))
+
+<img src="2026-12-16-1044-dev/8-agenda.jpg" width="160" alt="Agenda">
+
 ## 2026-12-16 09:46 — Dev + Teste: Hora da revisão: quem não volta há 6 meses, com lembrete pelo WhatsApp
 
 Commit `0156f1a (a rodada sobe no commit seguinte)`
