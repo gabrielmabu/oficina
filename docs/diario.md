@@ -2,6 +2,24 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-16 10:41 — Arquivos divididos por assunto (Dev + Designer)
+
+- **O que mudou:** arrumação sem mudar o que o app faz (proposta do arquiteto "dividir antes dos 600"):
+  - testes do servidor: `test/api.test.js` → `os.test.js`, `dinheiro.test.js`, `estoque.test.js` (+ `ajuda.js`);
+  - conferências no navegador: `test/e2e.js` vira só o roteiro; o caminho mora em `e2e-ordem.js`, `e2e-dinheiro.js`
+    e `e2e-bancada.js`, na mesma ordem (no primeiro nível de `test/`, onde a medida da saúde lê);
+  - telas: Entregues, relatório e Estoque saíram de `public/app.js` pra `public/telas-dinheiro.js`, com o que as
+    telas dividem em `public/comum.js`;
+  - regras: entregues, caixa e relatório saíram de `lib/oficina.js` pra `lib/dinheiro.js`, e os dados de exemplo pra
+    `lib/exemplo.js` (os dois entram no pacote da demonstração).
+  - A pasta `test` passou a entrar na conta de linhas da saúde (`loop.config.json`).
+- **Números:** maior arquivo 553 → 391 linhas (`lib/oficina.js`); arquivos acima de 500 linhas 4 → 0; os mesmos 34
+  testes do servidor e 47 conferências no navegador, verdes. Portão PASSA.
+- **Prova:** `node loop/cli.js verificar` — tudo verde.
+- **Designer:** juiz cego (2 juízes + tira-teima, 12 divergências): 15 → 11 "não atende". Ícones no histórico
+  **acertou** (1 → 0). Nada a propor: sobra a ilustração (6 telas) e o item "chamar o próximo", que é de fila e não
+  cabe numa oficina — anotado em `docs/decisoes/atritos-do-loop.md`.
+
 ## 2026-12-16 09:41 — Entrada do veículo com fotos (Dev + Arquiteto)
 
 - **O que entrou:** na ordem, a seção **Entrada do veículo** (abre sozinha na OS nova, fechada com o resumo nas

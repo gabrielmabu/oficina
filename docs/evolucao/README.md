@@ -3,6 +3,20 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-16 07:44 — Dev + Designer: Arquivos divididos por assunto
+
+Commit `4373d8f (a rodada sobe no commit seguinte)`
+
+**Implementado**
+
+- Arrumação sem mudar o que o app faz: os testes do servidor viraram os, dinheiro e estoque; as conferências no navegador, ordem, dinheiro e bancada; as telas de Entregues e Estoque saíram de app.js; o dinheiro e os dados de exemplo saíram das regras da oficina. Maior arquivo de 553 para 390 linhas, os mesmos 34 testes e 47 conferências verdes.
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 2762 linhas · maior arquivo lib/oficina.js (391) · 34 testes do servidor · 25 conferências no navegador · 19 rotas (0 sem teste aparente)
+
+**Código:** +1398 −1316 em 19 arquivo(s) ([o que mudou](2026-12-16-0744-dev/mudancas.diff))
+
 ## 2026-12-16 06:48 — Dev + Arquiteto: Entrada do veículo com fotos
 
 Commit `6c4b190 (a rodada sobe no commit seguinte)`

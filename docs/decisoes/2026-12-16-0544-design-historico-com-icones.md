@@ -14,3 +14,6 @@ resto do app já usa.
 **Número que vai mudar:** "ícones" no Histórico de 1 → 0 telas que não atendem; o total do juiz de 15 → 14 ou menos.
 
 Decidido pelo loop — o dono pode trocar em `produto.decidido_pelo_dono`.
+
+**Veredito (2026-12-16, juiz da rodada `2026-12-16-0744-dev`, 2 juízes + tira-teima):** acertou. "Ícones" no
+Histórico da placa de 1 → 0 telas que não atendem; o total do juiz de 15 → 11 (prometido: 14 ou menos).

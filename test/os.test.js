@@ -1,0 +1,287 @@
+const { test } = require("node:test");
+const assert = require("node:assert");
+const { subir, NOVA, Oficina } = require("./ajuda");
+
+test("abre ordem de serviço com cliente, veículo e relato", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const r = await s.pedir("POST", "/api/os", NOVA);
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.dados.placa, "ABC1D23");
+  assert.strictEqual(r.dados.cliente, "Ana Dias");
+  assert.strictEqual(r.dados.telefone, "11987654321");
+  assert.strictEqual(r.dados.km, 48210);
+  assert.strictEqual(r.dados.status, "orcamento");
+  const lida = await s.pedir("GET", "/api/os/" + r.dados.id);
+  assert.strictEqual(lida.dados.queixa, "Barulho no freio");
+});
+
+test("ordem sem placa válida, nome ou relato volta frase inteira", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  for (const [campo, valor, trecho] of [["placa", "12", "placa"], ["nome", " ", "nome do cliente"], ["queixa", "", "relatou"], ["telefone", "1234", "DDD"]]) {
+    const r = await s.pedir("POST", "/api/os", { ...NOVA, [campo]: valor });
+    assert.strictEqual(r.status, 400, campo);
+    assert.match(r.dados.erro, new RegExp(trecho), campo);
+    assert.match(r.dados.erro, /\.$/, "frase inteira");
+  }
+});
+
+test("mesma placa volta reaproveita o veículo e o cliente", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  await s.pedir("POST", "/api/os", NOVA);
+  const r = await s.pedir("POST", "/api/os", { ...NOVA, placa: "ABC1D23", telefone: "", queixa: "Revisão" });
+  assert.strictEqual(r.dados.telefone, "11987654321");
+  assert.strictEqual(r.dados.id, 2);
+});
+
+test("orçamento soma peças e mão de obra", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "Óleo 5W30", qtd: "4", valor: "48,50" });
+  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "Filtro", valor: "1.035,00" });
+  const r = await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "servico", descricao: "Troca", qtd: "1,5", valor: "100" });
+  assert.strictEqual(r.dados.pecas, 4 * 4850 + 103500);
+  assert.strictEqual(r.dados.servicos, 15000);
+  assert.strictEqual(r.dados.total, 4 * 4850 + 103500 + 15000);
+  assert.strictEqual(r.dados.itens.length, 3);
+  const sem = await s.pedir("DELETE", `/api/os/${os.id}/itens/${r.dados.itens[0].id}`);
+  assert.strictEqual(sem.dados.pecas, 103500);
+  const de_novo = await s.pedir("DELETE", `/api/os/${os.id}/itens/${r.dados.itens[0].id}`);
+  assert.strictEqual(de_novo.status, 404);
+});
+
+test("item com valor ou descrição errados volta frase inteira", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  for (const corpo of [{ tipo: "peca", descricao: "X", valor: "abc" }, { tipo: "peca", descricao: "", valor: "10" }, { tipo: "x", descricao: "X", valor: "10" }, { tipo: "peca", descricao: "X", qtd: "0", valor: "10" }]) {
+    const r = await s.pedir("POST", `/api/os/${os.id}/itens`, corpo);
+    assert.strictEqual(r.status, 400, JSON.stringify(corpo));
+    assert.match(r.dados.erro, /\.$/);
+  }
+});
+
+test("andamento da ordem: aprovação pede orçamento e entregue trava o orçamento", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  let r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: "aguardando" });
+  assert.strictEqual(r.status, 400);
+  assert.match(r.dados.erro, /pelo menos um item/);
+  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "servico", descricao: "Diagnóstico", valor: "90" });
+  for (const st of ["aguardando", "execucao", "pronto", "entregue"]) {
+    r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: st });
+    assert.strictEqual(r.dados.status, st);
+  }
+  r = await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "X", valor: "1" });
+  assert.strictEqual(r.status, 400);
+  r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: "voando" });
+  assert.strictEqual(r.status, 400);
+});
+
+test("pátio agrupa as ordens por andamento", async (t) => {
+  const s = await subir(true); t.after(s.fechar);
+  const { dados } = await s.pedir("GET", "/api/os");
+  assert.deepStrictEqual(dados.grupos.map((g) => g.id), ["orcamento", "aguardando", "execucao", "pronto"]);
+  assert.strictEqual(dados.abertas, 4);
+  const aguardando = dados.grupos.find((g) => g.id === "aguardando").ordens[0];
+  assert.strictEqual(aguardando.placa_vista, "RIO2A18");
+  assert.strictEqual(aguardando.total, 18990 + 4200 + 15000);
+});
+
+test("ordem que não existe e rota desconhecida voltam frase inteira", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const r = await s.pedir("GET", "/api/os/999");
+  assert.strictEqual(r.status, 404);
+  assert.match(r.dados.erro, /Não achei/);
+  const x = await s.pedir("GET", "/api/nada");
+  assert.strictEqual(x.status, 404);
+});
+
+test("placa antiga e Mercosul, e valores em reais", () => {
+  assert.strictEqual(Oficina.normalizarPlaca("ghi-4521"), "GHI4521");
+  assert.strictEqual(Oficina.normalizarPlaca("BRA 3E45"), "BRA3E45");
+  assert.strictEqual(Oficina.normalizarPlaca("AB12345"), null);
+  assert.strictEqual(Oficina.mostrarPlaca("GHI4521"), "GHI-4521");
+  assert.strictEqual(Oficina.paraCentavos("1.234,56"), 123456);
+  assert.strictEqual(Oficina.paraCentavos("R$ 89,9"), 8990);
+  assert.strictEqual(Oficina.paraCentavos("12,345"), null);
+  assert.strictEqual(Oficina.reais(123456), "R$ 1.234,56");
+});
+
+test("manda orçamento pelo WhatsApp com itens e total", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  assert.strictEqual(os.whatsapp_orcamento, null, "sem item não tem o que mandar");
+  const r = await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "Pastilha", qtd: "2", valor: "100,50" });
+  const link = new URL(r.dados.whatsapp_orcamento);
+  assert.strictEqual(link.origin + link.pathname, "https://wa.me/5511987654321");
+  const texto = link.searchParams.get("text");
+  assert.match(texto, /^Olá, Ana! Segue o orçamento do Onix 2021 \(placa ABC1D23\), OS 1:/);
+  assert.match(texto, /• Pastilha: 2 × R\$ 100,50 = R\$ 201,00/);
+  assert.match(texto, /\*Total: R\$ 201,00\*/);
+  const sem = await s.pedir("POST", "/api/os", { ...NOVA, placa: "XYZ9876", telefone: "" });
+  const r2 = await s.pedir("POST", `/api/os/${sem.dados.id}/itens`, { tipo: "peca", descricao: "X", valor: "1" });
+  assert.strictEqual(r2.dados.whatsapp_orcamento, null, "sem telefone não tem link");
+  await s.pedir("POST", `/api/os/${os.id}/status`, { status: "execucao" });
+  const em = await s.pedir("GET", `/api/os/${os.id}`);
+  assert.strictEqual(em.dados.whatsapp_orcamento, null, "em execução o orçamento já foi aprovado");
+});
+
+test("link do WhatsApp mantém o código do país e recusa telefone curto", () => {
+  assert.strictEqual(Oficina.linkWhatsapp("5521999998888", "oi"), "https://wa.me/5521999998888?text=oi");
+  assert.strictEqual(Oficina.linkWhatsapp("1199999", "oi"), null);
+});
+
+test("avisa carro pronto pelo WhatsApp com o valor a pagar", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "servico", descricao: "Diagnóstico", valor: "90" });
+  let r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: "execucao" });
+  assert.strictEqual(r.dados.whatsapp_pronto, null, "em execução ainda não está pronto");
+  r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: "pronto" });
+  const texto = new URL(r.dados.whatsapp_pronto).searchParams.get("text");
+  assert.match(texto, /^Olá, Ana! O Onix 2021 \(placa ABC1D23\) está pronto pra retirar/);
+  assert.match(texto, /\*R\$ 90,00\*/);
+  r = await s.pedir("POST", `/api/os/${os.id}/status`, { status: "entregue" });
+  assert.strictEqual(r.dados.whatsapp_pronto, null, "entregue não avisa de novo");
+});
+
+test("relato com HTML e nome com aspas e emoji voltam como texto, cortados no limite", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const r = await s.pedir("POST", "/api/os", { ...NOVA, nome: 'Zé "Bigode" 🔧 ' + "x".repeat(100), queixa: "<script>alert(1)</script>   barulho\n\nno motor" });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.dados.cliente.length, 80);
+  assert.ok(r.dados.cliente.startsWith('Zé "Bigode" 🔧'));
+  assert.strictEqual(r.dados.queixa, "<script>alert(1)</script> barulho no motor");
+});
+
+test("cliente aprova o orçamento pelo link", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  assert.match(os.codigo, /^[a-z0-9]{20}$/);
+  const r = await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "servico", descricao: "Diagnóstico", valor: "90" });
+  const link = new URL(r.dados.link_aprovacao);
+  assert.strictEqual(link.pathname, "/aprovar.html");
+  assert.strictEqual(link.searchParams.get("c"), os.codigo);
+  assert.match(new URL(r.dados.whatsapp_orcamento).searchParams.get("text"), new RegExp("Pra aprovar, toque aqui: " + r.dados.link_aprovacao.replace(/[.?]/g, "\\$&")));
+
+  const ver = await s.pedir("GET", `/api/aprovacao/${os.codigo}`);
+  assert.strictEqual(ver.dados.cliente, "Ana");
+  assert.strictEqual(ver.dados.total, 9000);
+  assert.strictEqual(ver.dados.pode_aprovar, true);
+  assert.strictEqual(ver.dados.telefone, undefined, "a página pública não mostra o telefone");
+  assert.strictEqual(ver.dados.codigo, undefined);
+
+  const ok = await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
+  assert.ok(ok.dados.aprovada_em);
+  assert.strictEqual(ok.dados.pode_aprovar, false);
+  const na_oficina = await s.pedir("GET", `/api/os/${os.id}`);
+  assert.strictEqual(na_oficina.dados.status, "execucao");
+  assert.strictEqual(na_oficina.dados.aprovada_em, ok.dados.aprovada_em);
+  const de_novo = await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
+  assert.strictEqual(de_novo.dados.aprovada_em, ok.dados.aprovada_em, "tocar duas vezes não muda a hora");
+});
+
+test("link de aprovação errado, vazio ou fora de hora volta frase inteira", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  for (const c of ["nao-existe", "a".repeat(20), "1%27%20OR%201%3D1"]) {
+    const r = await s.pedir("GET", `/api/aprovacao/${c}`);
+    assert.strictEqual(r.status, 404, c);
+    assert.match(r.dados.erro, /Não achei esse orçamento/);
+  }
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  let r = await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
+  assert.strictEqual(r.status, 400);
+  assert.match(r.dados.erro, /vazio/);
+  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "X", valor: "10" });
+  await s.pedir("POST", `/api/os/${os.id}/status`, { status: "pronto" });
+  r = await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
+  assert.strictEqual(r.status, 400);
+  assert.match(r.dados.erro, /não está mais esperando/);
+});
+
+test("mudar o orçamento depois de aprovado pede a aprovação de novo", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  const { dados: os } = await s.pedir("POST", "/api/os", NOVA);
+  await s.pedir("POST", `/api/os/${os.id}/itens`, { tipo: "peca", descricao: "X", valor: "10" });
+  await s.pedir("POST", `/api/aprovacao/${os.codigo}`);
+  await s.pedir("POST", `/api/os/${os.id}/status`, { status: "orcamento" });
+  const r = await s.pedir("GET", `/api/aprovacao/${os.codigo}`);
+  assert.strictEqual(r.dados.aprovada_em, null);
+  assert.strictEqual(r.dados.pode_aprovar, true);
+});
+
+test("banco de antes do link de aprovação ganha código nas ordens antigas", () => {
+  const { abrirBanco } = require("../lib/banco");
+  const db = abrirBanco(":memory:");
+  db.exec(`CREATE TABLE clientes (id INTEGER PRIMARY KEY, nome TEXT NOT NULL, telefone TEXT NOT NULL DEFAULT '');
+    CREATE TABLE veiculos (id INTEGER PRIMARY KEY, placa TEXT NOT NULL UNIQUE, modelo TEXT NOT NULL DEFAULT '', cliente_id INTEGER NOT NULL);
+    CREATE TABLE ordens (id INTEGER PRIMARY KEY, veiculo_id INTEGER NOT NULL, queixa TEXT NOT NULL, km INTEGER, status TEXT NOT NULL DEFAULT 'orcamento', criada_em TEXT NOT NULL, atualizada_em TEXT NOT NULL);
+    INSERT INTO clientes VALUES (1, 'Velho', ''); INSERT INTO veiculos VALUES (1, 'AAA1111', '', 1);
+    INSERT INTO ordens VALUES (1, 1, 'antiga', NULL, 'orcamento', '2026-01-01', '2026-01-01');`);
+  const o = Oficina.criar(db);
+  assert.match(o.obter(1).codigo, /^[a-z0-9]{20}$/);
+});
+
+test("histórico do veículo pela placa", async (t) => {
+  const s = await subir(true); t.after(s.fechar);
+  const r = await s.pedir("GET", "/api/veiculos/rio-2a18/historico");
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.dados.placa, "RIO2A18");
+  assert.strictEqual(r.dados.cliente, "Mariana Souza");
+  assert.deepStrictEqual(r.dados.ordens.map((o) => o.status), ["aguardando", "entregue"], "a mais nova primeiro, com as entregues");
+  assert.strictEqual(r.dados.ordens[1].km, 38950);
+  assert.ok(r.dados.ordens[1].itens.some((i) => i.descricao === "Filtro de óleo"));
+  assert.strictEqual(r.dados.gasto_total, 38190 + (4 * 4500 + 3200 + 25000));
+  assert.strictEqual(r.dados.ordens[0].telefone, undefined);
+});
+
+test("histórico de placa inválida ou que nunca veio volta frase inteira", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  let r = await s.pedir("GET", "/api/veiculos/12/historico");
+  assert.strictEqual(r.status, 400);
+  assert.match(r.dados.erro, /Confira a placa/);
+  r = await s.pedir("GET", "/api/veiculos/ZZZ9Z99/historico");
+  assert.strictEqual(r.status, 404);
+  assert.match(r.dados.erro, /ainda não passou pela oficina\.$/);
+});
+
+test("entrada do veículo: combustível, avarias e fotos, com frase inteira pro que não pode", async (t) => {
+  const s = await subir(true); t.after(s.fechar);
+  const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  let r = await s.pedir("POST", "/api/os/3/entrada", { combustivel: "1/4", avarias: "  Risco   na porta  " });
+  assert.deepStrictEqual(r.dados.entrada, { combustivel: "1/4", combustivel_nome: "1/4", avarias: "Risco na porta" });
+  r = await s.pedir("POST", "/api/os/3/entrada", { combustivel: "transbordando" });
+  assert.strictEqual(r.status, 400);
+  assert.match(r.dados.erro, /^Escolha o combustível/);
+  r = await s.pedir("POST", "/api/os/3/fotos", { imagem: png });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.dados.fotos.length, 1);
+  assert.strictEqual(r.dados.fotos[0].imagem, png);
+  for (const imagem of ["javascript:alert(1)", "data:image/svg+xml;base64,PHN2Zz4=", "", null]) {
+    r = await s.pedir("POST", "/api/os/3/fotos", { imagem });
+    assert.strictEqual(r.status, 400, String(imagem));
+    assert.match(r.dados.erro, /Essa foto não abriu/);
+  }
+  r = await s.pedir("POST", "/api/os/3/fotos", { imagem: "data:image/jpeg;base64," + "A".repeat(950000) });
+  assert.strictEqual(r.status, 400);
+  assert.match(r.dados.erro, /grande demais/);
+  r = await s.pedir("POST", "/api/os/3/fotos", { imagem: "data:image/jpeg;base64," + "A".repeat(1_200_000) });
+  assert.strictEqual(r.status, 413, "acima de 1 MB nem entra");
+  assert.match(r.dados.erro, /^A foto ficou grande demais/);
+  for (let n = 2; n <= 8; n++) assert.strictEqual((await s.pedir("POST", "/api/os/3/fotos", { imagem: png })).status, 200);
+  r = await s.pedir("POST", "/api/os/3/fotos", { imagem: png });
+  assert.match(r.dados.erro, /até 8 fotos/);
+  const { dados: os3 } = await s.pedir("GET", "/api/os/3");
+  r = await s.pedir("DELETE", `/api/os/3/fotos/${os3.fotos[0].id}`);
+  assert.strictEqual(r.dados.fotos.length, 7);
+  r = await s.pedir("DELETE", `/api/os/3/fotos/${os3.fotos[0].id}`);
+  assert.strictEqual(r.status, 404);
+  r = await s.pedir("DELETE", `/api/os/1/fotos/${os3.fotos[1].id}`);
+  assert.strictEqual(r.status, 404, "foto de outra ordem não se apaga por esta");
+  // Entregue, a entrada e as fotos ficam como estão.
+  r = await s.pedir("POST", "/api/os/6/entrada", { combustivel: "cheio" });
+  assert.match(r.dados.erro, /já foi entregue/);
+  r = await s.pedir("POST", "/api/os/6/fotos", { imagem: png });
+  assert.match(r.dados.erro, /já foi entregue/);
+  const { dados: aprov } = await s.pedir("GET", "/api/aprovacao/demo0000000000000001");
+  assert.ok(!("fotos" in aprov) && !("entrada" in aprov), "a página do cliente não mostra fotos nem avarias");
+});

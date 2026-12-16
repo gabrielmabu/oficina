@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-16T09:48:25.214Z",
+  "atualizado": "2026-12-16T10:46:22.121Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,8 +19,9 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 19,
+      "rodadas": 20,
       "pastas": [
+        "2026-12-16-0744-dev",
         "2026-12-16-0648-dev",
         "2026-12-16-0543-dev",
         "2026-12-16-0442-dev",
@@ -42,9 +43,9 @@
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Entrada do veículo com fotos",
-        "data": "2026-12-16T09:48:17.123Z",
-        "pasta": "2026-12-16-0648-dev",
+        "titulo": "Arquivos divididos por assunto",
+        "data": "2026-12-16T10:44:37.833Z",
+        "pasta": "2026-12-16-0744-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -109,20 +110,26 @@
     {
       "papel": "Juiz",
       "faz": "Cego: responde a biblioteca de padrões só com os prints (sem saber o que foi proposto). É por ele que o placar julga o Designer.",
-      "rodadas": 4,
+      "rodadas": 5,
       "pastas": [
+        "2026-12-16-0744-dev",
         "2026-12-16-0244-dev",
         "2026-12-15-2244-dev",
         "2026-12-15-1843-dev",
         "2026-12-15-1544-dev"
       ],
       "ultima": {
-        "titulo": "15 itens não atendem, 15 não dá pra ver",
-        "data": "2026-12-16T05:46:02.748Z",
-        "pasta": "2026-12-16-0244-dev",
+        "titulo": "11 itens não atendem, 15 não dá pra ver",
+        "data": "2026-12-16T10:45:51.300Z",
+        "pasta": "2026-12-16-0744-dev",
         "print": "1-patio.jpg"
       },
       "historico": [
+        {
+          "data": "2026-12-16T10:44:37.833Z",
+          "nao_atende": 11,
+          "nao_se_ve": 15
+        },
         {
           "data": "2026-12-16T05:44:45.557Z",
           "nao_atende": 15,
@@ -149,17 +156,18 @@
     {
       "papel": "Designer",
       "faz": "De 6 em 6 horas: critica as telas contra uma régua de fora (guia público, tokens ou Figma) e é julgado.",
-      "rodadas": 4,
+      "rodadas": 5,
       "pastas": [
+        "2026-12-16-0744-dev",
         "2026-12-16-0244-dev",
         "2026-12-15-2244-dev",
         "2026-12-15-1843-dev",
         "2026-12-15-1544-dev"
       ],
       "ultima": {
-        "titulo": "OS e orçamento pra imprimir ou salvar em PDF",
-        "data": "2026-12-16T05:44:45.557Z",
-        "pasta": "2026-12-16-0244-dev",
+        "titulo": "Arquivos divididos por assunto",
+        "data": "2026-12-16T10:44:37.833Z",
+        "pasta": "2026-12-16-0744-dev",
         "print": "1-patio.jpg"
       },
       "placar": {}
