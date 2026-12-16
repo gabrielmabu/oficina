@@ -11,6 +11,21 @@
    "apoio": "teste",
    "item": "(produto) Caixa da oficina",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T00:43:25.568Z",
+   "tipo": "fim_rodada",
+   "texto": "Caixa da oficina",
+   "commit": "52da438",
+   "portao": "PASSA",
+   "pra_ver": "app/#/os/4",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T00:43:25.685Z",
+   "tipo": "fim",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -56,5 +71,5 @@
   }
  ],
  "id": "2026-12-16T00:41:44.327Z",
- "atualizado": "2026-12-16T00:41:44.458Z"
+ "atualizado": "2026-12-16T00:43:25.685Z"
 }
