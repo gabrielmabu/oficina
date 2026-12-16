@@ -30,6 +30,7 @@
     estoque: chamar((o) => o.listarEstoque()),
     cadastrarPeca: chamar((o, d) => o.cadastrarPeca(d)),
     ajustarEstoque: chamar((o, id, d) => o.ajustarEstoque(id, d)),
+    pagar: chamar((o, id, f) => comLinks(o.registrarPagamento(id, f))),
     verAprovacao: chamar((o, c) => o.verAprovacao(c)),
     aprovar: chamar((o, c) => o.aprovar(c)),
   };

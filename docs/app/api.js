@@ -230,6 +230,7 @@ else if (typeof exports === 'object'){
     { id: "entregue", nome: "Entregue" },
   ];
   const NOME_STATUS = Object.fromEntries(STATUS.map((s) => [s.id, s.nome]));
+  const PAGAMENTOS = { dinheiro: "Dinheiro", pix: "Pix", cartao: "Cartão", fiado: "Fiado" };
   const TIPOS = { peca: "Peça", servico: "Mão de obra" };
 
   class ErroOficina extends Error {
@@ -323,6 +324,7 @@ else if (typeof exports === 'object'){
     for (const { id } of db.all("SELECT id FROM ordens WHERE codigo IS NULL", [])) db.run("UPDATE ordens SET codigo = ? WHERE id = ?", [sortearCodigo(), id]);
     db.exec("CREATE UNIQUE INDEX IF NOT EXISTS ordens_codigo ON ordens(codigo)");
     // A baixa do estoque: o item lembra de qual peça veio, e a OS lembra se a baixa já foi feita.
+    if (!colunas.includes("pagamento")) db.exec("ALTER TABLE ordens ADD COLUMN pagamento TEXT");
     if (!colunas.includes("estoque_baixado")) db.exec("ALTER TABLE ordens ADD COLUMN estoque_baixado INTEGER NOT NULL DEFAULT 0");
     if (!db.all("PRAGMA table_info(itens)", []).some((c) => c.name === "peca_id")) db.exec("ALTER TABLE itens ADD COLUMN peca_id INTEGER REFERENCES pecas(id)");
     const agora = () => relogio().toISOString();
@@ -338,12 +340,13 @@ else if (typeof exports === 'object'){
 
     function obter(id) {
       const o = db.get(
-        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
+        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
            FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id WHERE o.id = ?`, [Number(id)]);
       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
       const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos, peca_id FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
         .map((i) => ({ ...i, peca_id: i.peca_id == null ? null : Number(i.peca_id), qtd: Number(i.qtd), valor_centavos: Number(i.valor_centavos), subtotal: Math.round(Number(i.qtd) * Number(i.valor_centavos)) }));
       const os = { ...o, km: o.km == null ? null : Number(o.km), placa_vista: mostrarPlaca(o.placa), status_nome: NOME_STATUS[o.status], itens, ...totais(o.id) };
+      os.pagamento_nome = o.pagamento ? PAGAMENTOS[o.pagamento] : null;
       return enfeitar(os, null);
     }
 
@@ -395,11 +398,14 @@ else if (typeof exports === 'object'){
     function entregues(dias = 30) {
       const desde = new Date(relogio().getTime() - dias * 864e5).toISOString();
       const linhas = db.all(
-        `SELECT o.id, o.queixa, o.status, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente
+        `SELECT o.id, o.queixa, o.status, o.atualizada_em, o.pagamento, v.placa, v.modelo, c.nome AS cliente
            FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id
           WHERE o.status = 'entregue' AND o.atualizada_em >= ? ORDER BY o.atualizada_em DESC, o.id DESC`, [desde]);
-      const ordens = linhas.map((l) => ({ ...l, entregue_em: l.atualizada_em, placa_vista: mostrarPlaca(l.placa), total: totais(l.id).total }));
-      return { dias, ordens, faturado: ordens.reduce((s, o) => s + o.total, 0) };
+      const ordens = linhas.map((l) => ({ ...l, entregue_em: l.atualizada_em, placa_vista: mostrarPlaca(l.placa), total: totais(l.id).total,
+        pagamento_nome: l.pagamento ? PAGAMENTOS[l.pagamento] : null }));
+      const soma = (f) => ordens.filter(f).reduce((s, o) => s + o.total, 0);
+      return { dias, ordens, faturado: soma(() => true), recebido: soma((o) => o.pagamento && o.pagamento !== "fiado"),
+        fiado: soma((o) => o.pagamento === "fiado"), sem_registro: soma((o) => !o.pagamento) };
     }
 
     function listar() {
@@ -496,6 +502,19 @@ else if (typeof exports === 'object'){
       return obter(o.id);
     }
 
+    // Entregar e receber: com o carro pronto, a forma de pagamento entrega a OS; entregue, ela só muda (o fiado
+    // que depois foi pago). A data da entrega não muda quando só o pagamento muda.
+    function registrarPagamento(id, forma) {
+      const o = obter(id);
+      if (!PAGAMENTOS[forma]) throw new ErroOficina("Escolha como o cliente pagou: dinheiro, Pix, cartão ou fiado.");
+      if (o.status !== "pronto" && o.status !== "entregue") throw new ErroOficina("O pagamento se marca quando o carro está pronto pra retirar.");
+      if (o.status === "pronto") {
+        acertarEstoque(o, "entregue");
+        db.run("UPDATE ordens SET status = 'entregue', pagamento = ?, atualizada_em = ? WHERE id = ?", [forma, agora(), o.id]);
+      } else db.run("UPDATE ordens SET pagamento = ? WHERE id = ?", [forma, o.id]);
+      return obter(o.id);
+    }
+
     function mudarStatus(id, status) {
       const o = obter(id);
       if (!NOME_STATUS[status]) throw new ErroOficina("Esse andamento não existe. Escolha um dos botões da ordem.");
@@ -566,15 +585,16 @@ else if (typeof exports === 'object'){
       const recente = abrir({ placa: "PQR5C67", modelo: "Argo 1.3 2022", nome: "Lúcia Ramos", telefone: "61977665544", km: 31200, queixa: "Troca de pneus dianteiros" });
       adicionarItem(recente.id, { tipo: "peca", descricao: "Pneu 175/65 R14", qtd: 2, valor: "389,00" });
       adicionarItem(recente.id, { tipo: "servico", descricao: "Montagem, balanceamento e alinhamento", qtd: 1, valor: "120,00" });
-      mudarStatus(recente.id, "entregue");
+      mudarStatus(recente.id, "pronto");
+      registrarPagamento(recente.id, "pix");
       const anteontem = new Date(relogio().getTime() - 2 * 864e5).toISOString();
       db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [anteontem, anteontem, recente.id]);
     }
 
-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
+    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, registrarPagamento, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
   }
 
-  return { criar, STATUS, TIPOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, enfeitar };
+  return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, enfeitar };
 });
 
 ;
@@ -610,6 +630,7 @@ else if (typeof exports === 'object'){
     estoque: chamar((o) => o.listarEstoque()),
     cadastrarPeca: chamar((o, d) => o.cadastrarPeca(d)),
     ajustarEstoque: chamar((o, id, d) => o.ajustarEstoque(id, d)),
+    pagar: chamar((o, id, f) => comLinks(o.registrarPagamento(id, f))),
     verAprovacao: chamar((o, c) => o.verAprovacao(c)),
     aprovar: chamar((o, c) => o.aprovar(c)),
   };

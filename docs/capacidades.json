@@ -186,11 +186,13 @@
       "problema": "Não saber quanto entrou no mês nem quem ficou devendo",
       "apps_com": 8,
       "reclamada": 1,
-      "estado": "falta",
+      "estado": "parcial",
       "fontes": [
         "comparativo-br",
         "tekmetric"
-      ]
+      ],
+      "prova": "caixa da oficina",
+      "_parcial": "forma de pagamento na entrega, recebido e fiado dos últimos 30 dias; falta o caixa do dia e as despesas"
     },
     {
       "id": "relatorios",

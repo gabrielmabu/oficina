@@ -350,3 +350,26 @@ test("aprovação do cliente pelo link também dá baixa no estoque", async (t) 
   assert.strictEqual(r.status, 400);
   assert.match(r.dados.erro, /não está mais no estoque/);
 });
+
+test("caixa da oficina: entregar com a forma de pagamento, e o fiado recebido depois", async (t) => {
+  const s = await subir(true); t.after(s.fechar);
+  let r = await s.pedir("POST", "/api/os/1/pagamento", { forma: "pix" });
+  assert.strictEqual(r.status, 400, "aguardando aprovação ainda não paga");
+  assert.match(r.dados.erro, /carro está pronto/);
+  r = await s.pedir("POST", "/api/os/4/pagamento", { forma: "cheque" });
+  assert.strictEqual(r.status, 400);
+  assert.match(r.dados.erro, /dinheiro, Pix, cartão ou fiado/);
+  r = await s.pedir("POST", "/api/os/4/pagamento", { forma: "fiado" });
+  assert.strictEqual(r.dados.status, "entregue");
+  assert.strictEqual(r.dados.pagamento_nome, "Fiado");
+  let { dados: e } = await s.pedir("GET", "/api/os/entregues");
+  assert.strictEqual(e.fiado, 22000);
+  assert.strictEqual(e.recebido, 2 * 38900 + 12000, "o Argo foi pago no Pix");
+  const entregaEm = e.ordens.find((o) => o.id === 4).entregue_em;
+  r = await s.pedir("POST", "/api/os/4/pagamento", { forma: "dinheiro" });
+  assert.strictEqual(r.dados.pagamento, "dinheiro");
+  ({ dados: e } = await s.pedir("GET", "/api/os/entregues"));
+  assert.strictEqual(e.fiado, 0);
+  assert.strictEqual(e.recebido, 2 * 38900 + 12000 + 22000);
+  assert.strictEqual(e.ordens.find((o) => o.id === 4).entregue_em, entregaEm, "receber o fiado não muda a data da entrega");
+});

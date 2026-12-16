@@ -24,6 +24,7 @@
     estoque: () => chamar("GET", "/api/estoque"),
     cadastrarPeca: (d) => chamar("POST", "/api/estoque", d),
     ajustarEstoque: (id, delta) => chamar("POST", "/api/estoque/" + id + "/ajuste", { delta }),
+    pagar: (id, forma) => chamar("POST", "/api/os/" + id + "/pagamento", { forma }),
     verAprovacao: (codigo) => chamar("GET", "/api/aprovacao/" + encodeURIComponent(codigo)),
     aprovar: (codigo) => chamar("POST", "/api/aprovacao/" + encodeURIComponent(codigo)),
   };

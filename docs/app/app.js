@@ -14,7 +14,7 @@
     orcamento: [{ para: "aguardando", texto: "Mandar pra aprovação" }],
     aguardando: [{ para: "execucao", texto: "Cliente aprovou: começar" }, { para: "orcamento", texto: "Voltar pro orçamento", claro: true }],
     execucao: [{ para: "pronto", texto: "Serviço pronto" }],
-    pronto: [{ para: "entregue", texto: "Entregar ao cliente" }],
+    pronto: [],
     entregue: [],
   };
 
@@ -67,16 +67,21 @@
 
   // ---------- Entregues ----------
   async function entregues() {
-    const { dias, ordens, faturado } = await API.entregues();
+    const { dias, ordens, faturado, recebido, fiado } = await API.entregues();
     const data = (iso) => new Date(iso).toLocaleDateString("pt-BR");
     mostrar(`${abas("entregues")}
       <h1>Entregues <span class="contagem">${ordens.length}</span></h1>
-      <p class="modelo" id="resumo-entregues">Últimos ${dias} dias · ${reais(faturado)} em serviços</p>
+      <p class="modelo" id="resumo-entregues">Últimos ${dias} dias · ${reais(faturado)} faturados</p>
+      <dl class="totais caixa" id="caixa">
+        <div><dt>Recebido</dt><dd>${reais(recebido)}</dd></div>
+        <div class="${fiado ? "a-receber" : ""}"><dt>Fiado (a receber)</dt><dd>${reais(fiado)}</dd></div>
+      </dl>
       ${ordens.length ? `<ul class="cartoes">${ordens.map((o) => `
         <li><a class="cartao" href="#/os/${o.id}">
           <span class="linha1"><strong class="placa">${icone("carro")}${esc(o.placa_vista)}</strong><span class="valor">${reais(o.total)}</span></span>
           <span class="modelo">${esc(o.modelo || "Veículo")} · ${esc(o.cliente)}</span>
           <span class="queixa">Entregue em ${data(o.entregue_em)} · ${esc(o.queixa)}</span>
+          <span class="forma${o.pagamento === "fiado" ? " a-receber" : ""}">${o.pagamento === "fiado" ? "Fiado: a receber" : o.pagamento ? "Pago com " + esc(o.pagamento_nome) : "Pagamento não marcado"}</span>
         </a></li>`).join("")}</ul>`
         : `<section class="vazio"><p>Nenhum carro entregue nos últimos ${dias} dias.</p></section>`}`, "Entregues");
   }
@@ -205,6 +210,17 @@
     document.getElementById("placa").focus();
   }
 
+  // Entregar e receber: com o carro pronto, a forma de pagamento entrega; entregue fiado, dá pra marcar o recebido.
+  const FORMAS = [["dinheiro", "Dinheiro"], ["pix", "Pix"], ["cartao", "Cartão"], ["fiado", "Fiado"]];
+  function pagamento(o) {
+    const botoes = (formas) => formas.map(([f, n]) => `<button type="button" class="botao botao-claro" data-pagar="${f}">${n}</button>`).join("");
+    if (o.status === "pronto") return `<fieldset class="pagar"><legend>Entregar ao cliente: como ele pagou?</legend><div class="formas">${botoes(FORMAS)}</div></fieldset>`;
+    if (o.status !== "entregue") return "";
+    const situacao = o.pagamento === "fiado" ? `Fiado: ${reais(o.total)} ainda a receber` : o.pagamento ? `Pago com ${esc(o.pagamento_nome)}` : "Pagamento não marcado";
+    const aReceber = !o.pagamento || o.pagamento === "fiado";
+    return `<p class="pago${aReceber ? " a-receber" : ""}" id="pagamento">${situacao}</p>${aReceber ? `<fieldset class="pagar"><legend>Recebi agora, com:</legend><div class="formas">${botoes(FORMAS.slice(0, 3))}</div></fieldset>` : ""}`;
+  }
+
   // ---------- A ordem ----------
   async function ordem(id) {
     const o = await API.obter(id);
@@ -229,6 +245,7 @@
         <p class="andamento" data-status="${o.status}">${esc(o.status_nome)}</p>
         ${o.aprovada_em ? `<p class="aprovado" id="aprovado-em">${icone("aprovado")}Aprovado pelo cliente pelo link em ${esc(new Date(o.aprovada_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</p>` : ""}
         <div class="acoes">${o.whatsapp_pronto ? `<a class="botao botao-cheio" id="whats-pronto" href="${esc(o.whatsapp_pronto)}" target="_blank" rel="noopener">${icone("mensagem")}Avisar que está pronto pelo WhatsApp</a>` : ""}${o.whatsapp_orcamento ? `<a class="botao botao-cheio" id="whats-orcamento" href="${esc(o.whatsapp_orcamento)}" target="_blank" rel="noopener">${icone("mensagem")}Mandar orçamento pelo WhatsApp</a>` : ""}${PROXIMO[o.status].map((p) => `<button type="button" class="botao ${p.claro || o.whatsapp_orcamento || o.whatsapp_pronto ? "botao-claro" : "botao-cheio"}" data-status-para="${p.para}">${esc(p.texto)}</button>`).join("")}</div>
+        ${pagamento(o)}
         <p id="erro-status" class="erro" role="alert" hidden></p>
       </section>
       <section class="orcamento" aria-labelledby="titulo-orc">
@@ -264,6 +281,11 @@
         <button class="botao botao-cheio" type="submit">Pôr no orçamento</button>
       </form>`}`, `OS ${o.id} · ${o.placa_vista}`);
 
+    tela.querySelectorAll("[data-pagar]").forEach((b) => b.addEventListener("click", async () => {
+      tela.querySelectorAll("[data-pagar]").forEach((x) => { x.disabled = true; });
+      try { await API.pagar(o.id, b.dataset.pagar); ordem(o.id).catch(falha); }
+      catch (e) { const er = document.getElementById("erro-status"); er.textContent = e.message; er.hidden = false; tela.querySelectorAll("[data-pagar]").forEach((x) => { x.disabled = false; }); }
+    }));
     tela.querySelectorAll("[data-status-para]").forEach((b) => b.addEventListener("click", async () => {
       b.disabled = true;
       try { await API.mudarStatus(o.id, b.dataset.statusPara); ordem(o.id).catch(falha); }

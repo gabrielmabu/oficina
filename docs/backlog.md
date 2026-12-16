@@ -15,7 +15,8 @@ cadastro ou decisão do dono — a linha diz o quê).
 - [x] (2026-12-15, commit da rodada 7) Ver as OS entregues (hoje elas somem do pátio): uma aba "Entregues" com as dos últimos 30 dias. Serve: tarefa 3. Pronto quando: e2e confere a OS entregue na aba.
 - [x] (2026-12-15, commit da rodada 8) (produto) Estoque de peças — primeiro pedaço: aba Estoque com cadastro, + e − da quantidade e aviso de "acabando" (e2e "estoque de peças").
 - [x] (2026-12-15, commit da rodada 10) (produto) Baixa do estoque pela OS: no orçamento, escolher a peça do estoque (preenche descrição e preço), e a quantidade sai do estoque quando a OS vai pra execução (volta se a OS voltar pro orçamento). Serve: tarefa 2. Pronto quando: teste da rota e e2e "baixa do estoque pela OS"; aí estoque-pecas vira "tem" no capacidades.json.
-- [ ] (produto) Caixa da oficina — primeiro pedaço: ao entregar, marcar como foi pago (dinheiro, Pix, cartão ou fiado) e ver na aba Entregues o recebido e o que ficou fiado. Serve: tarefa 3. Pronto quando: teste da rota e e2e "caixa da oficina"; aí financeiro vira "parcial" no capacidades.json.
+- [x] (2026-12-16, commit da rodada 11) (produto) Caixa da oficina — primeiro pedaço: ao entregar, marcar como foi pago (dinheiro, Pix, cartão ou fiado) e ver na aba Entregues o recebido e o que ficou fiado. Serve: tarefa 3. Pronto quando: teste da rota e e2e "caixa da oficina"; aí financeiro vira "parcial" no capacidades.json.
+- [ ] (produto) Caixa do dia: o que entrou hoje por forma de pagamento, e a lista de quem está devendo (fiado) com o WhatsApp pra cobrar. Serve: tarefa 3. Pronto quando: e2e "caixa do dia"; aí financeiro pode virar "tem".
 
 ## Prioridade média
 

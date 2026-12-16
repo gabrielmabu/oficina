@@ -135,3 +135,10 @@ legend .icone, label .icone { vertical-align: -4px; margin-right: 8px; color: va
 .campo-estoque[hidden] { display: none; }
 select { font: inherit; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid #8a94a3; border-radius: 8px; background: var(--branco); color: var(--texto); }
 .do-estoque { display: block; font-size: 12px; color: var(--suave); }
+.pagar { margin-top: 12px; }
+.pagar legend { font-size: 16px; margin: 0 0 8px; }
+.formas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pago { font-weight: 700; margin-top: 8px; }
+.a-receber { color: #8a3a06; font-weight: 700; }
+.forma { font-size: 14px; font-weight: 600; }
+.caixa { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: 12px 16px; margin: 8px 0 16px; }

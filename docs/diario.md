@@ -2,6 +2,17 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-15 21:43 — Caixa da oficina: entregar e receber (Dev + Teste)
+
+- **O que entrou:** na OS pronta, "Entregar ao cliente: como ele pagou?" com Dinheiro, Pix, Cartão e Fiado — o toque
+  já entrega o carro. Na OS entregue aparece "Pago com Pix" ou "Fiado: R$ 220,00 ainda a receber", com "Recebi agora"
+  pra quando o fiado for pago. Na aba Entregues, o quadro Recebido e Fiado (a receber), e a forma em cada carro.
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/os/4` — a Strada pronta: toque em Fiado e abra Entregues.
+- **Apoio (teste):** receber o fiado não muda a data da entrega (senão a OS pularia na lista dos 30 dias); só se
+  paga OS pronta ou entregue; forma desconhecida volta frase inteira. Cobertura do ramo 57% → 61%.
+- **Prova:** `node loop/cli.js verificar` → `# fail 0` (26 testes) · `31 conferências — tudo certo` · `tudo verde`. Portão: PASSA.
+- Commit desta entrada.
+
 ## 2026-12-15 20:42 — Baixa do estoque pela OS (Dev + Produto)
 
 - **O que entrou:** no orçamento, o campo "Do estoque" escolhe a peça e preenche a descrição e o preço. Quando a OS

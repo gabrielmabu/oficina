@@ -3,6 +3,33 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-15 21:43 — Dev + Teste: Caixa da oficina: entregar e receber
+
+Commit `91a1226 (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Teste: receber o fiado não pode mudar a data da entrega (senão a OS some ou pula na lista dos 30 dias) — conferido
+- Teste: só se paga OS pronta ou entregue; forma desconhecida volta frase inteira
+- não dava pra saber quanto entrou nem quem ficou devendo
+
+**Implementado**
+
+- Na OS pronta, 'Entregar ao cliente: como ele pagou?' com Dinheiro, Pix, Cartão e Fiado — o toque já entrega
+- Na OS entregue: 'Pago com Pix' ou 'Fiado: R$ 220,00 ainda a receber', com 'Recebi agora'
+- Na aba Entregues: Recebido e Fiado (a receber), e a forma em cada carro
+- 1 teste de servidor e 1 conferência no navegador
+
+**Pra ver no app:** app/#/os/4 — a Strada pronta: toque em Fiado e veja a aba Entregues
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 1183 linhas · maior arquivo lib/oficina.js (384) · 26 testes do servidor · 17 conferências no navegador · 14 rotas (0 sem teste aparente)
+
+**Código:** +116 −15 em 10 arquivo(s) ([o que mudou](2026-12-15-2143-dev/mudancas.diff))
+
+<img src="2026-12-15-2143-dev/5-historico.jpg" width="160" alt="Histórico da placa"> <img src="2026-12-15-2143-dev/6-entregues.jpg" width="160" alt="Entregues">
+
 ## 2026-12-15 20:42 — Dev + Produto: Baixa do estoque pela OS
 
 Commit `89619ad (a rodada sobe no commit seguinte)`

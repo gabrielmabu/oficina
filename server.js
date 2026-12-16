@@ -33,6 +33,7 @@ function montarApp({ dbPath, demo } = {}) {
   app.post("/api/os/:id/itens", responder((req) => comLinks(req, oficina.adicionarItem(req.params.id, req.body))));
   app.delete("/api/os/:id/itens/:item", responder((req) => comLinks(req, oficina.removerItem(req.params.id, req.params.item))));
   app.post("/api/os/:id/status", responder((req) => comLinks(req, oficina.mudarStatus(req.params.id, (req.body || {}).status))));
+  app.post("/api/os/:id/pagamento", responder((req) => comLinks(req, oficina.registrarPagamento(req.params.id, (req.body || {}).forma))));
   app.get("/api/veiculos/:placa/historico", responder((req) => oficina.historico(req.params.placa)));
   app.get("/api/estoque", responder(() => oficina.listarEstoque()));
   app.post("/api/estoque", responder((req) => oficina.cadastrarPeca(req.body)));

@@ -183,8 +183,8 @@ async function caminhoDaOficina(page, base) {
     await page.evaluate(() => { location.hash = "#/"; }); // sem recarregar: na demonstração recarregar zera os dados
     await page.waitForSelector(".grupo[data-status=pronto] .cartao");
     await page.click(".grupo[data-status=pronto] li:has-text('ABC1D23') .cartao");
-    await page.waitForSelector("[data-status-para=entregue]");
-    await page.click("[data-status-para=entregue]");
+    await page.waitForSelector("[data-pagar=pix]");
+    await page.click("[data-pagar=pix]");
     await page.waitForFunction(() => document.querySelector(".andamento").textContent.includes("Entregue"));
     await page.evaluate(() => { location.hash = "#/"; }); // sem recarregar: na demonstração recarregar zera os dados
     await page.waitForSelector(".abas");
@@ -198,6 +198,29 @@ async function caminhoDaOficina(page, base) {
     assert.ok(!cartoes.some((c) => /Revisão dos 40 mil km/.test(c)), "a de 6 meses atrás fica de fora");
     await semRolagemLateral(page);
     await alvosGrandes(page);
+  });
+
+  await conferir("caixa da oficina", async () => {
+    await page.evaluate(() => { location.hash = "#/os/4"; });
+    await page.waitForSelector("[data-pagar=fiado]");
+    assert.match(await page.textContent(".pagar legend"), /como ele pagou/);
+    await page.click("[data-pagar=fiado]");
+    await page.waitForSelector("#pagamento");
+    assert.strictEqual(await page.textContent("#pagamento"), "Fiado: R$ 220,00 ainda a receber");
+    await page.evaluate(() => { location.hash = "#/entregues"; });
+    await page.waitForSelector("#caixa");
+    assert.match(await page.textContent("#caixa"), /Recebido\s*R\$ 1\.048,00[\s\S]*Fiado \(a receber\)\s*R\$ 220,00/);
+    assert.match(await page.textContent(".cartao:has-text('KLM7B90')"), /Fiado: a receber/);
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
+    await page.click(".cartao:has-text('KLM7B90')");
+    await page.waitForSelector("[data-pagar=pix]");
+    assert.strictEqual(await page.$("[data-pagar=fiado]"), null, "recebendo o fiado não se escolhe fiado de novo");
+    await page.click("[data-pagar=pix]");
+    await page.waitForFunction(() => document.querySelector("#pagamento").textContent === "Pago com Pix");
+    await page.evaluate(() => { location.hash = "#/entregues"; });
+    await page.waitForSelector("#caixa");
+    assert.match(await page.textContent("#caixa"), /Recebido\s*R\$ 1\.268,00[\s\S]*R\$ 0,00/);
   });
 
   await conferir("estoque de peças", async () => {

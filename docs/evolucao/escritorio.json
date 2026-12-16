@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-15T23:42:56.918Z",
+  "atualizado": "2026-12-16T00:43:14.464Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,8 +19,9 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 9,
+      "rodadas": 10,
       "pastas": [
+        "2026-12-15-2143-dev",
         "2026-12-15-2042-dev",
         "2026-12-15-1943-dev",
         "2026-12-15-1843-dev",
@@ -32,9 +33,9 @@
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Baixa do estoque pela OS",
-        "data": "2026-12-15T23:42:49.409Z",
-        "pasta": "2026-12-15-2042-dev",
+        "titulo": "Caixa da oficina: entregar e receber",
+        "data": "2026-12-16T00:43:06.739Z",
+        "pasta": "2026-12-15-2143-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -42,17 +43,18 @@
     {
       "papel": "Teste",
       "faz": "Tenta quebrar o que a rodada mudou e abre defeito com o passo a passo.",
-      "rodadas": 4,
+      "rodadas": 5,
       "pastas": [
+        "2026-12-15-2143-dev",
         "2026-12-15-1943-dev",
         "2026-12-15-1743-dev",
         "2026-12-15-1547-dev",
         "2026-12-15-1455-dev"
       ],
       "ultima": {
-        "titulo": "Ilustração da oficina nas telas",
-        "data": "2026-12-15T22:43:31.820Z",
-        "pasta": "2026-12-15-1943-dev",
+        "titulo": "Caixa da oficina: entregar e receber",
+        "data": "2026-12-16T00:43:06.739Z",
+        "pasta": "2026-12-15-2143-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
