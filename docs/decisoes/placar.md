@@ -7,9 +7,9 @@ O loop lê as tabelas de contagem de cada seção (o nome da linha e o número);
 
 | conta | quantas |
 |---|---|
-| rodadas | 1 |
+| rodadas | 2 |
 | propostas | 1 |
-| nada a propor | 0 |
+| nada a propor | 1 |
 | acertou | 1 |
 | cumpriu em parte | 0 |
 | não mexeu | 0 |
@@ -46,4 +46,5 @@ O loop lê as tabelas de contagem de cada seção (o nome da linha e o número);
 
 ## Arquiteto
 
+- 2026-12-16 02:41 · nada a propor: maior arquivo lib/oficina.js com 436 de 600 linhas, legacy-scan com 0 achados em public/, nenhuma rota sem teste. Sinal a vigiar: se lib/oficina.js passar de 520, o caixa e o estoque viram módulos.
 - 2026-12-15 19:45 · proposta "toda corrida termina com corrida fim" — prometeu: vigia sem novas corridas caídas. **Acertou** (20:41: 0 novas).

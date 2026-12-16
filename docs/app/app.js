@@ -43,12 +43,11 @@
     const blocos = grupos.map((g) => `
       <section class="grupo" data-status="${g.id}">
         <h2>${esc(g.nome)} <span class="contagem">${g.ordens.length}</span></h2>
-        ${g.ordens.length ? `<ul class="cartoes">${g.ordens.map((o) => `
-          <li><a class="cartao" href="#/os/${o.id}">
-            <span class="linha1"><strong class="placa">${icone("carro")}${esc(o.placa_vista)}</strong><span class="valor">${o.total ? reais(o.total) : "sem orçamento"}</span></span>
-            <span class="modelo">${esc(o.modelo || "Veículo")} · ${esc(o.cliente)}</span>
-            <span class="queixa">${esc(o.queixa)}</span>
-          </a></li>`).join("")}</ul>` : `<p class="nada">Nenhum veículo nesta etapa.</p>`}
+        ${g.ordens.length ? `<ul class="cartoes compacto">${g.ordens.map((o) => `
+          <li><a class="cartao" href="#/os/${o.id}"><span class="cartao-texto">
+            <span class="linha1"><strong class="placa">${icone("carro")}${esc(o.placa_vista)}</strong>${o.total ? `<span class="valor">${reais(o.total)}</span>` : `<span class="valor sem-valor">sem orçamento</span>`}</span>
+            <span class="linha2">${esc(o.modelo || "Veículo")} · ${esc(o.cliente)}</span>
+          </span>${icone("abrir")}</a></li>`).join("")}</ul>` : `<p class="nada">Nenhum veículo nesta etapa.</p>`}
       </section>`).join("");
     mostrar(`${abas("patio")}<div class="titulo-com-desenho"><h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1>${ilustracao("elevador", 96)}</div><form id="busca-placa" class="busca" role="search" novalidate>
         <label for="placa-busca">Histórico pela placa</label>
@@ -68,7 +67,7 @@
   // ---------- Entregues ----------
   async function entregues() {
     const [{ dias, ordens, faturado, recebido, fiado }, cx] = await Promise.all([API.entregues(), API.caixa()]);
-    const data = (iso) => new Date(iso).toLocaleDateString("pt-BR");
+    const dia = (iso) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
     const ha = (d) => (d === 0 ? "entregue hoje" : d === 1 ? "entregue ontem" : `entregue há ${d} dias`);
     mostrar(`${abas("entregues")}
       <h1>Entregues <span class="contagem">${ordens.length}</span></h1>
@@ -94,13 +93,11 @@
         <div><dt>Recebido</dt><dd>${reais(recebido)}</dd></div>
         <div class="${fiado ? "a-receber" : ""}"><dt>Fiado (a receber)</dt><dd>${reais(fiado)}</dd></div>
       </dl>
-      ${ordens.length ? `<ul class="cartoes">${ordens.map((o) => `
-        <li><a class="cartao" href="#/os/${o.id}">
+      ${ordens.length ? `<ul class="cartoes compacto">${ordens.map((o) => `
+        <li><a class="cartao" href="#/os/${o.id}"><span class="cartao-texto">
           <span class="linha1"><strong class="placa">${icone("carro")}${esc(o.placa_vista)}</strong><span class="valor">${reais(o.total)}</span></span>
-          <span class="modelo">${esc(o.modelo || "Veículo")} · ${esc(o.cliente)}</span>
-          <span class="queixa">Entregue em ${data(o.entregue_em)} · ${esc(o.queixa)}</span>
-          <span class="forma${o.pagamento === "fiado" ? " a-receber" : ""}">${o.pagamento === "fiado" ? "Fiado: a receber" : o.pagamento ? "Pago com " + esc(o.pagamento_nome) : "Pagamento não marcado"}</span>
-        </a></li>`).join("")}</ul>`
+          <span class="linha2"><span class="forma${o.pagamento === "fiado" ? " a-receber" : ""}">${o.pagamento ? esc(o.pagamento_nome) : "Sem pagamento"}</span> · ${dia(o.entregue_em)} · ${esc(o.cliente)}</span>
+        </span>${icone("abrir")}</a></li>`).join("")}</ul>`
         : `<section class="vazio"><p>Nenhum carro entregue nos últimos ${dias} dias.</p></section>`}`, "Entregues");
   }
 

@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-16T01:46:35.237Z",
+  "atualizado": "2026-12-16T02:43:36.105Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,8 +19,9 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 11,
+      "rodadas": 12,
       "pastas": [
+        "2026-12-15-2343-dev",
         "2026-12-15-2244-dev",
         "2026-12-15-2143-dev",
         "2026-12-15-2042-dev",
@@ -34,9 +35,9 @@
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Caixa do dia e quem está devendo",
-        "data": "2026-12-16T01:44:50.734Z",
-        "pasta": "2026-12-15-2244-dev",
+        "titulo": "Listas compactas no pátio e nas entregues",
+        "data": "2026-12-16T02:43:29.192Z",
+        "pasta": "2026-12-15-2343-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -79,14 +80,15 @@
     {
       "papel": "Arquiteto",
       "faz": "De 6 em 6 horas: mede a saúde do código, propõe uma mudança com número prometido e é julgado.",
-      "rodadas": 1,
+      "rodadas": 2,
       "pastas": [
+        "2026-12-15-2343-dev",
         "2026-12-15-1643-dev"
       ],
       "ultima": {
-        "titulo": "Histórico do veículo pela placa",
-        "data": "2026-12-15T19:43:05.243Z",
-        "pasta": "2026-12-15-1643-dev",
+        "titulo": "Listas compactas no pátio e nas entregues",
+        "data": "2026-12-16T02:43:29.192Z",
+        "pasta": "2026-12-15-2343-dev",
         "print": "1-patio.jpg"
       },
       "placar": {}

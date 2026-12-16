@@ -1,0 +1,115 @@
+diff --git a/public/app.js b/public/app.js
+index b542e9c..4129ec4 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -43,12 +43,11 @@
+     const blocos = grupos.map((g) => `
+       <section class="grupo" data-status="${g.id}">
+         <h2>${esc(g.nome)} <span class="contagem">${g.ordens.length}</span></h2>
+-        ${g.ordens.length ? `<ul class="cartoes">${g.ordens.map((o) => `
+-          <li><a class="cartao" href="#/os/${o.id}">
+-            <span class="linha1"><strong class="placa">${icone("carro")}${esc(o.placa_vista)}</strong><span class="valor">${o.total ? reais(o.total) : "sem orçamento"}</span></span>
+-            <span class="modelo">${esc(o.modelo || "Veículo")} · ${esc(o.cliente)}</span>
+-            <span class="queixa">${esc(o.queixa)}</span>
+-          </a></li>`).join("")}</ul>` : `<p class="nada">Nenhum veículo nesta etapa.</p>`}
++        ${g.ordens.length ? `<ul class="cartoes compacto">${g.ordens.map((o) => `
++          <li><a class="cartao" href="#/os/${o.id}"><span class="cartao-texto">
++            <span class="linha1"><strong class="placa">${icone("carro")}${esc(o.placa_vista)}</strong>${o.total ? `<span class="valor">${reais(o.total)}</span>` : `<span class="valor sem-valor">sem orçamento</span>`}</span>
++            <span class="linha2">${esc(o.modelo || "Veículo")} · ${esc(o.cliente)}</span>
++          </span>${icone("abrir")}</a></li>`).join("")}</ul>` : `<p class="nada">Nenhum veículo nesta etapa.</p>`}
+       </section>`).join("");
+     mostrar(`${abas("patio")}<div class="titulo-com-desenho"><h1>Pátio <span class="contagem">${abertas} ${abertas === 1 ? "veículo" : "veículos"}</span></h1>${ilustracao("elevador", 96)}</div><form id="busca-placa" class="busca" role="search" novalidate>
+         <label for="placa-busca">Histórico pela placa</label>
+@@ -68,7 +67,7 @@
+   // ---------- Entregues ----------
+   async function entregues() {
+     const [{ dias, ordens, faturado, recebido, fiado }, cx] = await Promise.all([API.entregues(), API.caixa()]);
+-    const data = (iso) => new Date(iso).toLocaleDateString("pt-BR");
++    const dia = (iso) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+     const ha = (d) => (d === 0 ? "entregue hoje" : d === 1 ? "entregue ontem" : `entregue há ${d} dias`);
+     mostrar(`${abas("entregues")}
+       <h1>Entregues <span class="contagem">${ordens.length}</span></h1>
+@@ -94,13 +93,11 @@
+         <div><dt>Recebido</dt><dd>${reais(recebido)}</dd></div>
+         <div class="${fiado ? "a-receber" : ""}"><dt>Fiado (a receber)</dt><dd>${reais(fiado)}</dd></div>
+       </dl>
+-      ${ordens.length ? `<ul class="cartoes">${ordens.map((o) => `
+-        <li><a class="cartao" href="#/os/${o.id}">
++      ${ordens.length ? `<ul class="cartoes compacto">${ordens.map((o) => `
++        <li><a class="cartao" href="#/os/${o.id}"><span class="cartao-texto">
+           <span class="linha1"><strong class="placa">${icone("carro")}${esc(o.placa_vista)}</strong><span class="valor">${reais(o.total)}</span></span>
+-          <span class="modelo">${esc(o.modelo || "Veículo")} · ${esc(o.cliente)}</span>
+-          <span class="queixa">Entregue em ${data(o.entregue_em)} · ${esc(o.queixa)}</span>
+-          <span class="forma${o.pagamento === "fiado" ? " a-receber" : ""}">${o.pagamento === "fiado" ? "Fiado: a receber" : o.pagamento ? "Pago com " + esc(o.pagamento_nome) : "Pagamento não marcado"}</span>
+-        </a></li>`).join("")}</ul>`
++          <span class="linha2"><span class="forma${o.pagamento === "fiado" ? " a-receber" : ""}">${o.pagamento ? esc(o.pagamento_nome) : "Sem pagamento"}</span> · ${dia(o.entregue_em)} · ${esc(o.cliente)}</span>
++        </span>${icone("abrir")}</a></li>`).join("")}</ul>`
+         : `<section class="vazio"><p>Nenhum carro entregue nos últimos ${dias} dias.</p></section>`}`, "Entregues");
+   }
+ 
+diff --git a/public/estilo.css b/public/estilo.css
+index 392f368..705a18d 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -148,3 +148,11 @@ select { font: inherit; width: 100%; min-height: 48px; padding: 8px 12px; border
+ .devedor-os { display: grid; gap: 4px; min-height: 48px; color: inherit; text-decoration: none; }
+ .devedor .placa { display: inline-flex; align-items: center; }
+ .devedor .botao { width: 100%; }
++/* Listas compactas: duas linhas curtas por cartão e uma seta só, a ação de abrir */
++.compacto .cartao { grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 8px 12px 8px 16px; }
++.cartao-texto { display: grid; gap: 4px; min-width: 0; }
++.compacto .linha1 { flex-wrap: nowrap; line-height: 24px; }
++.linha2 { font-size: 14px; line-height: 20px; color: var(--suave); overflow-wrap: anywhere; }
++.compacto .icone-abrir { color: var(--suave); }
++.compacto .valor { white-space: nowrap; }
++.compacto .sem-valor { font-size: 14px; font-weight: 400; color: var(--suave); }
+diff --git a/public/icones.js b/public/icones.js
+index 460467c..44593eb 100644
+--- a/public/icones.js
++++ b/public/icones.js
+@@ -7,6 +7,7 @@
+   "peca": "<path d=\"M11 10.27 7 3.34\" /><path d=\"m11 13.73-4 6.93\" /><path d=\"M12 22v-2\" /><path d=\"M12 2v2\" /><path d=\"M14 12h8\" /><path d=\"m17 20.66-1-1.73\" /><path d=\"m17 3.34-1 1.73\" /><path d=\"M2 12h2\" /><path d=\"m20.66 17-1.73-1\" /><path d=\"m20.66 7-1.73 1\" /><path d=\"m3.34 17 1.73-1\" /><path d=\"m3.34 7 1.73 1\" /><circle cx=\"12\" cy=\"12\" r=\"2\" /><circle cx=\"12\" cy=\"12\" r=\"8\" />",
+   "mensagem": "<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\" />",
+   "aprovado": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m16 9-5.5 5.5L8 12\" />",
++  "abrir": "<path d=\"m9 18 6-6-6-6\" />",
+   "mais": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />",
+   "lixeira": "<path d=\"M10 11v6\" /><path d=\"M14 11v6\" /><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /><path d=\"M3 6h18\" /><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />",
+   "voltar": "<path d=\"m12 19-7-7 7-7\" /><path d=\"M19 12H5\" />",
+diff --git a/test/e2e.js b/test/e2e.js
+index 6e064c6..e482950 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -210,7 +210,7 @@ async function caminhoDaOficina(page, base) {
+     await page.evaluate(() => { location.hash = "#/entregues"; });
+     await page.waitForSelector("#caixa");
+     assert.match(await page.textContent("#caixa"), /Recebido\s*R\$ 1\.143,00[\s\S]*Fiado \(a receber\)\s*R\$ 700,00/);
+-    assert.match(await page.textContent(".cartao:has-text('KLM7B90')"), /Fiado: a receber/);
++    assert.strictEqual(await page.textContent(".cartao:has-text('KLM7B90') .a-receber"), "Fiado", "o fiado aparece em destaque no cartão");
+     await semRolagemLateral(page);
+     await alvosGrandes(page);
+     await page.click(".cartao:has-text('KLM7B90')");
+@@ -246,6 +246,24 @@ async function caminhoDaOficina(page, base) {
+     assert.match(await page.textContent("#devendo"), /Ninguém está devendo/);
+   });
+ 
++  await conferir("listas compactas", async () => {
++    // Em 327px, cada cartão do pátio e das entregues cabe em 72px (duas linhas curtas e a seta de abrir).
++    const alturas = async (sel) => page.$$eval(sel, (l) => l.map((c) => Math.round(c.getBoundingClientRect().height)));
++    await page.evaluate(() => { location.hash = "#/"; });
++    await page.waitForSelector(".grupo .cartao");
++    const patio = await alturas(".grupo .cartao");
++    assert.ok(patio.length >= 3 && patio.every((h) => h <= 72), `cartões do pátio: ${patio.join(", ")}px — ${(await page.$$eval(".grupo .cartao", (l) => l.map((c) => c.innerText.replace(/\s+/g, " ")))).join(" / ")}`);
++    assert.strictEqual(await page.$$eval(".grupo .cartao", (l) => l.filter((c) => c.querySelectorAll(".icone-abrir").length === 1).length), patio.length, "uma seta de abrir em cada cartão");
++    await page.evaluate(() => { location.hash = "#/entregues"; });
++    await page.waitForSelector("#resumo-entregues");
++    const entregues = await alturas(".compacto .cartao");
++    assert.ok(entregues.length >= 3 && entregues.every((h) => h <= 72), `cartões das entregues: ${entregues.join(", ")}px`);
++    await semRolagemLateral(page);
++    await alvosGrandes(page);
++    await page.evaluate(() => { location.hash = "#/"; });
++    await page.waitForSelector(".abas");
++  });
++
+   await conferir("estoque de peças", async () => {
+     await page.click(".abas a[href='#/estoque']");
+     await page.waitForSelector("#resumo-estoque");

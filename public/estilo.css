@@ -148,3 +148,11 @@ select { font: inherit; width: 100%; min-height: 48px; padding: 8px 12px; border
 .devedor-os { display: grid; gap: 4px; min-height: 48px; color: inherit; text-decoration: none; }
 .devedor .placa { display: inline-flex; align-items: center; }
 .devedor .botao { width: 100%; }
+/* Listas compactas: duas linhas curtas por cartão e uma seta só, a ação de abrir */
+.compacto .cartao { grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 8px 12px 8px 16px; }
+.cartao-texto { display: grid; gap: 4px; min-width: 0; }
+.compacto .linha1 { flex-wrap: nowrap; line-height: 24px; }
+.linha2 { font-size: 14px; line-height: 20px; color: var(--suave); overflow-wrap: anywhere; }
+.compacto .icone-abrir { color: var(--suave); }
+.compacto .valor { white-space: nowrap; }
+.compacto .sem-valor { font-size: 14px; font-weight: 400; color: var(--suave); }

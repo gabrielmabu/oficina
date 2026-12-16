@@ -2,6 +2,20 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-16 02:41 — Listas compactas no pátio e nas entregues (Dev + Arquiteto)
+
+- **O que entrou:** os cartões do Pátio e das Entregues viraram duas linhas curtas — placa e valor; embaixo modelo e
+  cliente (no pátio) ou forma de pagamento, dia e cliente (nas entregues, com o Fiado em destaque) — e uma seta só,
+  a de abrir. Cada cartão cabe em 72px na tela de 327px; antes eram 3 a 4 linhas. O relato saiu do cartão do pátio
+  (continua na ordem).
+- **O que não coube:** o Estoque. Com os botões ± de 48px ao lado, a peça fica entre 94 e 118px; virou um item
+  próprio no backlog (o toque na peça abrir o ajuste), em vez de afrouxar a medida.
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/`
+- **Prova:** `node loop/cli.js verificar` — tudo verde (29 testes do servidor, 35 conferências no navegador, com
+  "listas compactas" medindo a altura de cada cartão e a seta única, no servidor e na demonstração). Portão PASSA.
+- **Arquiteto:** nada a propor — lib/oficina.js com 436 de 600 linhas, `legacy-scan public` com 0 achados.
+- **Guia web:** form-factor-adaptation (alvo de 48px e largura de 327px, da proposta do designer).
+
 ## 2026-12-16 02:00 — Caixa do dia e quem está devendo (Dev + Designer)
 
 - **O que entrou:** no alto da aba Entregues, "Entrou hoje" com o total e a conta por Dinheiro, Pix e Cartão (dia

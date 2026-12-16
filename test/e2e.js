@@ -210,7 +210,7 @@ async function caminhoDaOficina(page, base) {
     await page.evaluate(() => { location.hash = "#/entregues"; });
     await page.waitForSelector("#caixa");
     assert.match(await page.textContent("#caixa"), /Recebido\s*R\$ 1\.143,00[\s\S]*Fiado \(a receber\)\s*R\$ 700,00/);
-    assert.match(await page.textContent(".cartao:has-text('KLM7B90')"), /Fiado: a receber/);
+    assert.strictEqual(await page.textContent(".cartao:has-text('KLM7B90') .a-receber"), "Fiado", "o fiado aparece em destaque no cartão");
     await semRolagemLateral(page);
     await alvosGrandes(page);
     await page.click(".cartao:has-text('KLM7B90')");
@@ -244,6 +244,24 @@ async function caminhoDaOficina(page, base) {
     await page.waitForSelector("#caixa-dia");
     assert.match(await page.textContent("#t-caixa-dia"), /R\$ 945,00/);
     assert.match(await page.textContent("#devendo"), /Ninguém está devendo/);
+  });
+
+  await conferir("listas compactas", async () => {
+    // Em 327px, cada cartão do pátio e das entregues cabe em 72px (duas linhas curtas e a seta de abrir).
+    const alturas = async (sel) => page.$$eval(sel, (l) => l.map((c) => Math.round(c.getBoundingClientRect().height)));
+    await page.evaluate(() => { location.hash = "#/"; });
+    await page.waitForSelector(".grupo .cartao");
+    const patio = await alturas(".grupo .cartao");
+    assert.ok(patio.length >= 3 && patio.every((h) => h <= 72), `cartões do pátio: ${patio.join(", ")}px — ${(await page.$$eval(".grupo .cartao", (l) => l.map((c) => c.innerText.replace(/\s+/g, " ")))).join(" / ")}`);
+    assert.strictEqual(await page.$$eval(".grupo .cartao", (l) => l.filter((c) => c.querySelectorAll(".icone-abrir").length === 1).length), patio.length, "uma seta de abrir em cada cartão");
+    await page.evaluate(() => { location.hash = "#/entregues"; });
+    await page.waitForSelector("#resumo-entregues");
+    const entregues = await alturas(".compacto .cartao");
+    assert.ok(entregues.length >= 3 && entregues.every((h) => h <= 72), `cartões das entregues: ${entregues.join(", ")}px`);
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
+    await page.evaluate(() => { location.hash = "#/"; });
+    await page.waitForSelector(".abas");
   });
 
   await conferir("estoque de peças", async () => {
