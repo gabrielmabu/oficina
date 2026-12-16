@@ -11,6 +11,17 @@
    "apoio": "arquiteto",
    "item": "(design) Listas compactas",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T02:44:02.635Z",
+   "tipo": "fim_rodada",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T02:44:02.696Z",
+   "tipo": "fim",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -56,5 +67,5 @@
   }
  ],
  "id": "2026-12-16T02:41:36.546Z",
- "atualizado": "2026-12-16T02:41:38.256Z"
+ "atualizado": "2026-12-16T02:44:02.696Z"
 }
