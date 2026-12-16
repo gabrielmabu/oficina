@@ -12,7 +12,9 @@ function montarApp({ dbPath, demo } = {}) {
   const app = express();
   require("./loop/painel").montar(app, { raiz: __dirname });
   app.set("trust proxy", true);
-  app.use(express.json({ limit: "20kb" }));
+  // A foto de entrada sobe já reduzida no celular (até ~650 KB); o resto da API é texto curto.
+  const jsonFoto = express.json({ limit: "1mb" }), jsonCurto = express.json({ limit: "20kb" });
+  app.use((req, res, next) => (req.method === "POST" && /^\/api\/os\/\d+\/fotos$/.test(req.path) ? jsonFoto : jsonCurto)(req, res, next));
   // O link que o cliente recebe no WhatsApp aponta pra página de aprovação desta mesma oficina.
   const comLinks = (req, os) => Oficina.enfeitar(os, `${req.protocol}://${req.get("host")}/aprovar.html?c=`);
 
@@ -33,6 +35,9 @@ function montarApp({ dbPath, demo } = {}) {
   app.get("/api/relatorio", responder((req) => oficina.relatorio(req.query.mes)));
   app.get("/api/os/:id", responder((req) => comLinks(req, oficina.obter(req.params.id))));
   app.post("/api/os/:id/itens", responder((req) => comLinks(req, oficina.adicionarItem(req.params.id, req.body))));
+  app.post("/api/os/:id/entrada", responder((req) => comLinks(req, oficina.registrarEntrada(req.params.id, req.body))));
+  app.post("/api/os/:id/fotos", responder((req) => comLinks(req, oficina.adicionarFoto(req.params.id, (req.body || {}).imagem))));
+  app.delete("/api/os/:id/fotos/:foto", responder((req) => comLinks(req, oficina.removerFoto(req.params.id, req.params.foto))));
   app.delete("/api/os/:id/itens/:item", responder((req) => comLinks(req, oficina.removerItem(req.params.id, req.params.item))));
   app.post("/api/os/:id/status", responder((req) => comLinks(req, oficina.mudarStatus(req.params.id, (req.body || {}).status))));
   app.post("/api/os/:id/pagamento", responder((req) => comLinks(req, oficina.registrarPagamento(req.params.id, (req.body || {}).forma))));
@@ -43,6 +48,12 @@ function montarApp({ dbPath, demo } = {}) {
   // A página pública do cliente: só o código do link, sem login.
   app.get("/api/aprovacao/:codigo", responder((req) => oficina.verAprovacao(req.params.codigo)));
   app.post("/api/aprovacao/:codigo", responder((req) => oficina.aprovar(req.params.codigo)));
+  // Corpo grande demais ou JSON quebrado: frase inteira, não a página de erro do Express.
+  app.use("/api", (err, req, res, next) => {
+    if (err && err.type === "entity.too.large") return res.status(413).json({ erro: "A foto ficou grande demais. Tire de novo, mais de perto." });
+    if (err && err.type === "entity.parse.failed") return res.status(400).json({ erro: "Os dados chegaram quebrados. Tente de novo." });
+    next(err);
+  });
   app.use("/api", (req, res) => res.status(404).json({ erro: "Esse endereço da API não existe." }));
 
   app.use(express.static(path.join(__dirname, "public")));

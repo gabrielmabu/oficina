@@ -509,3 +509,45 @@ test("relatório de outro mês pela rota", async (t) => {
   assert.strictEqual(errado.status, 400);
   assert.match(errado.dados.erro, /^Escolha o mês pelos botões de voltar e avançar\.$/);
 });
+
+test("entrada do veículo: combustível, avarias e fotos, com frase inteira pro que não pode", async (t) => {
+  const s = await subir(true); t.after(s.fechar);
+  const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  let r = await s.pedir("POST", "/api/os/3/entrada", { combustivel: "1/4", avarias: "  Risco   na porta  " });
+  assert.deepStrictEqual(r.dados.entrada, { combustivel: "1/4", combustivel_nome: "1/4", avarias: "Risco na porta" });
+  r = await s.pedir("POST", "/api/os/3/entrada", { combustivel: "transbordando" });
+  assert.strictEqual(r.status, 400);
+  assert.match(r.dados.erro, /^Escolha o combustível/);
+  r = await s.pedir("POST", "/api/os/3/fotos", { imagem: png });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.dados.fotos.length, 1);
+  assert.strictEqual(r.dados.fotos[0].imagem, png);
+  for (const imagem of ["javascript:alert(1)", "data:image/svg+xml;base64,PHN2Zz4=", "", null]) {
+    r = await s.pedir("POST", "/api/os/3/fotos", { imagem });
+    assert.strictEqual(r.status, 400, String(imagem));
+    assert.match(r.dados.erro, /Essa foto não abriu/);
+  }
+  r = await s.pedir("POST", "/api/os/3/fotos", { imagem: "data:image/jpeg;base64," + "A".repeat(950000) });
+  assert.strictEqual(r.status, 400);
+  assert.match(r.dados.erro, /grande demais/);
+  r = await s.pedir("POST", "/api/os/3/fotos", { imagem: "data:image/jpeg;base64," + "A".repeat(1_200_000) });
+  assert.strictEqual(r.status, 413, "acima de 1 MB nem entra");
+  assert.match(r.dados.erro, /^A foto ficou grande demais/);
+  for (let n = 2; n <= 8; n++) assert.strictEqual((await s.pedir("POST", "/api/os/3/fotos", { imagem: png })).status, 200);
+  r = await s.pedir("POST", "/api/os/3/fotos", { imagem: png });
+  assert.match(r.dados.erro, /até 8 fotos/);
+  const { dados: os3 } = await s.pedir("GET", "/api/os/3");
+  r = await s.pedir("DELETE", `/api/os/3/fotos/${os3.fotos[0].id}`);
+  assert.strictEqual(r.dados.fotos.length, 7);
+  r = await s.pedir("DELETE", `/api/os/3/fotos/${os3.fotos[0].id}`);
+  assert.strictEqual(r.status, 404);
+  r = await s.pedir("DELETE", `/api/os/1/fotos/${os3.fotos[1].id}`);
+  assert.strictEqual(r.status, 404, "foto de outra ordem não se apaga por esta");
+  // Entregue, a entrada e as fotos ficam como estão.
+  r = await s.pedir("POST", "/api/os/6/entrada", { combustivel: "cheio" });
+  assert.match(r.dados.erro, /já foi entregue/);
+  r = await s.pedir("POST", "/api/os/6/fotos", { imagem: png });
+  assert.match(r.dados.erro, /já foi entregue/);
+  const { dados: aprov } = await s.pedir("GET", "/api/aprovacao/demo0000000000000001");
+  assert.ok(!("fotos" in aprov) && !("entrada" in aprov), "a página do cliente não mostra fotos nem avarias");
+});

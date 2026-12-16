@@ -214,12 +214,13 @@
       "problema": "Risco ou avaria que o cliente diz que não tinha",
       "apps_com": 6,
       "reclamada": 1,
-      "estado": "falta",
+      "estado": "tem",
       "fontes": [
         "tekmetric",
         "g2",
         "comparativo-br"
-      ]
+      ],
+      "prova": "entrada do veículo com fotos"
     },
     {
       "id": "agenda",

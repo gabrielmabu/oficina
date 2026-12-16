@@ -3,6 +3,22 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-16 06:48 — Dev + Arquiteto: Entrada do veículo com fotos
+
+Commit `6c4b190 (a rodada sobe no commit seguinte)`
+
+**Implementado**
+
+- Na ordem, a seção Entrada do veículo: combustível (reserva a cheio), os riscos e avarias que o carro já tinha, e até 8 fotos tiradas na hora ou da galeria, reduzidas no próprio celular antes de subir. A entrada sai na folha de impressão, junto da assinatura do cliente; entregue, fica como está. A página do cliente não mostra fotos nem avarias.
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 1567 linhas · maior arquivo lib/oficina.js (512) · 34 testes do servidor · 25 conferências no navegador · 19 rotas (0 sem teste aparente)
+
+**Código:** +385 −11 em 17 arquivo(s) ([o que mudou](2026-12-16-0648-dev/mudancas.diff))
+
+<img src="2026-12-16-0648-dev/2-os.jpg" width="160" alt="Ordem de serviço">
+
 ## 2026-12-16 05:43 — Dev + Teste: Relatório de outro mês e as peças que mais saíram
 
 Commit `11b9d51 (a rodada sobe no commit seguinte)`

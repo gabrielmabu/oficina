@@ -1,0 +1,725 @@
+diff --git a/docs/app/api.js b/docs/app/api.js
+index b9e5236..e8c8710 100644
+--- a/docs/app/api.js
++++ b/docs/app/api.js
+@@ -230,6 +230,8 @@ else if (typeof exports === 'object'){
+     { id: "entregue", nome: "Entregue" },
+   ];
+   const NOME_STATUS = Object.fromEntries(STATUS.map((s) => [s.id, s.nome]));
++  const COMBUSTIVEL = { reserva: "Na reserva", "1/4": "1/4", "1/2": "Meio tanque", "3/4": "3/4", cheio: "Cheio" };
++  const MAX_FOTOS = 8, MAX_FOTO = 900_000; // ~650 KB de imagem: a foto é reduzida no celular antes de subir
+   const PAGAMENTOS = { dinheiro: "Dinheiro", pix: "Pix", cartao: "Cartão", fiado: "Fiado" };
+   const TIPOS = { peca: "Peça", servico: "Mão de obra" };
+ 
+@@ -341,6 +343,10 @@ else if (typeof exports === 'object'){
+       db.exec("ALTER TABLE ordens ADD COLUMN pago_em TEXT");
+       db.exec("UPDATE ordens SET pago_em = atualizada_em WHERE pagamento IS NOT NULL AND pagamento <> 'fiado'");
+     }
++    // A entrada do veículo: combustível, o que ele já tinha de risco ou avaria, e as fotos de quando chegou.
++    if (!colunas.includes("entrada_combustivel")) db.exec("ALTER TABLE ordens ADD COLUMN entrada_combustivel TEXT");
++    if (!colunas.includes("entrada_avarias")) db.exec("ALTER TABLE ordens ADD COLUMN entrada_avarias TEXT");
++    db.exec("CREATE TABLE IF NOT EXISTS fotos (id INTEGER PRIMARY KEY, ordem_id INTEGER NOT NULL REFERENCES ordens(id), imagem TEXT NOT NULL, criada_em TEXT NOT NULL)");
+     if (!db.all("PRAGMA table_info(itens)", []).some((c) => c.name === "peca_id")) db.exec("ALTER TABLE itens ADD COLUMN peca_id INTEGER REFERENCES pecas(id)");
+     const agora = () => relogio().toISOString();
+ 
+@@ -355,13 +361,16 @@ else if (typeof exports === 'object'){
+ 
+     function obter(id) {
+       const o = db.get(
+-        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.pago_em, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
++        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.pago_em, o.entrada_combustivel, o.entrada_avarias, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
+            FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id WHERE o.id = ?`, [Number(id)]);
+       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
+       const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos, peca_id FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
+         .map((i) => ({ ...i, peca_id: i.peca_id == null ? null : Number(i.peca_id), qtd: Number(i.qtd), valor_centavos: Number(i.valor_centavos), subtotal: Math.round(Number(i.qtd) * Number(i.valor_centavos)) }));
+       const os = { ...o, km: o.km == null ? null : Number(o.km), placa_vista: mostrarPlaca(o.placa), status_nome: NOME_STATUS[o.status], itens, ...totais(o.id) };
+       os.pagamento_nome = o.pagamento ? PAGAMENTOS[o.pagamento] : null;
++      os.entrada = { combustivel: o.entrada_combustivel || null, combustivel_nome: o.entrada_combustivel ? COMBUSTIVEL[o.entrada_combustivel] : null, avarias: o.entrada_avarias || "" };
++      delete os.entrada_combustivel; delete os.entrada_avarias;
++      os.fotos = db.all("SELECT id, imagem FROM fotos WHERE ordem_id = ? ORDER BY id", [o.id]);
+       return enfeitar(os, null);
+     }
+ 
+@@ -593,6 +602,33 @@ else if (typeof exports === 'object'){
+       return obter(o.id);
+     }
+ 
++    // A entrada do veículo (pra depois não ter discussão: "esse risco já estava aí"). Entregue, fica como está.
++    function registrarEntrada(id, d = {}) {
++      const o = obter(id);
++      if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: a entrada do veículo fica como está.");
++      const combustivel = d.combustivel == null || d.combustivel === "" ? null : String(d.combustivel);
++      if (combustivel && !COMBUSTIVEL[combustivel]) throw new ErroOficina("Escolha o combustível: reserva, 1/4, meio tanque, 3/4 ou cheio.");
++      db.run("UPDATE ordens SET entrada_combustivel = ?, entrada_avarias = ? WHERE id = ?", [combustivel, texto(d.avarias, 500), o.id]);
++      return obter(o.id);
++    }
++    function adicionarFoto(id, imagem) {
++      const o = obter(id);
++      if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: não dá mais pra pôr foto.");
++      const img = String(imagem || "");
++      if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)) throw new ErroOficina("Essa foto não abriu. Tire de novo ou escolha outra da galeria.");
++      if (img.length > MAX_FOTO) throw new ErroOficina("A foto ficou grande demais. Tire de novo, mais de perto.");
++      if (o.fotos.length >= MAX_FOTOS) throw new ErroOficina(`Cada ordem guarda até ${MAX_FOTOS} fotos. Tire uma antes de pôr outra.`);
++      db.run("INSERT INTO fotos (ordem_id, imagem, criada_em) VALUES (?, ?, ?)", [o.id, img, agora()]);
++      return obter(o.id);
++    }
++    function removerFoto(id, fotoId) {
++      const o = obter(id);
++      if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: as fotos ficam como estão.");
++      if (!o.fotos.some((f) => f.id === Number(fotoId))) throw new ErroOficina("Essa foto já não está na ordem.", 404);
++      db.run("DELETE FROM fotos WHERE id = ? AND ordem_id = ?", [Number(fotoId), o.id]);
++      return obter(o.id);
++    }
++
+     function mudarStatus(id, status) {
+       const o = obter(id);
+       if (!NOME_STATUS[status]) throw new ErroOficina("Esse andamento não existe. Escolha um dos botões da ordem.");
+@@ -644,6 +680,7 @@ else if (typeof exports === 'object'){
+       adicionarItem(os2.id, { tipo: "peca", descricao: "Filtro de óleo", qtd: 1, valor: "35,00" });
+       adicionarItem(os2.id, { tipo: "servico", descricao: "Revisão completa", qtd: 1, valor: "280,00" });
+       mudarStatus(os2.id, "execucao");
++      registrarEntrada(os2.id, { combustivel: "1/2", avarias: "Risco no para-choque traseiro e calota dianteira esquerda trincada" });
+       abrir({ placa: "GHI-4521", modelo: "Gol 1.6 2014", nome: "Joana Lima", telefone: "31999887766", km: 152300, queixa: "Luz da injeção acesa e motor falhando" });
+       const os4 = abrir({ placa: "KLM7B90", modelo: "Strada 1.4 2020", nome: "Pedro Alves", telefone: "41988776655", km: 67000, queixa: "Ar-condicionado sem gelar" });
+       adicionarItem(os4.id, { tipo: "servico", descricao: "Higienização e carga de gás", qtd: 1, valor: "220,00" });
+@@ -682,7 +719,7 @@ else if (typeof exports === 'object'){
+       registrarPagamento(hoje.id, "dinheiro");
+     }
+ 
+-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
++    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
+   }
+ 
+   return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, mensagemCobranca, enfeitar };
+@@ -724,6 +761,9 @@ else if (typeof exports === 'object'){
+     cadastrarPeca: chamar((o, d) => o.cadastrarPeca(d)),
+     ajustarEstoque: chamar((o, id, d) => o.ajustarEstoque(id, d)),
+     pagar: chamar((o, id, f) => comLinks(o.registrarPagamento(id, f))),
++    entrada: chamar((o, id, d) => comLinks(o.registrarEntrada(id, d))),
++    porFoto: chamar((o, id, img) => comLinks(o.adicionarFoto(id, img))),
++    tirarFoto: chamar((o, id, f) => comLinks(o.removerFoto(id, f))),
+     verAprovacao: chamar((o, c) => o.verAprovacao(c)),
+     aprovar: chamar((o, c) => o.aprovar(c)),
+   };
+diff --git a/docs/app/app.js b/docs/app/app.js
+index a81ae4e..f91bec2 100644
+--- a/docs/app/app.js
++++ b/docs/app/app.js
+@@ -279,6 +279,73 @@
+   }
+ 
+   // ---------- A ordem ----------
++  // ---------- Entrada do veículo (na ordem) ----------
++  const COMBUSTIVEIS = [["reserva", "Reserva"], ["1/4", "1/4"], ["1/2", "1/2"], ["3/4", "3/4"], ["cheio", "Cheio"]];
++  function entradaDoVeiculo(o, fechada) {
++    const e = o.entrada;
++    const resumo = [e.combustivel_nome ? `combustível ${e.combustivel_nome.toLowerCase()}` : "", o.fotos.length ? `${o.fotos.length} ${o.fotos.length === 1 ? "foto" : "fotos"}` : ""].filter(Boolean).join(" · ") || "ainda não anotada";
++    const fotos = o.fotos.length ? `<ul class="fotos">${o.fotos.map((f, n) => `<li><img src="${esc(f.imagem)}" alt="Foto ${n + 1} da entrada do veículo" width="96" height="96">${fechada ? "" : `<button type="button" class="botao-remover" data-tirar-foto="${f.id}" aria-label="Apagar a foto ${n + 1}">${icone("lixeira", 18)}</button>`}</li>`).join("")}</ul>` : "";
++    const impressao = `<p class="so-impressao" id="entrada-impressa"><strong>Entrada do veículo:</strong> ${esc(resumo)}${e.avarias ? `. Já tinha: ${esc(e.avarias)}` : ""}.</p>`;
++    if (fechada) return `<section class="entrada" aria-labelledby="t-entrada"><h2 id="t-entrada">Entrada do veículo</h2><p class="modelo">${esc(resumo)}</p>${e.avarias ? `<p>Já tinha: ${esc(e.avarias)}</p>` : ""}${fotos}</section>${impressao}`;
++    const aberta = !e.combustivel && !e.avarias && !o.fotos.length && o.status === "orcamento";
++    return `<details class="entrada" id="entrada"${aberta ? " open" : ""}>
++        <summary><span><strong>Entrada do veículo</strong> <span class="modelo" id="resumo-entrada">${esc(resumo)}</span></span>${icone("abrir")}</summary>
++        <form id="form-entrada" class="formulario" novalidate>
++          <fieldset class="tipo combustivel"><legend>Combustível</legend>
++            ${COMBUSTIVEIS.map(([v, nome]) => `<span><input type="radio" id="comb-${v.replace("/", "-")}" name="combustivel" value="${v}"${e.combustivel === v ? " checked" : ""}><label for="comb-${v.replace("/", "-")}">${nome}</label></span>`).join("")}
++          </fieldset>
++          <label for="avarias">Riscos e avarias que já tinha <span class="obrig">(opcional)</span></label>
++          <textarea id="avarias" name="avarias" rows="2" maxlength="500" placeholder="Risco na porta traseira direita">${esc(e.avarias)}</textarea>
++          <p id="erro-entrada" class="erro" role="alert" hidden></p>
++          <button class="botao botao-claro" type="submit">Guardar a entrada</button>
++        </form>
++        <h3>Fotos de quando chegou</h3>
++        ${fotos}
++        ${o.fotos.length < 8 ? `<label class="botao botao-claro botao-foto">${icone("camera")}Tirar ou escolher foto<input type="file" id="foto-entrada" accept="image/*" capture="environment" multiple></label>` : `<p class="modelo">Já tem 8 fotos: apague uma pra pôr outra.</p>`}
++        <p id="erro-foto" class="erro" role="alert" hidden></p>
++      </details>${impressao}`;
++  }
++  // A foto sai do celular já reduzida (lado maior de 1280 px, JPEG), pra subir rápido e caber no banco.
++  async function reduzirFoto(arquivo) {
++    const bmp = await createImageBitmap(arquivo);
++    const escala = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
++    const c = document.createElement("canvas");
++    c.width = Math.round(bmp.width * escala); c.height = Math.round(bmp.height * escala);
++    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
++    return c.toDataURL("image/jpeg", 0.7);
++  }
++  function ligarEntrada(o) {
++    const form = document.getElementById("form-entrada");
++    if (!form) return;
++    form.addEventListener("submit", async (ev) => {
++      ev.preventDefault();
++      const botao = form.querySelector("button[type=submit]");
++      botao.disabled = true;
++      try { await API.entrada(o.id, Object.fromEntries(new FormData(form))); await ordem(o.id); document.querySelector("#entrada summary")?.focus(); }
++      catch (e) { const er = document.getElementById("erro-entrada"); er.textContent = e.message; er.hidden = false; botao.disabled = false; }
++    });
++    document.getElementById("foto-entrada")?.addEventListener("change", async (ev) => {
++      try {
++        for (const arq of [...ev.target.files]) await API.porFoto(o.id, await reduzirFoto(arq));
++        await ordem(o.id);
++        document.getElementById("entrada").open = true;
++      } catch (e) {
++        // Redesenha primeiro (pode ter subido parte das fotos) e só então mostra a frase, senão ela some.
++        await ordem(o.id).catch(() => {});
++        document.getElementById("entrada").open = true;
++        const er = document.getElementById("erro-foto");
++        er.textContent = e instanceof Error && e.message && !/^(InvalidStateError|The source image)/.test(e.message) && !(e instanceof DOMException) ? e.message : "Essa foto não abriu. Tire de novo ou escolha outra da galeria.";
++        er.hidden = false;
++        er.focus?.();
++      }
++    });
++    tela.querySelectorAll("[data-tirar-foto]").forEach((b) => b.addEventListener("click", async () => {
++      b.disabled = true;
++      try { await API.tirarFoto(o.id, b.dataset.tirarFoto); await ordem(o.id); document.getElementById("entrada").open = true; }
++      catch (e) { falha(e); }
++    }));
++  }
++
+   // O último item tirado do orçamento, pra desfazer o toque errado (vale enquanto se está na mesma ordem).
+   let tirado = null;
+   async function ordem(id) {
+@@ -314,6 +381,7 @@
+         ${pagamento(o)}
+         <p id="erro-status" class="erro" role="alert" hidden></p>
+       </section>
++      ${entradaDoVeiculo(o, fechada)}
+       <section class="orcamento" aria-labelledby="titulo-orc">
+         <h2 id="titulo-orc">Orçamento</h2>
+         ${tirado ? `<p class="desfazer" role="status"><span>Você tirou “${esc(tirado.item.descricao)}”.</span><button type="button" class="botao botao-claro" id="desfazer">Desfazer</button></p>` : ""}
+@@ -359,6 +427,7 @@
+       catch (e) { const er = document.getElementById("erro-status"); er.textContent = e.message; er.hidden = false; tela.querySelectorAll("[data-pagar]").forEach((x) => { x.disabled = false; }); }
+     }));
+     document.getElementById("imprimir")?.addEventListener("click", () => window.print());
++    ligarEntrada(o);
+     tela.querySelectorAll("[data-status-para]").forEach((b) => b.addEventListener("click", async () => {
+       b.disabled = true;
+       try { await API.mudarStatus(o.id, b.dataset.statusPara); ordem(o.id).catch(falha); }
+diff --git a/docs/app/estilo.css b/docs/app/estilo.css
+index e65a511..a5b68a8 100644
+--- a/docs/app/estilo.css
++++ b/docs/app/estilo.css
+@@ -196,5 +196,25 @@ h3 { font-size: 16px; line-height: 24px; margin: 16px 0 4px; }
+ .desfazer span { overflow-wrap: anywhere; min-width: 0; }
+ .meses { display: flex; gap: 8px; margin: 0 0 8px; }
+ .meses .botao { flex: 1; }
++/* Entrada do veículo: combustível, avarias e fotos */
++.entrada { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); margin: 16px 0 0; }
++.entrada summary { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; min-height: 48px; padding: 8px 12px; cursor: pointer; list-style: none; }
++.entrada summary::-webkit-details-marker { display: none; }
++.entrada[open] summary .icone-abrir { transform: rotate(90deg); }
++.entrada > form, .entrada > h3, .entrada > .fotos, .entrada > .botao-foto, .entrada > p { margin-left: 12px; margin-right: 12px; }
++.entrada > .botao-foto { margin-bottom: 12px; }
++section.entrada { padding: 8px 12px; }
++.combustivel { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
++.fotos { list-style: none; padding: 0; margin: 0 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
++.fotos li { position: relative; }
++.fotos img { width: 100%; height: 96px; object-fit: cover; border-radius: 8px; display: block; }
++.fotos .botao-remover { position: absolute; top: 4px; right: 4px; min-width: 48px; min-height: 48px; background: var(--branco); }
++.botao-foto { width: calc(100% - 24px); cursor: pointer; }
++@media print { .entrada { display: none !important; } #entrada-impressa { display: block; } }
++.combustivel { grid-template-columns: repeat(3, 1fr); }
++.combustivel span { padding: 0 4px; justify-content: center; }
++.botao-foto { position: relative; }
++.botao-foto input { position: absolute; inset: -2px; width: auto; height: auto; min-height: 0; opacity: 0; cursor: pointer; }
++.botao-foto:has(input:focus-visible) { outline: 3px solid var(--laranja); outline-offset: 2px; }
+ 
+ .faixa-demo { margin: 0; padding: 8px 16px; background: #fff4d6; color: #5c4400; font-size: 14px; text-align: center; }
+diff --git a/docs/app/icones.js b/docs/app/icones.js
+index b63ef39..6dd3a61 100644
+--- a/docs/app/icones.js
++++ b/docs/app/icones.js
+@@ -10,6 +10,7 @@
+   "abrir": "<path d=\"m9 18 6-6-6-6\" />",
+   "imprimir": "<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\" /><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\" /><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\" />",
+   "calendario": "<path d=\"M8 2v4\" /><path d=\"M16 2v4\" /><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\" /><path d=\"M3 10h18\" />",
++  "camera": "<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\" /><circle cx=\"12\" cy=\"13\" r=\"3\" />",
+   "mais": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />",
+   "lixeira": "<path d=\"M10 11v6\" /><path d=\"M14 11v6\" /><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /><path d=\"M3 6h18\" /><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />",
+   "voltar": "<path d=\"m12 19-7-7 7-7\" /><path d=\"M19 12H5\" />",
+diff --git a/docs/backlog.md b/docs/backlog.md
+index 487992f..db457d2 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -6,6 +6,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ 
+ ## Prioridade alta
+ 
++- [ ] (arquitetura) Dividir antes dos 600: `test/api.test.js` em os/dinheiro/estoque, `public/app.js` em app + telas-dinheiro, o caixa e o relatório de `lib/oficina.js` em `lib/dinheiro.js` — sem mudar comportamento — ver `docs/decisoes/2026-12-16-0941-dividir-antes-dos-600.md`. Pronto quando: maior arquivo ≤400 linhas, nenhum acima de 500, e os mesmos testes verdes (34 + 47).
+ - [x] (2026-12-16, commit da rodada 19) (produto) Relatório do mês — segundo pedaço: escolher outro mês (voltar e avançar) e ver as 5 peças que mais saíram, além dos serviços. Serve: tarefa 3. Pronto quando: teste da rota com o mês escolhido e e2e "relatório de outro mês"; aí relatorios vira "tem" no capacidades.json com essa prova.
+ - [x] (2026-12-16, commit da rodada 17) (design) Ícones no histórico da placa: calendário na data e km, relato antes da queixa, chave antes do que foi feito, cliente no cabeçalho (Lucide, ISC) — ver `docs/decisoes/2026-12-16-0544-design-historico-com-icones.md`. Pronto quando: o e2e confere os ícones no histórico ("histórico do veículo pela placa") e o juiz marca "ícones" no Histórico.
+ - [x] (2026-12-16, commit da rodada 15) (produto) Relatório do mês — primeiro pedaço: na aba Entregues, o mês corrente em números (faturado, carros entregues, ticket médio) e os 5 serviços mais feitos, com o mês anterior ao lado pra comparar. Serve: tarefa 3. Pronto quando: teste da rota e e2e "relatório do mês"; aí relatorios vira "parcial" no capacidades.json com essa prova.
+@@ -30,7 +31,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ 
+ ## Prioridade baixa
+ 
+-- [ ] (produto) Checklist de entrada com fotos do veículo (inspecao-fotos).
++- [x] (2026-12-16, commit da rodada 20) (produto) Checklist de entrada com fotos do veículo (inspecao-fotos): combustível, riscos e avarias que já tinha e até 8 fotos reduzidas no celular; sai na folha de impressão.
+ - [ ] (produto) Agenda de entrada de veículos (agenda).
+ - [ ] (produto) Lembrete de revisão pelo histórico (lembrete-revisao).
+ - [ ] Login quando houver mais de um usuário na oficina (dono e mecânicos).
+diff --git a/docs/capacidades.json b/docs/capacidades.json
+index 17f9511..e697c79 100644
+--- a/docs/capacidades.json
++++ b/docs/capacidades.json
+@@ -214,12 +214,13 @@
+       "problema": "Risco ou avaria que o cliente diz que não tinha",
+       "apps_com": 6,
+       "reclamada": 1,
+-      "estado": "falta",
++      "estado": "tem",
+       "fontes": [
+         "tekmetric",
+         "g2",
+         "comparativo-br"
+-      ]
++      ],
++      "prova": "entrada do veículo com fotos"
+     },
+     {
+       "id": "agenda",
+diff --git a/docs/decisoes/placar.md b/docs/decisoes/placar.md
+index 22f97cf..3e471b9 100644
+--- a/docs/decisoes/placar.md
++++ b/docs/decisoes/placar.md
+@@ -7,8 +7,8 @@ O loop lê as tabelas de contagem de cada seção (o nome da linha e o número);
+ 
+ | conta | quantas |
+ |---|---|
+-| rodadas | 2 |
+-| propostas | 1 |
++| rodadas | 3 |
++| propostas | 2 |
+ | nada a propor | 1 |
+ | acertou | 1 |
+ | cumpriu em parte | 0 |
+@@ -48,5 +48,6 @@ O loop lê as tabelas de contagem de cada seção (o nome da linha e o número);
+ 
+ ## Arquiteto
+ 
++- 2026-12-16 09:41 · proposta "dividir antes dos 600" — prometeu: maior arquivo 553 → ≤400, arquivos acima de 500 linhas 4 → 0, os mesmos testes verdes.
+ - 2026-12-16 02:41 · nada a propor: maior arquivo lib/oficina.js com 436 de 600 linhas, legacy-scan com 0 achados em public/, nenhuma rota sem teste. Sinal a vigiar: se lib/oficina.js passar de 520, o caixa e o estoque viram módulos.
+ - 2026-12-15 19:45 · proposta "toda corrida termina com corrida fim" — prometeu: vigia sem novas corridas caídas. **Acertou** (20:41: 0 novas).
+diff --git a/lib/oficina.js b/lib/oficina.js
+index 0f80e8b..fd0cbc6 100644
+--- a/lib/oficina.js
++++ b/lib/oficina.js
+@@ -15,6 +15,8 @@
+     { id: "entregue", nome: "Entregue" },
+   ];
+   const NOME_STATUS = Object.fromEntries(STATUS.map((s) => [s.id, s.nome]));
++  const COMBUSTIVEL = { reserva: "Na reserva", "1/4": "1/4", "1/2": "Meio tanque", "3/4": "3/4", cheio: "Cheio" };
++  const MAX_FOTOS = 8, MAX_FOTO = 900_000; // ~650 KB de imagem: a foto é reduzida no celular antes de subir
+   const PAGAMENTOS = { dinheiro: "Dinheiro", pix: "Pix", cartao: "Cartão", fiado: "Fiado" };
+   const TIPOS = { peca: "Peça", servico: "Mão de obra" };
+ 
+@@ -126,6 +128,10 @@
+       db.exec("ALTER TABLE ordens ADD COLUMN pago_em TEXT");
+       db.exec("UPDATE ordens SET pago_em = atualizada_em WHERE pagamento IS NOT NULL AND pagamento <> 'fiado'");
+     }
++    // A entrada do veículo: combustível, o que ele já tinha de risco ou avaria, e as fotos de quando chegou.
++    if (!colunas.includes("entrada_combustivel")) db.exec("ALTER TABLE ordens ADD COLUMN entrada_combustivel TEXT");
++    if (!colunas.includes("entrada_avarias")) db.exec("ALTER TABLE ordens ADD COLUMN entrada_avarias TEXT");
++    db.exec("CREATE TABLE IF NOT EXISTS fotos (id INTEGER PRIMARY KEY, ordem_id INTEGER NOT NULL REFERENCES ordens(id), imagem TEXT NOT NULL, criada_em TEXT NOT NULL)");
+     if (!db.all("PRAGMA table_info(itens)", []).some((c) => c.name === "peca_id")) db.exec("ALTER TABLE itens ADD COLUMN peca_id INTEGER REFERENCES pecas(id)");
+     const agora = () => relogio().toISOString();
+ 
+@@ -140,13 +146,16 @@
+ 
+     function obter(id) {
+       const o = db.get(
+-        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.pago_em, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
++        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.pago_em, o.entrada_combustivel, o.entrada_avarias, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
+            FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id WHERE o.id = ?`, [Number(id)]);
+       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
+       const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos, peca_id FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
+         .map((i) => ({ ...i, peca_id: i.peca_id == null ? null : Number(i.peca_id), qtd: Number(i.qtd), valor_centavos: Number(i.valor_centavos), subtotal: Math.round(Number(i.qtd) * Number(i.valor_centavos)) }));
+       const os = { ...o, km: o.km == null ? null : Number(o.km), placa_vista: mostrarPlaca(o.placa), status_nome: NOME_STATUS[o.status], itens, ...totais(o.id) };
+       os.pagamento_nome = o.pagamento ? PAGAMENTOS[o.pagamento] : null;
++      os.entrada = { combustivel: o.entrada_combustivel || null, combustivel_nome: o.entrada_combustivel ? COMBUSTIVEL[o.entrada_combustivel] : null, avarias: o.entrada_avarias || "" };
++      delete os.entrada_combustivel; delete os.entrada_avarias;
++      os.fotos = db.all("SELECT id, imagem FROM fotos WHERE ordem_id = ? ORDER BY id", [o.id]);
+       return enfeitar(os, null);
+     }
+ 
+@@ -378,6 +387,33 @@
+       return obter(o.id);
+     }
+ 
++    // A entrada do veículo (pra depois não ter discussão: "esse risco já estava aí"). Entregue, fica como está.
++    function registrarEntrada(id, d = {}) {
++      const o = obter(id);
++      if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: a entrada do veículo fica como está.");
++      const combustivel = d.combustivel == null || d.combustivel === "" ? null : String(d.combustivel);
++      if (combustivel && !COMBUSTIVEL[combustivel]) throw new ErroOficina("Escolha o combustível: reserva, 1/4, meio tanque, 3/4 ou cheio.");
++      db.run("UPDATE ordens SET entrada_combustivel = ?, entrada_avarias = ? WHERE id = ?", [combustivel, texto(d.avarias, 500), o.id]);
++      return obter(o.id);
++    }
++    function adicionarFoto(id, imagem) {
++      const o = obter(id);
++      if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: não dá mais pra pôr foto.");
++      const img = String(imagem || "");
++      if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)) throw new ErroOficina("Essa foto não abriu. Tire de novo ou escolha outra da galeria.");
++      if (img.length > MAX_FOTO) throw new ErroOficina("A foto ficou grande demais. Tire de novo, mais de perto.");
++      if (o.fotos.length >= MAX_FOTOS) throw new ErroOficina(`Cada ordem guarda até ${MAX_FOTOS} fotos. Tire uma antes de pôr outra.`);
++      db.run("INSERT INTO fotos (ordem_id, imagem, criada_em) VALUES (?, ?, ?)", [o.id, img, agora()]);
++      return obter(o.id);
++    }
++    function removerFoto(id, fotoId) {
++      const o = obter(id);
++      if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: as fotos ficam como estão.");
++      if (!o.fotos.some((f) => f.id === Number(fotoId))) throw new ErroOficina("Essa foto já não está na ordem.", 404);
++      db.run("DELETE FROM fotos WHERE id = ? AND ordem_id = ?", [Number(fotoId), o.id]);
++      return obter(o.id);
++    }
++
+     function mudarStatus(id, status) {
+       const o = obter(id);
+       if (!NOME_STATUS[status]) throw new ErroOficina("Esse andamento não existe. Escolha um dos botões da ordem.");
+@@ -429,6 +465,7 @@
+       adicionarItem(os2.id, { tipo: "peca", descricao: "Filtro de óleo", qtd: 1, valor: "35,00" });
+       adicionarItem(os2.id, { tipo: "servico", descricao: "Revisão completa", qtd: 1, valor: "280,00" });
+       mudarStatus(os2.id, "execucao");
++      registrarEntrada(os2.id, { combustivel: "1/2", avarias: "Risco no para-choque traseiro e calota dianteira esquerda trincada" });
+       abrir({ placa: "GHI-4521", modelo: "Gol 1.6 2014", nome: "Joana Lima", telefone: "31999887766", km: 152300, queixa: "Luz da injeção acesa e motor falhando" });
+       const os4 = abrir({ placa: "KLM7B90", modelo: "Strada 1.4 2020", nome: "Pedro Alves", telefone: "41988776655", km: 67000, queixa: "Ar-condicionado sem gelar" });
+       adicionarItem(os4.id, { tipo: "servico", descricao: "Higienização e carga de gás", qtd: 1, valor: "220,00" });
+@@ -467,7 +504,7 @@
+       registrarPagamento(hoje.id, "dinheiro");
+     }
+ 
+-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
++    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
+   }
+ 
+   return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, mensagemCobranca, enfeitar };
+diff --git a/public/api.js b/public/api.js
+index ffd0e40..b37a9b9 100644
+--- a/public/api.js
++++ b/public/api.js
+@@ -26,6 +26,9 @@
+     estoque: () => chamar("GET", "/api/estoque"),
+     cadastrarPeca: (d) => chamar("POST", "/api/estoque", d),
+     ajustarEstoque: (id, delta) => chamar("POST", "/api/estoque/" + id + "/ajuste", { delta }),
++    entrada: (id, d) => chamar("POST", "/api/os/" + id + "/entrada", d),
++    porFoto: (id, imagem) => chamar("POST", "/api/os/" + id + "/fotos", { imagem }),
++    tirarFoto: (id, foto) => chamar("DELETE", "/api/os/" + id + "/fotos/" + foto),
+     pagar: (id, forma) => chamar("POST", "/api/os/" + id + "/pagamento", { forma }),
+     verAprovacao: (codigo) => chamar("GET", "/api/aprovacao/" + encodeURIComponent(codigo)),
+     aprovar: (codigo) => chamar("POST", "/api/aprovacao/" + encodeURIComponent(codigo)),
+diff --git a/public/app.js b/public/app.js
+index a81ae4e..f91bec2 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -279,6 +279,73 @@
+   }
+ 
+   // ---------- A ordem ----------
++  // ---------- Entrada do veículo (na ordem) ----------
++  const COMBUSTIVEIS = [["reserva", "Reserva"], ["1/4", "1/4"], ["1/2", "1/2"], ["3/4", "3/4"], ["cheio", "Cheio"]];
++  function entradaDoVeiculo(o, fechada) {
++    const e = o.entrada;
++    const resumo = [e.combustivel_nome ? `combustível ${e.combustivel_nome.toLowerCase()}` : "", o.fotos.length ? `${o.fotos.length} ${o.fotos.length === 1 ? "foto" : "fotos"}` : ""].filter(Boolean).join(" · ") || "ainda não anotada";
++    const fotos = o.fotos.length ? `<ul class="fotos">${o.fotos.map((f, n) => `<li><img src="${esc(f.imagem)}" alt="Foto ${n + 1} da entrada do veículo" width="96" height="96">${fechada ? "" : `<button type="button" class="botao-remover" data-tirar-foto="${f.id}" aria-label="Apagar a foto ${n + 1}">${icone("lixeira", 18)}</button>`}</li>`).join("")}</ul>` : "";
++    const impressao = `<p class="so-impressao" id="entrada-impressa"><strong>Entrada do veículo:</strong> ${esc(resumo)}${e.avarias ? `. Já tinha: ${esc(e.avarias)}` : ""}.</p>`;
++    if (fechada) return `<section class="entrada" aria-labelledby="t-entrada"><h2 id="t-entrada">Entrada do veículo</h2><p class="modelo">${esc(resumo)}</p>${e.avarias ? `<p>Já tinha: ${esc(e.avarias)}</p>` : ""}${fotos}</section>${impressao}`;
++    const aberta = !e.combustivel && !e.avarias && !o.fotos.length && o.status === "orcamento";
++    return `<details class="entrada" id="entrada"${aberta ? " open" : ""}>
++        <summary><span><strong>Entrada do veículo</strong> <span class="modelo" id="resumo-entrada">${esc(resumo)}</span></span>${icone("abrir")}</summary>
++        <form id="form-entrada" class="formulario" novalidate>
++          <fieldset class="tipo combustivel"><legend>Combustível</legend>
++            ${COMBUSTIVEIS.map(([v, nome]) => `<span><input type="radio" id="comb-${v.replace("/", "-")}" name="combustivel" value="${v}"${e.combustivel === v ? " checked" : ""}><label for="comb-${v.replace("/", "-")}">${nome}</label></span>`).join("")}
++          </fieldset>
++          <label for="avarias">Riscos e avarias que já tinha <span class="obrig">(opcional)</span></label>
++          <textarea id="avarias" name="avarias" rows="2" maxlength="500" placeholder="Risco na porta traseira direita">${esc(e.avarias)}</textarea>
++          <p id="erro-entrada" class="erro" role="alert" hidden></p>
++          <button class="botao botao-claro" type="submit">Guardar a entrada</button>
++        </form>
++        <h3>Fotos de quando chegou</h3>
++        ${fotos}
++        ${o.fotos.length < 8 ? `<label class="botao botao-claro botao-foto">${icone("camera")}Tirar ou escolher foto<input type="file" id="foto-entrada" accept="image/*" capture="environment" multiple></label>` : `<p class="modelo">Já tem 8 fotos: apague uma pra pôr outra.</p>`}
++        <p id="erro-foto" class="erro" role="alert" hidden></p>
++      </details>${impressao}`;
++  }
++  // A foto sai do celular já reduzida (lado maior de 1280 px, JPEG), pra subir rápido e caber no banco.
++  async function reduzirFoto(arquivo) {
++    const bmp = await createImageBitmap(arquivo);
++    const escala = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
++    const c = document.createElement("canvas");
++    c.width = Math.round(bmp.width * escala); c.height = Math.round(bmp.height * escala);
++    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
++    return c.toDataURL("image/jpeg", 0.7);
++  }
++  function ligarEntrada(o) {
++    const form = document.getElementById("form-entrada");
++    if (!form) return;
++    form.addEventListener("submit", async (ev) => {
++      ev.preventDefault();
++      const botao = form.querySelector("button[type=submit]");
++      botao.disabled = true;
++      try { await API.entrada(o.id, Object.fromEntries(new FormData(form))); await ordem(o.id); document.querySelector("#entrada summary")?.focus(); }
++      catch (e) { const er = document.getElementById("erro-entrada"); er.textContent = e.message; er.hidden = false; botao.disabled = false; }
++    });
++    document.getElementById("foto-entrada")?.addEventListener("change", async (ev) => {
++      try {
++        for (const arq of [...ev.target.files]) await API.porFoto(o.id, await reduzirFoto(arq));
++        await ordem(o.id);
++        document.getElementById("entrada").open = true;
++      } catch (e) {
++        // Redesenha primeiro (pode ter subido parte das fotos) e só então mostra a frase, senão ela some.
++        await ordem(o.id).catch(() => {});
++        document.getElementById("entrada").open = true;
++        const er = document.getElementById("erro-foto");
++        er.textContent = e instanceof Error && e.message && !/^(InvalidStateError|The source image)/.test(e.message) && !(e instanceof DOMException) ? e.message : "Essa foto não abriu. Tire de novo ou escolha outra da galeria.";
++        er.hidden = false;
++        er.focus?.();
++      }
++    });
++    tela.querySelectorAll("[data-tirar-foto]").forEach((b) => b.addEventListener("click", async () => {
++      b.disabled = true;
++      try { await API.tirarFoto(o.id, b.dataset.tirarFoto); await ordem(o.id); document.getElementById("entrada").open = true; }
++      catch (e) { falha(e); }
++    }));
++  }
++
+   // O último item tirado do orçamento, pra desfazer o toque errado (vale enquanto se está na mesma ordem).
+   let tirado = null;
+   async function ordem(id) {
+@@ -314,6 +381,7 @@
+         ${pagamento(o)}
+         <p id="erro-status" class="erro" role="alert" hidden></p>
+       </section>
++      ${entradaDoVeiculo(o, fechada)}
+       <section class="orcamento" aria-labelledby="titulo-orc">
+         <h2 id="titulo-orc">Orçamento</h2>
+         ${tirado ? `<p class="desfazer" role="status"><span>Você tirou “${esc(tirado.item.descricao)}”.</span><button type="button" class="botao botao-claro" id="desfazer">Desfazer</button></p>` : ""}
+@@ -359,6 +427,7 @@
+       catch (e) { const er = document.getElementById("erro-status"); er.textContent = e.message; er.hidden = false; tela.querySelectorAll("[data-pagar]").forEach((x) => { x.disabled = false; }); }
+     }));
+     document.getElementById("imprimir")?.addEventListener("click", () => window.print());
++    ligarEntrada(o);
+     tela.querySelectorAll("[data-status-para]").forEach((b) => b.addEventListener("click", async () => {
+       b.disabled = true;
+       try { await API.mudarStatus(o.id, b.dataset.statusPara); ordem(o.id).catch(falha); }
+diff --git a/public/estilo.css b/public/estilo.css
+index 5d70269..2b25d76 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -196,3 +196,23 @@ h3 { font-size: 16px; line-height: 24px; margin: 16px 0 4px; }
+ .desfazer span { overflow-wrap: anywhere; min-width: 0; }
+ .meses { display: flex; gap: 8px; margin: 0 0 8px; }
+ .meses .botao { flex: 1; }
++/* Entrada do veículo: combustível, avarias e fotos */
++.entrada { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); margin: 16px 0 0; }
++.entrada summary { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; min-height: 48px; padding: 8px 12px; cursor: pointer; list-style: none; }
++.entrada summary::-webkit-details-marker { display: none; }
++.entrada[open] summary .icone-abrir { transform: rotate(90deg); }
++.entrada > form, .entrada > h3, .entrada > .fotos, .entrada > .botao-foto, .entrada > p { margin-left: 12px; margin-right: 12px; }
++.entrada > .botao-foto { margin-bottom: 12px; }
++section.entrada { padding: 8px 12px; }
++.combustivel { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
++.fotos { list-style: none; padding: 0; margin: 0 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
++.fotos li { position: relative; }
++.fotos img { width: 100%; height: 96px; object-fit: cover; border-radius: 8px; display: block; }
++.fotos .botao-remover { position: absolute; top: 4px; right: 4px; min-width: 48px; min-height: 48px; background: var(--branco); }
++.botao-foto { width: calc(100% - 24px); cursor: pointer; }
++@media print { .entrada { display: none !important; } #entrada-impressa { display: block; } }
++.combustivel { grid-template-columns: repeat(3, 1fr); }
++.combustivel span { padding: 0 4px; justify-content: center; }
++.botao-foto { position: relative; }
++.botao-foto input { position: absolute; inset: -2px; width: auto; height: auto; min-height: 0; opacity: 0; cursor: pointer; }
++.botao-foto:has(input:focus-visible) { outline: 3px solid var(--laranja); outline-offset: 2px; }
+diff --git a/public/icones.js b/public/icones.js
+index b63ef39..6dd3a61 100644
+--- a/public/icones.js
++++ b/public/icones.js
+@@ -10,6 +10,7 @@
+   "abrir": "<path d=\"m9 18 6-6-6-6\" />",
+   "imprimir": "<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\" /><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\" /><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\" />",
+   "calendario": "<path d=\"M8 2v4\" /><path d=\"M16 2v4\" /><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\" /><path d=\"M3 10h18\" />",
++  "camera": "<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\" /><circle cx=\"12\" cy=\"13\" r=\"3\" />",
+   "mais": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />",
+   "lixeira": "<path d=\"M10 11v6\" /><path d=\"M14 11v6\" /><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /><path d=\"M3 6h18\" /><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />",
+   "voltar": "<path d=\"m12 19-7-7 7-7\" /><path d=\"M19 12H5\" />",
+diff --git a/scripts/demo-api.js b/scripts/demo-api.js
+index 7293758..10a7231 100644
+--- a/scripts/demo-api.js
++++ b/scripts/demo-api.js
+@@ -33,6 +33,9 @@
+     cadastrarPeca: chamar((o, d) => o.cadastrarPeca(d)),
+     ajustarEstoque: chamar((o, id, d) => o.ajustarEstoque(id, d)),
+     pagar: chamar((o, id, f) => comLinks(o.registrarPagamento(id, f))),
++    entrada: chamar((o, id, d) => comLinks(o.registrarEntrada(id, d))),
++    porFoto: chamar((o, id, img) => comLinks(o.adicionarFoto(id, img))),
++    tirarFoto: chamar((o, id, f) => comLinks(o.removerFoto(id, f))),
+     verAprovacao: chamar((o, c) => o.verAprovacao(c)),
+     aprovar: chamar((o, c) => o.aprovar(c)),
+   };
+diff --git a/server.js b/server.js
+index 9970aa9..421bebe 100644
+--- a/server.js
++++ b/server.js
+@@ -12,7 +12,9 @@ function montarApp({ dbPath, demo } = {}) {
+   const app = express();
+   require("./loop/painel").montar(app, { raiz: __dirname });
+   app.set("trust proxy", true);
+-  app.use(express.json({ limit: "20kb" }));
++  // A foto de entrada sobe já reduzida no celular (até ~650 KB); o resto da API é texto curto.
++  const jsonFoto = express.json({ limit: "1mb" }), jsonCurto = express.json({ limit: "20kb" });
++  app.use((req, res, next) => (req.method === "POST" && /^\/api\/os\/\d+\/fotos$/.test(req.path) ? jsonFoto : jsonCurto)(req, res, next));
+   // O link que o cliente recebe no WhatsApp aponta pra página de aprovação desta mesma oficina.
+   const comLinks = (req, os) => Oficina.enfeitar(os, `${req.protocol}://${req.get("host")}/aprovar.html?c=`);
+ 
+@@ -33,6 +35,9 @@ function montarApp({ dbPath, demo } = {}) {
+   app.get("/api/relatorio", responder((req) => oficina.relatorio(req.query.mes)));
+   app.get("/api/os/:id", responder((req) => comLinks(req, oficina.obter(req.params.id))));
+   app.post("/api/os/:id/itens", responder((req) => comLinks(req, oficina.adicionarItem(req.params.id, req.body))));
++  app.post("/api/os/:id/entrada", responder((req) => comLinks(req, oficina.registrarEntrada(req.params.id, req.body))));
++  app.post("/api/os/:id/fotos", responder((req) => comLinks(req, oficina.adicionarFoto(req.params.id, (req.body || {}).imagem))));
++  app.delete("/api/os/:id/fotos/:foto", responder((req) => comLinks(req, oficina.removerFoto(req.params.id, req.params.foto))));
+   app.delete("/api/os/:id/itens/:item", responder((req) => comLinks(req, oficina.removerItem(req.params.id, req.params.item))));
+   app.post("/api/os/:id/status", responder((req) => comLinks(req, oficina.mudarStatus(req.params.id, (req.body || {}).status))));
+   app.post("/api/os/:id/pagamento", responder((req) => comLinks(req, oficina.registrarPagamento(req.params.id, (req.body || {}).forma))));
+@@ -43,6 +48,12 @@ function montarApp({ dbPath, demo } = {}) {
+   // A página pública do cliente: só o código do link, sem login.
+   app.get("/api/aprovacao/:codigo", responder((req) => oficina.verAprovacao(req.params.codigo)));
+   app.post("/api/aprovacao/:codigo", responder((req) => oficina.aprovar(req.params.codigo)));
++  // Corpo grande demais ou JSON quebrado: frase inteira, não a página de erro do Express.
++  app.use("/api", (err, req, res, next) => {
++    if (err && err.type === "entity.too.large") return res.status(413).json({ erro: "A foto ficou grande demais. Tire de novo, mais de perto." });
++    if (err && err.type === "entity.parse.failed") return res.status(400).json({ erro: "Os dados chegaram quebrados. Tente de novo." });
++    next(err);
++  });
+   app.use("/api", (req, res) => res.status(404).json({ erro: "Esse endereço da API não existe." }));
+ 
+   app.use(express.static(path.join(__dirname, "public")));
+diff --git a/test/api.test.js b/test/api.test.js
+index a4a95b4..1f5275f 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -509,3 +509,45 @@ test("relatório de outro mês pela rota", async (t) => {
+   assert.strictEqual(errado.status, 400);
+   assert.match(errado.dados.erro, /^Escolha o mês pelos botões de voltar e avançar\.$/);
+ });
++
++test("entrada do veículo: combustível, avarias e fotos, com frase inteira pro que não pode", async (t) => {
++  const s = await subir(true); t.after(s.fechar);
++  const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
++  let r = await s.pedir("POST", "/api/os/3/entrada", { combustivel: "1/4", avarias: "  Risco   na porta  " });
++  assert.deepStrictEqual(r.dados.entrada, { combustivel: "1/4", combustivel_nome: "1/4", avarias: "Risco na porta" });
++  r = await s.pedir("POST", "/api/os/3/entrada", { combustivel: "transbordando" });
++  assert.strictEqual(r.status, 400);
++  assert.match(r.dados.erro, /^Escolha o combustível/);
++  r = await s.pedir("POST", "/api/os/3/fotos", { imagem: png });
++  assert.strictEqual(r.status, 200);
++  assert.strictEqual(r.dados.fotos.length, 1);
++  assert.strictEqual(r.dados.fotos[0].imagem, png);
++  for (const imagem of ["javascript:alert(1)", "data:image/svg+xml;base64,PHN2Zz4=", "", null]) {
++    r = await s.pedir("POST", "/api/os/3/fotos", { imagem });
++    assert.strictEqual(r.status, 400, String(imagem));
++    assert.match(r.dados.erro, /Essa foto não abriu/);
++  }
++  r = await s.pedir("POST", "/api/os/3/fotos", { imagem: "data:image/jpeg;base64," + "A".repeat(950000) });
++  assert.strictEqual(r.status, 400);
++  assert.match(r.dados.erro, /grande demais/);
++  r = await s.pedir("POST", "/api/os/3/fotos", { imagem: "data:image/jpeg;base64," + "A".repeat(1_200_000) });
++  assert.strictEqual(r.status, 413, "acima de 1 MB nem entra");
++  assert.match(r.dados.erro, /^A foto ficou grande demais/);
++  for (let n = 2; n <= 8; n++) assert.strictEqual((await s.pedir("POST", "/api/os/3/fotos", { imagem: png })).status, 200);
++  r = await s.pedir("POST", "/api/os/3/fotos", { imagem: png });
++  assert.match(r.dados.erro, /até 8 fotos/);
++  const { dados: os3 } = await s.pedir("GET", "/api/os/3");
++  r = await s.pedir("DELETE", `/api/os/3/fotos/${os3.fotos[0].id}`);
++  assert.strictEqual(r.dados.fotos.length, 7);
++  r = await s.pedir("DELETE", `/api/os/3/fotos/${os3.fotos[0].id}`);
++  assert.strictEqual(r.status, 404);
++  r = await s.pedir("DELETE", `/api/os/1/fotos/${os3.fotos[1].id}`);
++  assert.strictEqual(r.status, 404, "foto de outra ordem não se apaga por esta");
++  // Entregue, a entrada e as fotos ficam como estão.
++  r = await s.pedir("POST", "/api/os/6/entrada", { combustivel: "cheio" });
++  assert.match(r.dados.erro, /já foi entregue/);
++  r = await s.pedir("POST", "/api/os/6/fotos", { imagem: png });
++  assert.match(r.dados.erro, /já foi entregue/);
++  const { dados: aprov } = await s.pedir("GET", "/api/aprovacao/demo0000000000000001");
++  assert.ok(!("fotos" in aprov) && !("entrada" in aprov), "a página do cliente não mostra fotos nem avarias");
++});
+diff --git a/test/e2e.js b/test/e2e.js
+index 2f0a0b9..1e0b40f 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -18,7 +18,7 @@ async function semRolagemLateral(page) {
+   assert.ok(largo <= 0, "rolagem lateral de " + largo + "px");
+ }
+ async function alvosGrandes(page) {
+-  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input, .abas a, .botao-qtd, main summary", (els) =>
++  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input, .abas a, .botao-qtd, main summary, main input[type=file]", (els) =>
+     els.filter((e) => e.offsetParent).map((e) => [e.textContent.trim().slice(0, 30), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 48));
+   assert.deepStrictEqual(pequenos, [], "alvos de toque menores que 48px");
+ }
+@@ -378,6 +378,37 @@ async function caminhoDaOficina(page, base) {
+     assert.strictEqual(await page.$("#desfazer"), null);
+   });
+ 
++  await conferir("entrada do veículo com fotos", async () => {
++    // O Gol acabou de chegar: anota combustível e o risco que já tinha, e tira a foto.
++    await page.evaluate(() => { location.hash = "#/os/3"; });
++    await page.waitForSelector("#entrada[open]");
++    assert.match(await page.textContent("#resumo-entrada"), /ainda não anotada/);
++    await page.click("#comb-reserva");
++    await page.fill("#avarias", "Risco na porta traseira direita");
++    await page.click("#form-entrada button[type=submit]");
++    await page.waitForFunction(() => /combustível na reserva/.test(document.querySelector("#resumo-entrada").textContent));
++    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGM4FM4DRwzEcQDnwxJR+s1gNgAAAABJRU5ErkJggg==", "base64");
++    if (!(await page.$("#entrada[open]"))) await page.click("#entrada summary");
++    // Um arquivo que não é foto (o PDF que veio junto na galeria): frase inteira, e a tela continua lá.
++    await page.setInputFiles("#foto-entrada", { name: "nota.png", mimeType: "image/png", buffer: Buffer.from("isto não é imagem") });
++    await page.waitForSelector("#erro-foto:not([hidden])");
++    assert.strictEqual(await page.textContent("#erro-foto"), "Essa foto não abriu. Tire de novo ou escolha outra da galeria.");
++    await page.setInputFiles("#foto-entrada", { name: "risco.png", mimeType: "image/png", buffer: png });
++    await page.waitForSelector(".fotos img");
++    assert.match(await page.getAttribute(".fotos img", "src"), /^data:image\/jpeg;base64,/, "a foto sobe reduzida, em JPEG");
++    assert.match(await page.textContent("#resumo-entrada"), /combustível na reserva · 1 foto/);
++    assert.strictEqual(await page.inputValue("#avarias"), "Risco na porta traseira direita");
++    await semRolagemLateral(page);
++    await alvosGrandes(page);
++    await page.emulateMedia({ media: "print" });
++    try { assert.match(await page.textContent("#entrada-impressa"), /Entrada do veículo: combustível na reserva · 1 foto\. Já tinha: Risco na porta traseira direita\./);
++      assert.ok(await page.isVisible("#entrada-impressa"), "a entrada sai na folha, junto da assinatura"); }
++    finally { await page.emulateMedia({ media: "screen" }); }
++    await page.click("[data-tirar-foto]");
++    await page.waitForFunction(() => !document.querySelector(".fotos img"));
++    assert.match(await page.textContent("#resumo-entrada"), /^combustível na reserva$/);
++  });
++
+   await conferir("listas compactas", async () => {
+     // Em 327px, cada cartão do pátio e das entregues, e cada peça fechada do estoque, cabe em 72px.
+     const alturas = async (sel) => page.$$eval(sel, (l) => l.map((c) => Math.round(c.getBoundingClientRect().height)));
+diff --git a/docs/decisoes/2026-12-16-0941-dividir-antes-dos-600.md b/docs/decisoes/2026-12-16-0941-dividir-antes-dos-600.md
+new file
+--- /dev/null
++++ b/docs/decisoes/2026-12-16-0941-dividir-antes-dos-600.md
+@@ -0,0 +1,24 @@
++# Proposta do arquiteto: dividir os arquivos antes de passarem de 600 linhas (2026-12-16 09:41)
++
++**Problema, pelos números da saúde** (rodada desta hora): nenhum arquivo acima de 600 linhas ainda, mas 4 perto e
++crescendo rápido — `test/api.test.js` 553, `test/e2e.js` 548, `lib/oficina.js` 511 (passou do sinal de 520 que o
++placar marcou), `public/app.js` 496 (cresceu ~140 linhas em 6 rodadas). No ritmo de agora, 3 passam de 600 em 2 a 3
++rodadas, e o portão começa a acusar no meio de uma entrega.
++
++**Opções:**
++1. Esperar o portão acusar e dividir na pressa — a divisão vira parte de uma entrega e mistura dois assuntos.
++2. Dividir agora por assunto, numa rodada só de arrumação, sem mudar comportamento (os mesmos testes, verdes).
++3. Subir o limite — não: o limite é da régua, não é meu.
++
++**Recomendada: 2.** Plano em passos pequenos:
++1. (arquitetura) `test/api.test.js` em três: `os.test.js` (ordem, itens, status, aprovação, histórico, entrada),
++   `dinheiro.test.js` (pagamento, caixa, relatório), `estoque.test.js`; o `npm test` já pega `test/*.test.js`.
++2. `public/app.js` → `app.js` (roteador, pátio, nova, ordem) + `telas-dinheiro.js` (Entregues, caixa, relatório,
++   estoque), carregado antes no `index.html` e copiado pela demonstração.
++3. `lib/oficina.js`: o caixa e o relatório viram `lib/dinheiro.js` (mesmo formato UMD, recebendo `db`, `relogio` e
++   `totais`), juntado no pacote da demonstração.
++
++**Número que vai mudar:** maior arquivo do projeto de 553 → 400 linhas ou menos; arquivos acima de 500 linhas de
++4 → 0; "arquivos acima de 600 linhas" continua 0. Os testes contam o mesmo (34 do servidor, 47 conferências).
++
++Decidido pelo loop — o dono pode barrar em `produto.decidido_pelo_dono`.

@@ -279,6 +279,73 @@
   }
 
   // ---------- A ordem ----------
+  // ---------- Entrada do veículo (na ordem) ----------
+  const COMBUSTIVEIS = [["reserva", "Reserva"], ["1/4", "1/4"], ["1/2", "1/2"], ["3/4", "3/4"], ["cheio", "Cheio"]];
+  function entradaDoVeiculo(o, fechada) {
+    const e = o.entrada;
+    const resumo = [e.combustivel_nome ? `combustível ${e.combustivel_nome.toLowerCase()}` : "", o.fotos.length ? `${o.fotos.length} ${o.fotos.length === 1 ? "foto" : "fotos"}` : ""].filter(Boolean).join(" · ") || "ainda não anotada";
+    const fotos = o.fotos.length ? `<ul class="fotos">${o.fotos.map((f, n) => `<li><img src="${esc(f.imagem)}" alt="Foto ${n + 1} da entrada do veículo" width="96" height="96">${fechada ? "" : `<button type="button" class="botao-remover" data-tirar-foto="${f.id}" aria-label="Apagar a foto ${n + 1}">${icone("lixeira", 18)}</button>`}</li>`).join("")}</ul>` : "";
+    const impressao = `<p class="so-impressao" id="entrada-impressa"><strong>Entrada do veículo:</strong> ${esc(resumo)}${e.avarias ? `. Já tinha: ${esc(e.avarias)}` : ""}.</p>`;
+    if (fechada) return `<section class="entrada" aria-labelledby="t-entrada"><h2 id="t-entrada">Entrada do veículo</h2><p class="modelo">${esc(resumo)}</p>${e.avarias ? `<p>Já tinha: ${esc(e.avarias)}</p>` : ""}${fotos}</section>${impressao}`;
+    const aberta = !e.combustivel && !e.avarias && !o.fotos.length && o.status === "orcamento";
+    return `<details class="entrada" id="entrada"${aberta ? " open" : ""}>
+        <summary><span><strong>Entrada do veículo</strong> <span class="modelo" id="resumo-entrada">${esc(resumo)}</span></span>${icone("abrir")}</summary>
+        <form id="form-entrada" class="formulario" novalidate>
+          <fieldset class="tipo combustivel"><legend>Combustível</legend>
+            ${COMBUSTIVEIS.map(([v, nome]) => `<span><input type="radio" id="comb-${v.replace("/", "-")}" name="combustivel" value="${v}"${e.combustivel === v ? " checked" : ""}><label for="comb-${v.replace("/", "-")}">${nome}</label></span>`).join("")}
+          </fieldset>
+          <label for="avarias">Riscos e avarias que já tinha <span class="obrig">(opcional)</span></label>
+          <textarea id="avarias" name="avarias" rows="2" maxlength="500" placeholder="Risco na porta traseira direita">${esc(e.avarias)}</textarea>
+          <p id="erro-entrada" class="erro" role="alert" hidden></p>
+          <button class="botao botao-claro" type="submit">Guardar a entrada</button>
+        </form>
+        <h3>Fotos de quando chegou</h3>
+        ${fotos}
+        ${o.fotos.length < 8 ? `<label class="botao botao-claro botao-foto">${icone("camera")}Tirar ou escolher foto<input type="file" id="foto-entrada" accept="image/*" capture="environment" multiple></label>` : `<p class="modelo">Já tem 8 fotos: apague uma pra pôr outra.</p>`}
+        <p id="erro-foto" class="erro" role="alert" hidden></p>
+      </details>${impressao}`;
+  }
+  // A foto sai do celular já reduzida (lado maior de 1280 px, JPEG), pra subir rápido e caber no banco.
+  async function reduzirFoto(arquivo) {
+    const bmp = await createImageBitmap(arquivo);
+    const escala = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * escala); c.height = Math.round(bmp.height * escala);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.7);
+  }
+  function ligarEntrada(o) {
+    const form = document.getElementById("form-entrada");
+    if (!form) return;
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const botao = form.querySelector("button[type=submit]");
+      botao.disabled = true;
+      try { await API.entrada(o.id, Object.fromEntries(new FormData(form))); await ordem(o.id); document.querySelector("#entrada summary")?.focus(); }
+      catch (e) { const er = document.getElementById("erro-entrada"); er.textContent = e.message; er.hidden = false; botao.disabled = false; }
+    });
+    document.getElementById("foto-entrada")?.addEventListener("change", async (ev) => {
+      try {
+        for (const arq of [...ev.target.files]) await API.porFoto(o.id, await reduzirFoto(arq));
+        await ordem(o.id);
+        document.getElementById("entrada").open = true;
+      } catch (e) {
+        // Redesenha primeiro (pode ter subido parte das fotos) e só então mostra a frase, senão ela some.
+        await ordem(o.id).catch(() => {});
+        document.getElementById("entrada").open = true;
+        const er = document.getElementById("erro-foto");
+        er.textContent = e instanceof Error && e.message && !/^(InvalidStateError|The source image)/.test(e.message) && !(e instanceof DOMException) ? e.message : "Essa foto não abriu. Tire de novo ou escolha outra da galeria.";
+        er.hidden = false;
+        er.focus?.();
+      }
+    });
+    tela.querySelectorAll("[data-tirar-foto]").forEach((b) => b.addEventListener("click", async () => {
+      b.disabled = true;
+      try { await API.tirarFoto(o.id, b.dataset.tirarFoto); await ordem(o.id); document.getElementById("entrada").open = true; }
+      catch (e) { falha(e); }
+    }));
+  }
+
   // O último item tirado do orçamento, pra desfazer o toque errado (vale enquanto se está na mesma ordem).
   let tirado = null;
   async function ordem(id) {
@@ -314,6 +381,7 @@
         ${pagamento(o)}
         <p id="erro-status" class="erro" role="alert" hidden></p>
       </section>
+      ${entradaDoVeiculo(o, fechada)}
       <section class="orcamento" aria-labelledby="titulo-orc">
         <h2 id="titulo-orc">Orçamento</h2>
         ${tirado ? `<p class="desfazer" role="status"><span>Você tirou “${esc(tirado.item.descricao)}”.</span><button type="button" class="botao botao-claro" id="desfazer">Desfazer</button></p>` : ""}
@@ -359,6 +427,7 @@
       catch (e) { const er = document.getElementById("erro-status"); er.textContent = e.message; er.hidden = false; tela.querySelectorAll("[data-pagar]").forEach((x) => { x.disabled = false; }); }
     }));
     document.getElementById("imprimir")?.addEventListener("click", () => window.print());
+    ligarEntrada(o);
     tela.querySelectorAll("[data-status-para]").forEach((b) => b.addEventListener("click", async () => {
       b.disabled = true;
       try { await API.mudarStatus(o.id, b.dataset.statusPara); ordem(o.id).catch(falha); }

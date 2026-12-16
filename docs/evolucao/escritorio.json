@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-16T08:43:33.278Z",
+  "atualizado": "2026-12-16T09:48:25.214Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,8 +19,9 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 18,
+      "rodadas": 19,
       "pastas": [
+        "2026-12-16-0648-dev",
         "2026-12-16-0543-dev",
         "2026-12-16-0442-dev",
         "2026-12-16-0342-dev",
@@ -41,9 +42,9 @@
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Relatório de outro mês e as peças que mais saíram",
-        "data": "2026-12-16T08:43:25.191Z",
-        "pasta": "2026-12-16-0543-dev",
+        "titulo": "Entrada do veículo com fotos",
+        "data": "2026-12-16T09:48:17.123Z",
+        "pasta": "2026-12-16-0648-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -91,15 +92,16 @@
     {
       "papel": "Arquiteto",
       "faz": "De 6 em 6 horas: mede a saúde do código, propõe uma mudança com número prometido e é julgado.",
-      "rodadas": 2,
+      "rodadas": 3,
       "pastas": [
+        "2026-12-16-0648-dev",
         "2026-12-15-2343-dev",
         "2026-12-15-1643-dev"
       ],
       "ultima": {
-        "titulo": "Listas compactas no pátio e nas entregues",
-        "data": "2026-12-16T02:43:29.192Z",
-        "pasta": "2026-12-15-2343-dev",
+        "titulo": "Entrada do veículo com fotos",
+        "data": "2026-12-16T09:48:17.123Z",
+        "pasta": "2026-12-16-0648-dev",
         "print": "1-patio.jpg"
       },
       "placar": {}

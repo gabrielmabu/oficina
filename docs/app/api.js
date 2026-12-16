@@ -230,6 +230,8 @@ else if (typeof exports === 'object'){
     { id: "entregue", nome: "Entregue" },
   ];
   const NOME_STATUS = Object.fromEntries(STATUS.map((s) => [s.id, s.nome]));
+  const COMBUSTIVEL = { reserva: "Na reserva", "1/4": "1/4", "1/2": "Meio tanque", "3/4": "3/4", cheio: "Cheio" };
+  const MAX_FOTOS = 8, MAX_FOTO = 900_000; // ~650 KB de imagem: a foto é reduzida no celular antes de subir
   const PAGAMENTOS = { dinheiro: "Dinheiro", pix: "Pix", cartao: "Cartão", fiado: "Fiado" };
   const TIPOS = { peca: "Peça", servico: "Mão de obra" };
 
@@ -341,6 +343,10 @@ else if (typeof exports === 'object'){
       db.exec("ALTER TABLE ordens ADD COLUMN pago_em TEXT");
       db.exec("UPDATE ordens SET pago_em = atualizada_em WHERE pagamento IS NOT NULL AND pagamento <> 'fiado'");
     }
+    // A entrada do veículo: combustível, o que ele já tinha de risco ou avaria, e as fotos de quando chegou.
+    if (!colunas.includes("entrada_combustivel")) db.exec("ALTER TABLE ordens ADD COLUMN entrada_combustivel TEXT");
+    if (!colunas.includes("entrada_avarias")) db.exec("ALTER TABLE ordens ADD COLUMN entrada_avarias TEXT");
+    db.exec("CREATE TABLE IF NOT EXISTS fotos (id INTEGER PRIMARY KEY, ordem_id INTEGER NOT NULL REFERENCES ordens(id), imagem TEXT NOT NULL, criada_em TEXT NOT NULL)");
     if (!db.all("PRAGMA table_info(itens)", []).some((c) => c.name === "peca_id")) db.exec("ALTER TABLE itens ADD COLUMN peca_id INTEGER REFERENCES pecas(id)");
     const agora = () => relogio().toISOString();
 
@@ -355,13 +361,16 @@ else if (typeof exports === 'object'){
 
     function obter(id) {
       const o = db.get(
-        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.pago_em, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
+        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.pago_em, o.entrada_combustivel, o.entrada_avarias, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
            FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id WHERE o.id = ?`, [Number(id)]);
       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
       const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos, peca_id FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
         .map((i) => ({ ...i, peca_id: i.peca_id == null ? null : Number(i.peca_id), qtd: Number(i.qtd), valor_centavos: Number(i.valor_centavos), subtotal: Math.round(Number(i.qtd) * Number(i.valor_centavos)) }));
       const os = { ...o, km: o.km == null ? null : Number(o.km), placa_vista: mostrarPlaca(o.placa), status_nome: NOME_STATUS[o.status], itens, ...totais(o.id) };
       os.pagamento_nome = o.pagamento ? PAGAMENTOS[o.pagamento] : null;
+      os.entrada = { combustivel: o.entrada_combustivel || null, combustivel_nome: o.entrada_combustivel ? COMBUSTIVEL[o.entrada_combustivel] : null, avarias: o.entrada_avarias || "" };
+      delete os.entrada_combustivel; delete os.entrada_avarias;
+      os.fotos = db.all("SELECT id, imagem FROM fotos WHERE ordem_id = ? ORDER BY id", [o.id]);
       return enfeitar(os, null);
     }
 
@@ -593,6 +602,33 @@ else if (typeof exports === 'object'){
       return obter(o.id);
     }
 
+    // A entrada do veículo (pra depois não ter discussão: "esse risco já estava aí"). Entregue, fica como está.
+    function registrarEntrada(id, d = {}) {
+      const o = obter(id);
+      if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: a entrada do veículo fica como está.");
+      const combustivel = d.combustivel == null || d.combustivel === "" ? null : String(d.combustivel);
+      if (combustivel && !COMBUSTIVEL[combustivel]) throw new ErroOficina("Escolha o combustível: reserva, 1/4, meio tanque, 3/4 ou cheio.");
+      db.run("UPDATE ordens SET entrada_combustivel = ?, entrada_avarias = ? WHERE id = ?", [combustivel, texto(d.avarias, 500), o.id]);
+      return obter(o.id);
+    }
+    function adicionarFoto(id, imagem) {
+      const o = obter(id);
+      if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: não dá mais pra pôr foto.");
+      const img = String(imagem || "");
+      if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)) throw new ErroOficina("Essa foto não abriu. Tire de novo ou escolha outra da galeria.");
+      if (img.length > MAX_FOTO) throw new ErroOficina("A foto ficou grande demais. Tire de novo, mais de perto.");
+      if (o.fotos.length >= MAX_FOTOS) throw new ErroOficina(`Cada ordem guarda até ${MAX_FOTOS} fotos. Tire uma antes de pôr outra.`);
+      db.run("INSERT INTO fotos (ordem_id, imagem, criada_em) VALUES (?, ?, ?)", [o.id, img, agora()]);
+      return obter(o.id);
+    }
+    function removerFoto(id, fotoId) {
+      const o = obter(id);
+      if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: as fotos ficam como estão.");
+      if (!o.fotos.some((f) => f.id === Number(fotoId))) throw new ErroOficina("Essa foto já não está na ordem.", 404);
+      db.run("DELETE FROM fotos WHERE id = ? AND ordem_id = ?", [Number(fotoId), o.id]);
+      return obter(o.id);
+    }
+
     function mudarStatus(id, status) {
       const o = obter(id);
       if (!NOME_STATUS[status]) throw new ErroOficina("Esse andamento não existe. Escolha um dos botões da ordem.");
@@ -644,6 +680,7 @@ else if (typeof exports === 'object'){
       adicionarItem(os2.id, { tipo: "peca", descricao: "Filtro de óleo", qtd: 1, valor: "35,00" });
       adicionarItem(os2.id, { tipo: "servico", descricao: "Revisão completa", qtd: 1, valor: "280,00" });
       mudarStatus(os2.id, "execucao");
+      registrarEntrada(os2.id, { combustivel: "1/2", avarias: "Risco no para-choque traseiro e calota dianteira esquerda trincada" });
       abrir({ placa: "GHI-4521", modelo: "Gol 1.6 2014", nome: "Joana Lima", telefone: "31999887766", km: 152300, queixa: "Luz da injeção acesa e motor falhando" });
       const os4 = abrir({ placa: "KLM7B90", modelo: "Strada 1.4 2020", nome: "Pedro Alves", telefone: "41988776655", km: 67000, queixa: "Ar-condicionado sem gelar" });
       adicionarItem(os4.id, { tipo: "servico", descricao: "Higienização e carga de gás", qtd: 1, valor: "220,00" });
@@ -682,7 +719,7 @@ else if (typeof exports === 'object'){
       registrarPagamento(hoje.id, "dinheiro");
     }
 
-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
+    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
   }
 
   return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, mensagemCobranca, enfeitar };
@@ -724,6 +761,9 @@ else if (typeof exports === 'object'){
     cadastrarPeca: chamar((o, d) => o.cadastrarPeca(d)),
     ajustarEstoque: chamar((o, id, d) => o.ajustarEstoque(id, d)),
     pagar: chamar((o, id, f) => comLinks(o.registrarPagamento(id, f))),
+    entrada: chamar((o, id, d) => comLinks(o.registrarEntrada(id, d))),
+    porFoto: chamar((o, id, img) => comLinks(o.adicionarFoto(id, img))),
+    tirarFoto: chamar((o, id, f) => comLinks(o.removerFoto(id, f))),
     verAprovacao: chamar((o, c) => o.verAprovacao(c)),
     aprovar: chamar((o, c) => o.aprovar(c)),
   };

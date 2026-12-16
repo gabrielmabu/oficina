@@ -196,5 +196,25 @@ h3 { font-size: 16px; line-height: 24px; margin: 16px 0 4px; }
 .desfazer span { overflow-wrap: anywhere; min-width: 0; }
 .meses { display: flex; gap: 8px; margin: 0 0 8px; }
 .meses .botao { flex: 1; }
+/* Entrada do veículo: combustível, avarias e fotos */
+.entrada { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); margin: 16px 0 0; }
+.entrada summary { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; min-height: 48px; padding: 8px 12px; cursor: pointer; list-style: none; }
+.entrada summary::-webkit-details-marker { display: none; }
+.entrada[open] summary .icone-abrir { transform: rotate(90deg); }
+.entrada > form, .entrada > h3, .entrada > .fotos, .entrada > .botao-foto, .entrada > p { margin-left: 12px; margin-right: 12px; }
+.entrada > .botao-foto { margin-bottom: 12px; }
+section.entrada { padding: 8px 12px; }
+.combustivel { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.fotos { list-style: none; padding: 0; margin: 0 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.fotos li { position: relative; }
+.fotos img { width: 100%; height: 96px; object-fit: cover; border-radius: 8px; display: block; }
+.fotos .botao-remover { position: absolute; top: 4px; right: 4px; min-width: 48px; min-height: 48px; background: var(--branco); }
+.botao-foto { width: calc(100% - 24px); cursor: pointer; }
+@media print { .entrada { display: none !important; } #entrada-impressa { display: block; } }
+.combustivel { grid-template-columns: repeat(3, 1fr); }
+.combustivel span { padding: 0 4px; justify-content: center; }
+.botao-foto { position: relative; }
+.botao-foto input { position: absolute; inset: -2px; width: auto; height: auto; min-height: 0; opacity: 0; cursor: pointer; }
+.botao-foto:has(input:focus-visible) { outline: 3px solid var(--laranja); outline-offset: 2px; }
 
 .faixa-demo { margin: 0; padding: 8px 16px; background: #fff4d6; color: #5c4400; font-size: 14px; text-align: center; }

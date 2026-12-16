@@ -18,7 +18,7 @@ async function semRolagemLateral(page) {
   assert.ok(largo <= 0, "rolagem lateral de " + largo + "px");
 }
 async function alvosGrandes(page) {
-  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input, .abas a, .botao-qtd, main summary", (els) =>
+  const pequenos = await page.$$eval("main button, main a.botao, .topo a, main .cartao, .voltar a, .tipo input, .abas a, .botao-qtd, main summary, main input[type=file]", (els) =>
     els.filter((e) => e.offsetParent).map((e) => [e.textContent.trim().slice(0, 30), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 48));
   assert.deepStrictEqual(pequenos, [], "alvos de toque menores que 48px");
 }
@@ -376,6 +376,37 @@ async function caminhoDaOficina(page, base) {
     await page.evaluate(() => { location.hash = "#/os/1"; });
     await page.waitForSelector(".cabeca-os h1:has-text('RIO2A18')");
     assert.strictEqual(await page.$("#desfazer"), null);
+  });
+
+  await conferir("entrada do veículo com fotos", async () => {
+    // O Gol acabou de chegar: anota combustível e o risco que já tinha, e tira a foto.
+    await page.evaluate(() => { location.hash = "#/os/3"; });
+    await page.waitForSelector("#entrada[open]");
+    assert.match(await page.textContent("#resumo-entrada"), /ainda não anotada/);
+    await page.click("#comb-reserva");
+    await page.fill("#avarias", "Risco na porta traseira direita");
+    await page.click("#form-entrada button[type=submit]");
+    await page.waitForFunction(() => /combustível na reserva/.test(document.querySelector("#resumo-entrada").textContent));
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGM4FM4DRwzEcQDnwxJR+s1gNgAAAABJRU5ErkJggg==", "base64");
+    if (!(await page.$("#entrada[open]"))) await page.click("#entrada summary");
+    // Um arquivo que não é foto (o PDF que veio junto na galeria): frase inteira, e a tela continua lá.
+    await page.setInputFiles("#foto-entrada", { name: "nota.png", mimeType: "image/png", buffer: Buffer.from("isto não é imagem") });
+    await page.waitForSelector("#erro-foto:not([hidden])");
+    assert.strictEqual(await page.textContent("#erro-foto"), "Essa foto não abriu. Tire de novo ou escolha outra da galeria.");
+    await page.setInputFiles("#foto-entrada", { name: "risco.png", mimeType: "image/png", buffer: png });
+    await page.waitForSelector(".fotos img");
+    assert.match(await page.getAttribute(".fotos img", "src"), /^data:image\/jpeg;base64,/, "a foto sobe reduzida, em JPEG");
+    assert.match(await page.textContent("#resumo-entrada"), /combustível na reserva · 1 foto/);
+    assert.strictEqual(await page.inputValue("#avarias"), "Risco na porta traseira direita");
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
+    await page.emulateMedia({ media: "print" });
+    try { assert.match(await page.textContent("#entrada-impressa"), /Entrada do veículo: combustível na reserva · 1 foto\. Já tinha: Risco na porta traseira direita\./);
+      assert.ok(await page.isVisible("#entrada-impressa"), "a entrada sai na folha, junto da assinatura"); }
+    finally { await page.emulateMedia({ media: "screen" }); }
+    await page.click("[data-tirar-foto]");
+    await page.waitForFunction(() => !document.querySelector(".fotos img"));
+    assert.match(await page.textContent("#resumo-entrada"), /^combustível na reserva$/);
   });
 
   await conferir("listas compactas", async () => {

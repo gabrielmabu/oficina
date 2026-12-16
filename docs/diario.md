@@ -2,6 +2,25 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-16 09:41 — Entrada do veículo com fotos (Dev + Arquiteto)
+
+- **O que entrou:** na ordem, a seção **Entrada do veículo** (abre sozinha na OS nova, fechada com o resumo nas
+  outras): combustível (reserva, 1/4, 1/2, 3/4, cheio), os riscos e avarias que o carro já tinha, e até 8 fotos
+  tiradas na hora ou escolhidas da galeria — reduzidas no próprio celular (lado maior 1280 px, JPEG) antes de subir,
+  sem serviço de fora. Cada foto se apaga com a lixeira. A entrada sai na folha de impressão, junto da assinatura do
+  cliente; entregue, fica como está. A página de aprovação do cliente não mostra fotos nem avarias.
+- **Dados de exemplo:** o HB20 tem a entrada anotada (meio tanque, risco no para-choque).
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/os/3` (o Gol que acabou de chegar).
+- **Prova:** `node loop/cli.js verificar` — tudo verde (34 testes do servidor, 47 conferências no navegador, com
+  "entrada do veículo com fotos" no servidor e na demonstração: arquivo que não é foto volta frase inteira, a foto
+  sobe em JPEG, sai na folha e se apaga). Foto acima de 1 MB volta frase inteira, não a página de erro do Express.
+  Checklist e fotos virou "tem": cobertura 83% → 89%.
+- **Portão barrou uma vez:** o campo de arquivo media 44px de altura (dentro da borda do botão); agora cobre o botão
+  inteiro (48px), e a conferência de toque do e2e passou a medir o campo de arquivo — desfeito o conserto, ela acusa.
+- **Arquiteto:** proposta "dividir antes dos 600" (`docs/decisoes/2026-12-16-0941-dividir-antes-dos-600.md`):
+  4 arquivos entre 496 e 553 linhas; maior arquivo 553 → ≤400, acima de 500 linhas 4 → 0, os mesmos testes verdes.
+  `legacy-scan public`: 0 achados.
+
 ## 2026-12-16 08:41 — Relatório de outro mês e as peças que mais saíram (Dev + Teste)
 
 - **O que entrou:** no relatório da aba Entregues, o botão com o nome do mês anterior volta um mês e "Mês seguinte"
