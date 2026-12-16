@@ -11,6 +11,17 @@
    "apoio": "teste",
    "item": "(design) Ícones no histórico da placa",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T06:43:00.547Z",
+   "tipo": "fim_rodada",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T06:43:00.627Z",
+   "tipo": "fim",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -56,5 +67,5 @@
   }
  ],
  "id": "2026-12-16T06:41:39.675Z",
- "atualizado": "2026-12-16T06:41:45.546Z"
+ "atualizado": "2026-12-16T06:43:00.627Z"
 }
