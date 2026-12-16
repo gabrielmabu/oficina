@@ -49,4 +49,29 @@ module.exports = async function (page) {
     await page.waitForSelector(".grupo");
     assert.strictEqual(await page.$("#agenda-hoje"), null, "ninguém mais na agenda de hoje");
   });
+
+  await conferir("lembrete de revisão", async () => {
+    await page.evaluate(() => { location.hash = "#/agenda"; });
+    await page.waitForSelector(".lembrete");
+    assert.match(await page.textContent("#titulo-revisao"), /Hora da revisão\s*1/);
+    const uno = ".lembrete:has-text('UVW7J89')";
+    assert.match(await page.textContent(uno), /há 7 meses[\s\S]*Uno 1\.0 2015 · Gustavo Reis[\s\S]*Última vez: Revisão dos 70 mil km/);
+    const link = new URL(await page.getAttribute(`${uno} a[href^='https://wa.me']`, "href"));
+    assert.strictEqual(link.pathname, "/5531944443333");
+    assert.match(link.searchParams.get("text"), /^Olá, Gustavo! Já faz 7 meses da última visita do Uno 1\.0 2015 \(placa UVW7J89\)/);
+    const [modelo, ultima] = await page.$$eval(`${uno} .modelo, ${uno} .queixa`, (l) => l.map((e) => e.getBoundingClientRect()));
+    assert.ok(ultima.top >= modelo.bottom - 1, "a última vez fica embaixo do modelo, não na mesma linha");
+    assert.notStrictEqual(await page.$eval(uno, (e) => getComputedStyle(e).borderTopStyle), "none", "o lembrete é um cartão, como os horários");
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
+    // Marcar na agenda: o formulário já vem com o carro e o cliente; falta só o dia e a hora.
+    await page.click(`${uno} [data-marcar]`);
+    assert.strictEqual(await page.evaluate(() => document.activeElement.id), "ag-hora");
+    assert.deepStrictEqual(await page.$$eval("#ag-placa, #ag-nome, #ag-telefone, #ag-servico", (l) => l.map((e) => e.value)),
+      ["UVW7J89", "Gustavo Reis", "31944443333", "Revisão"]);
+    await page.fill("#ag-hora", "17:45");
+    await page.click("#form-agenda button[type=submit]");
+    await page.waitForSelector(".horario:has-text('UVW7J89')");
+    assert.strictEqual(await page.$(".lembrete"), null, "marcou: sai da hora da revisão");
+  });
 };

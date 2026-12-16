@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-16T11:45:43.501Z",
+  "atualizado": "2026-12-16T12:46:25.603Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,8 +19,9 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 21,
+      "rodadas": 22,
       "pastas": [
+        "2026-12-16-0946-dev",
         "2026-12-16-0845-dev",
         "2026-12-16-0744-dev",
         "2026-12-16-0648-dev",
@@ -44,9 +45,9 @@
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Agenda de entrada de veículos",
-        "data": "2026-12-16T11:45:34.348Z",
-        "pasta": "2026-12-16-0845-dev",
+        "titulo": "Hora da revisão: quem não volta há 6 meses, com lembrete pelo WhatsApp",
+        "data": "2026-12-16T12:46:16.062Z",
+        "pasta": "2026-12-16-0946-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -54,8 +55,9 @@
     {
       "papel": "Teste",
       "faz": "Tenta quebrar o que a rodada mudou e abre defeito com o passo a passo.",
-      "rodadas": 8,
+      "rodadas": 9,
       "pastas": [
+        "2026-12-16-0946-dev",
         "2026-12-16-0543-dev",
         "2026-12-16-0342-dev",
         "2026-12-16-0143-dev",
@@ -66,9 +68,9 @@
         "2026-12-15-1455-dev"
       ],
       "ultima": {
-        "titulo": "Relatório de outro mês e as peças que mais saíram",
-        "data": "2026-12-16T08:43:25.191Z",
-        "pasta": "2026-12-16-0543-dev",
+        "titulo": "Hora da revisão: quem não volta há 6 meses, com lembrete pelo WhatsApp",
+        "data": "2026-12-16T12:46:16.062Z",
+        "pasta": "2026-12-16-0946-dev",
         "print": "1-patio.jpg"
       },
       "placar": null

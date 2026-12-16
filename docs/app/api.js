@@ -361,6 +361,13 @@ else if (typeof exports === 'object'){
     adicionarItem(hoje.id, { tipo: "servico", descricao: "Troca da lâmpada", qtd: 1, valor: "50,00" });
     mudarStatus(hoje.id, "pronto");
     registrarPagamento(hoje.id, "dinheiro");
+    // Um Uno que veio há 7 meses e não voltou: aparece na hora da revisão.
+    const uno = abrir({ placa: "UVW7J89", modelo: "Uno 1.0 2015", nome: "Gustavo Reis", telefone: "31944443333", km: 72400, queixa: "Revisão dos 70 mil km" });
+    adicionarItem(uno.id, { tipo: "servico", descricao: "Revisão completa", qtd: 1, valor: "260,00" });
+    mudarStatus(uno.id, "pronto");
+    registrarPagamento(uno.id, "pix");
+    const meses7 = new Date(relogio().getTime() - 213 * 864e5).toISOString();
+    db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ?, pago_em = ? WHERE id = ?", [meses7, meses7, meses7, uno.id]);
     // A agenda: um carro mais tarde hoje e dois amanhã.
     const dia = (n) => new Date(relogio().getTime() - 3 * 36e5 + n * 864e5).toISOString().slice(0, 10);
     agendar({ dia: dia(0), hora: "16:30", placa: "JKL3G21", modelo: "Corsa 1.4 2012", nome: "Paulo Nunes", telefone: "11955554444", servico: "Troca de óleo e filtro" });
@@ -383,7 +390,7 @@ else if (typeof exports === 'object'){
   const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   const DIAS_A_FRENTE = 14;
 
-  function criar({ db, relogio, ErroOficina, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp }) {
+  function criar({ db, relogio, ErroOficina, primeiroNome, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp }) {
     db.exec(`CREATE TABLE IF NOT EXISTS agendamentos (id INTEGER PRIMARY KEY, dia TEXT NOT NULL, hora TEXT NOT NULL, placa TEXT NOT NULL,
       modelo TEXT NOT NULL DEFAULT '', nome TEXT NOT NULL, telefone TEXT NOT NULL DEFAULT '', servico TEXT NOT NULL, os_id INTEGER, criado_em TEXT NOT NULL)`);
     const hoje = () => new Date(relogio().getTime() - 3 * 36e5).toISOString().slice(0, 10);
@@ -394,7 +401,7 @@ else if (typeof exports === 'object'){
       return dia === hoje() ? `hoje, ${curto}` : dia === somar(hoje(), 1) ? `amanhã, ${curto}` : curto;
     };
     const mensagem = (a) => [
-      `Olá, ${a.nome.split(" ")[0]}! Confirmando o seu horário na oficina: ${diaVisto(a.dia)}, às ${a.hora}, com o ${a.modelo || "veículo"} (placa ${mostrarPlaca(a.placa)}) — ${a.servico}.`,
+      `Olá${primeiroNome(a.nome) ? ", " + primeiroNome(a.nome) : ""}! Confirmando o seu horário na oficina: ${diaVisto(a.dia)}, às ${a.hora}, com o ${a.modelo || "veículo"} (placa ${mostrarPlaca(a.placa)}) — ${a.servico}.`,
       "Se precisar mudar, é só responder aqui. Até lá!",
     ].join("\n");
     const enfeitar = (a) => ({ ...a, placa_vista: mostrarPlaca(a.placa), dia_visto: diaVisto(a.dia), whatsapp_confirmar: linkWhatsapp(a.telefone, mensagem(a)) });
@@ -447,7 +454,30 @@ else if (typeof exports === 'object'){
       db.run("DELETE FROM agendamentos WHERE id = ?", [a.id]);
       return agenda();
     }
-    return { agendar, agenda, chegou, desmarcar };
+    // Hora da revisão: carro cuja última visita entregue foi há 6 meses ou mais, sem OS aberta e sem horário marcado
+    // — o mais esquecido primeiro, com a mensagem pronta pra lembrar pelo WhatsApp.
+    const MESES_REVISAO = 6;
+    function lembretes() {
+      const limite = new Date(relogio().getTime() - MESES_REVISAO * 30.44 * 864e5).toISOString();
+      const linhas = db.all(
+        `SELECT v.id, v.placa, v.modelo, c.nome, c.telefone, MAX(o.atualizada_em) AS ultima
+           FROM veiculos v JOIN clientes c ON c.id = v.cliente_id JOIN ordens o ON o.veiculo_id = v.id AND o.status = 'entregue'
+          WHERE NOT EXISTS (SELECT 1 FROM ordens a WHERE a.veiculo_id = v.id AND a.status <> 'entregue')
+            AND NOT EXISTS (SELECT 1 FROM agendamentos g WHERE g.placa = v.placa AND g.os_id IS NULL AND g.dia >= ?)
+          GROUP BY v.id HAVING MAX(o.atualizada_em) <= ? ORDER BY ultima ASC`, [hoje(), limite]);
+      return linhas.map((l) => {
+        const o = db.get("SELECT queixa, km FROM ordens WHERE veiculo_id = ? AND status = 'entregue' AND atualizada_em = ? ORDER BY id DESC", [l.id, l.ultima]);
+        const meses = Math.round((relogio().getTime() - Date.parse(l.ultima)) / (30.44 * 864e5));
+        const r = { placa: l.placa, placa_vista: mostrarPlaca(l.placa), modelo: l.modelo, nome: l.nome, telefone: l.telefone, ultima: l.ultima,
+          ultimo_servico: o ? o.queixa : "", km: o && o.km != null ? Number(o.km) : null, meses };
+        r.whatsapp_lembrar = linkWhatsapp(l.telefone, [
+          `Olá${primeiroNome(l.nome) ? ", " + primeiroNome(l.nome) : ""}! Já faz ${meses} meses da última visita do ${l.modelo || "seu veículo"} (placa ${r.placa_vista}) aqui na oficina.`,
+          "Que tal marcar a revisão? É só responder com o melhor dia e horário.",
+        ].join("\n"));
+        return r;
+      });
+    }
+    return { agendar, agenda, chegou, desmarcar, lembretes };
   }
 
   return { criar };
@@ -533,9 +563,14 @@ else if (typeof exports === 'object'){
     os.whatsapp_pronto = os.status === "pronto" ? linkWhatsapp(os.telefone, mensagemPronto(os)) : null;
     return os;
   }
+  // O primeiro nome pra cumprimentar: a primeira palavra com letra, sem aspas nem emoji ("😀 \"Zé\" Graxa" → "Zé").
+  function primeiroNome(nome) {
+    const palavra = String(nome || "").split(/\s+/).find((p) => /\p{L}/u.test(p));
+    return palavra ? palavra.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") : "";
+  }
   // A cobrança do fiado: gentil, com o valor e a data da entrega.
   function mensagemCobranca(o) {
-    const primeiro = String(o.cliente || "").split(" ")[0];
+    const primeiro = primeiroNome(o.cliente);
     const data = new Date(o.entregue_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
     return [
       `Olá${primeiro ? ", " + primeiro : ""}! Tudo bem?`,
@@ -544,7 +579,7 @@ else if (typeof exports === 'object'){
     ].join("\n");
   }
   function mensagemPronto(o) {
-    const primeiro = String(o.cliente || "").split(" ")[0];
+    const primeiro = primeiroNome(o.cliente);
     return [
       `Olá${primeiro ? ", " + primeiro : ""}! O ${o.modelo || "seu veículo"} (placa ${o.placa_vista}) está pronto pra retirar. 🚗`,
       o.total ? `Valor do serviço (OS ${o.id}): *${reais(o.total)}*` : `OS ${o.id}`,
@@ -554,7 +589,7 @@ else if (typeof exports === 'object'){
   }
   function mensagemOrcamento(o, linkAprovacao) {
     const qtd = (q) => (Number.isInteger(q) ? String(q) : String(q).replace(".", ","));
-    const primeiro = String(o.cliente || "").split(" ")[0];
+    const primeiro = primeiroNome(o.cliente);
     return [
       `Olá${primeiro ? ", " + primeiro : ""}! Segue o orçamento do ${o.modelo || "seu veículo"} (placa ${o.placa_vista}), OS ${o.id}:`,
       "",
@@ -627,7 +662,8 @@ else if (typeof exports === 'object'){
       const modelo = texto(d.modelo, 60);
       let km = null;
       if (d.km !== undefined && d.km !== null && String(d.km).trim() !== "") {
-        km = Number(String(d.km).replace(/\D/g, ""));
+        const digitos = String(d.km).replace(/\D/g, "");
+        km = digitos ? Number(digitos) : NaN; // "muito" não tem dígito: sem isto virava Number("") = 0 km
         if (!Number.isFinite(km) || km > 2_000_000) throw new ErroOficina("A quilometragem precisa ser um número (ex.: 85000).");
       }
       let v = db.get("SELECT id, cliente_id FROM veiculos WHERE placa = ?", [placa]);
@@ -818,7 +854,7 @@ else if (typeof exports === 'object'){
     function verAprovacao(codigo) {
       const o = porCodigo(codigo);
       return {
-        cliente: String(o.cliente).split(" ")[0], modelo: o.modelo, placa_vista: o.placa_vista, os: o.id,
+        cliente: primeiroNome(o.cliente), modelo: o.modelo, placa_vista: o.placa_vista, os: o.id,
         itens: o.itens.map(({ tipo, descricao, qtd, valor_centavos, subtotal }) => ({ tipo, descricao, qtd, valor_centavos, subtotal })),
         pecas: o.pecas, servicos: o.servicos, total: o.total, aprovada_em: o.aprovada_em,
         pode_aprovar: !o.aprovada_em && o.itens.length > 0 && (o.status === "orcamento" || o.status === "aguardando"),
@@ -838,10 +874,10 @@ else if (typeof exports === 'object'){
 
     // Os dados de exemplo (o pátio de um dia comum) moram em lib/exemplo.js.
     // A agenda (lib/agenda.js): quem vem quando; quando o carro chega, abre a OS por aqui.
-    const { agendar, agenda, chegou, desmarcar } = Agenda.criar({ db, relogio, ErroOficina, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp });
+    const { agendar, agenda, chegou, desmarcar, lembretes } = Agenda.criar({ db, relogio, ErroOficina, primeiroNome, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp });
     const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar });
 
-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, semear };
+    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, lembretes, semear };
   }
 
   return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, mensagemCobranca, enfeitar };
@@ -872,6 +908,7 @@ else if (typeof exports === 'object'){
     listar: chamar((o) => o.listar()),
     entregues: chamar((o) => o.entregues(30)),
     agenda: chamar((o) => o.agenda()),
+    lembretes: chamar((o) => o.lembretes()),
     agendar: chamar((o, d) => o.agendar(d)),
     chegou: chamar((o, id) => comLinks(o.chegou(id))),
     desmarcar: chamar((o, id) => o.desmarcar(id)),

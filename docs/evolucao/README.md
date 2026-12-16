@@ -3,6 +3,26 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-16 09:46 — Dev + Teste: Hora da revisão: quem não volta há 6 meses, com lembrete pelo WhatsApp
+
+Commit `0156f1a (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Teste (persona O curioso): nome com emoji vinha como 'Olá, 😀!' nas 5 mensagens do WhatsApp — issue #2, consertado com primeiroNome e teste que falhava antes. Dev: o cartão do lembrete saía sem moldura, com o modelo e a última visita na mesma linha — e2e agora mede.
+
+**Implementado**
+
+- Na Agenda, a seção Hora da revisão lista os carros cuja última visita entregue passou de 6 meses, sem OS aberta e sem horário marcado (o mais esquecido primeiro), com Lembrar pelo WhatsApp (mensagem pronta) e Marcar na agenda (preenche placa, cliente, telefone e serviço; falta só dia e hora). Rota GET /api/agenda/lembretes, teste da rota e e2e lembrete de revisão.
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 3217 linhas · maior arquivo lib/oficina.js (399) · 40 testes do servidor · 27 conferências no navegador · 24 rotas (0 sem teste aparente)
+
+**Código:** +273 −67 em 19 arquivo(s) ([o que mudou](2026-12-16-0946-dev/mudancas.diff))
+
+<img src="2026-12-16-0946-dev/8-agenda.jpg" width="160" alt="Agenda">
+
 ## 2026-12-16 08:45 — Dev + Produto: Agenda de entrada de veículos
 
 Commit `aee47e7 (a rodada sobe no commit seguinte)`

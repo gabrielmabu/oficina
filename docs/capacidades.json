@@ -241,11 +241,12 @@
       "problema": "O cliente some e faz a próxima revisão em outro lugar",
       "apps_com": 5,
       "reclamada": 1,
-      "estado": "falta",
+      "estado": "tem",
       "fontes": [
         "socialhub",
         "una"
-      ]
+      ],
+      "prova": "lembrete de revisão"
     },
     {
       "id": "impressao-os",

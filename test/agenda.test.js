@@ -62,3 +62,55 @@ test("agenda pela rota: marcar, listar, chegou e desmarcar", async (t) => {
   assert.strictEqual(del.dados.de_hoje.length, 0);
   assert.strictEqual((await s.pedir("DELETE", `/api/agenda/${ag.de_hoje[0].id}`)).status, 404);
 });
+
+test("hora da revisão: carro entregue há 6 meses ou mais, sem OS aberta nem horário marcado, com o lembrete pelo WhatsApp", async () => {
+  let agora = new Date("2026-06-01T10:00:00-03:00");
+  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
+  const entregar = (d) => { const os = o.abrir(d); o.adicionarItem(os.id, { tipo: "servico", descricao: "Troca de óleo", qtd: 1, valor: "150,00" }); o.mudarStatus(os.id, "pronto"); o.registrarPagamento(os.id, "pix"); return os; };
+  entregar({ placa: "AAA1A11", modelo: "Uno 1.0", nome: "Gustavo Reis", telefone: "31944443333", km: 70000, queixa: "Revisão dos 70 mil" });
+  entregar({ placa: "BBB2B22", modelo: "Gol", nome: "Bia", telefone: "", queixa: "Freio" });
+  agora = new Date("2026-07-01T10:00:00-03:00");
+  entregar({ placa: "CCC3C33", modelo: "Ka", nome: "Caio", telefone: "11911112222", queixa: "Óleo" }); // só 5 meses depois
+  entregar({ placa: "DDD4D44", modelo: "Argo", nome: "Dora", telefone: "11933334444", queixa: "Óleo" });
+  agora = new Date("2026-12-10T10:00:00-03:00");
+  assert.deepStrictEqual(o.lembretes().map((l) => l.placa), ["AAA1A11", "BBB2B22"], "5 meses e pouco ainda não; o mais esquecido primeiro");
+  const [uno, gol] = o.lembretes();
+  assert.deepStrictEqual([uno.meses, uno.ultimo_servico, uno.km, uno.placa_vista], [6, "Revisão dos 70 mil", 70000, "AAA1A11"]);
+  assert.strictEqual(new URL(uno.whatsapp_lembrar).searchParams.get("text"),
+    "Olá, Gustavo! Já faz 6 meses da última visita do Uno 1.0 (placa AAA1A11) aqui na oficina.\nQue tal marcar a revisão? É só responder com o melhor dia e horário.");
+  assert.strictEqual(gol.whatsapp_lembrar, null, "sem telefone, sem link");
+  agora = new Date("2027-01-02T10:00:00-03:00");
+  assert.ok(o.lembretes().some((l) => l.placa === "DDD4D44"), "passou de 6 meses: entra");
+  // Voltou (OS aberta) ou já marcou: sai da lista.
+  o.abrir({ placa: "DDD4D44", nome: "Dora", queixa: "Barulho" });
+  o.agendar({ dia: "2027-01-05", hora: "09:00", placa: "aaa-1a11", nome: "Gustavo Reis", servico: "Revisão" });
+  assert.deepStrictEqual(o.lembretes().map((l) => l.placa), ["BBB2B22", "CCC3C33"]);
+  // A rota
+  const { pedir, fechar } = await subir(true);
+  try {
+    const r = await pedir("GET", "/api/agenda/lembretes");
+    assert.strictEqual(r.status, 200);
+    assert.deepStrictEqual(r.dados.map((l) => [l.placa, l.nome, l.meses]), [["UVW7J89", "Gustavo Reis", 7]], "no exemplo: o Uno de 7 meses");
+  } finally { await fechar(); }
+});
+
+test("o primeiro nome da mensagem pula emoji e símbolo: 😀 Zé \"Graxa\" vira Zé, em todas as mensagens do WhatsApp", () => {
+  let agora = new Date("2026-01-01T10:00:00-03:00");
+  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
+  const nome = "😀 \"Zé\" Graxa da Silva";
+  const os = o.abrir({ placa: "abc1d23", modelo: "Fusca", nome, telefone: "11999998888", queixa: "Óleo" });
+  const comItem = o.adicionarItem(os.id, { tipo: "servico", descricao: "Óleo", qtd: 1, valor: "100,00" });
+  const ola = (link) => new URL(link).searchParams.get("text").split("!")[0];
+  assert.strictEqual(ola(comItem.whatsapp_orcamento), "Olá, Zé");
+  o.mudarStatus(os.id, "pronto");
+  assert.strictEqual(ola(o.obter(os.id).whatsapp_pronto), "Olá, Zé");
+  o.registrarPagamento(os.id, "fiado");
+  assert.strictEqual(ola(o.caixa().devendo[0].whatsapp_cobrar), "Olá, Zé");
+  agora = new Date("2026-12-16T10:00:00-03:00");
+  assert.strictEqual(ola(o.lembretes()[0].whatsapp_lembrar), "Olá, Zé");
+  const ag = o.agendar({ dia: "2026-12-17", hora: "09:00", placa: "abc1d23", nome, telefone: "11999998888", servico: "Revisão" });
+  assert.strictEqual(ola(ag.whatsapp_confirmar), "Olá, Zé");
+  // Sem letra nenhuma no nome: cumprimenta sem nome, nunca "Olá, 😀".
+  const so = o.agendar({ dia: "2026-12-17", hora: "10:00", placa: "xyz9k87", nome: "😀😀", telefone: "11999998888", servico: "Revisão" });
+  assert.match(new URL(so.whatsapp_confirmar).searchParams.get("text"), /^Olá! Confirmando/);
+});
