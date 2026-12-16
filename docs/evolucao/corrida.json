@@ -11,6 +11,17 @@
    "apoio": "produto",
    "item": "(produto) Agenda de entrada de veículos",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T11:45:56.066Z",
+   "tipo": "fim_rodada",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T11:45:56.158Z",
+   "tipo": "fim",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -56,5 +67,5 @@
   }
  ],
  "id": "2026-12-16T11:41:35.374Z",
- "atualizado": "2026-12-16T11:41:47.045Z"
+ "atualizado": "2026-12-16T11:45:56.158Z"
 }
