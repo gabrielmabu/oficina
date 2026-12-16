@@ -246,6 +246,38 @@ async function caminhoDaOficina(page, base) {
     assert.match(await page.textContent("#devendo"), /Ninguém está devendo/);
   });
 
+  await conferir("relatório do mês", async () => {
+    // O curioso: um serviço com 80 letras sem espaço e HTML no nome, entregue hoje — não pode empurrar a tela de lado.
+    await page.evaluate(async () => {
+      const o = await API.abrir({ placa: "XYZ9K87", nome: "Curioso 🚗", queixa: "teste" });
+      await API.adicionarItem(o.id, { tipo: "servico", descricao: "<b>Descarbonização</b>" + "x".repeat(58), qtd: 1, valor: "900" });
+      await API.mudarStatus(o.id, "pronto");
+      await API.pagar(o.id, "dinheiro");
+    });
+    await page.evaluate(() => { location.hash = "#/"; });
+    await page.waitForSelector(".abas");
+    await page.evaluate(() => { location.hash = "#/entregues"; });
+    await page.waitForSelector("#relatorio-mes");
+    const agora = new Date(Date.now() - 3 * 36e5);
+    const nome = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 15)).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+    assert.strictEqual(await page.textContent("#t-mes"), nome);
+    const linhas = await page.$$eval("#relatorio-mes dl > div", (l) => l.map((d) => [d.querySelector("dt").textContent, d.querySelector("strong").textContent, d.querySelector(".antes").textContent]));
+    assert.deepStrictEqual(linhas.map((l) => l[0]), ["Faturado", "Carros entregues", "Ticket médio"]);
+    const centavos = (t) => Number(t.replace(/[^\d]/g, ""));
+    const carros = Number(linhas[1][1]);
+    assert.ok(carros >= 4, "o Ka, o ABC1D23, a Strada e o do curioso saíram hoje");
+    assert.strictEqual(await page.$("#relatorio-mes b"), null, "HTML no nome do serviço vira texto");
+    assert.strictEqual(centavos(linhas[2][1]), Math.round(centavos(linhas[0][1]) / carros), "ticket médio = faturado ÷ carros");
+    assert.match(linhas[0][2], /^\p{L}+: R\$ /u, "o mês anterior ao lado");
+    const servicos = await page.$$eval(".servicos-mes li", (l) => l.map((x) => [...x.children].map((c) => c.textContent).join(" ")));
+    assert.ok(servicos.length >= 3 && servicos.length <= 5, servicos.join(" / "));
+    assert.match(servicos[0], /^<b>Descarbonização<\/b>x{58} 1×$/, "o mais caro dos que saíram 1 vez vem primeiro, com o HTML como texto");
+    assert.ok(servicos.includes("Higienização e carga de gás 1×"), servicos.join(" / "));
+    assert.ok(!servicos.some((x) => x.startsWith("Troca da lâmpada")), "só os 5 primeiros: a lâmpada de R$ 50 fica de fora");
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
+  });
+
   await conferir("listas compactas", async () => {
     // Em 327px, cada cartão do pátio e das entregues, e cada peça fechada do estoque, cabe em 72px.
     const alturas = async (sel) => page.$$eval(sel, (l) => l.map((c) => Math.round(c.getBoundingClientRect().height)));

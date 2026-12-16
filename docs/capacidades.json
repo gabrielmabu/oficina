@@ -200,11 +200,13 @@
       "problema": "Decidir preço e contratação no escuro",
       "apps_com": 8,
       "reclamada": 0,
-      "estado": "falta",
+      "estado": "parcial",
       "fontes": [
         "una",
         "comparativo-br"
-      ]
+      ],
+      "prova": "relatório do mês",
+      "_parcial": "o mês corrente e o anterior: faturado, carros entregues, ticket médio e os 5 serviços mais feitos; falta escolher outro mês e as peças mais vendidas"
     },
     {
       "id": "inspecao-fotos",

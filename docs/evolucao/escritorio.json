@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-16T03:42:48.101Z",
+  "atualizado": "2026-12-16T04:44:04.380Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,8 +19,9 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 13,
+      "rodadas": 14,
       "pastas": [
+        "2026-12-16-0143-dev",
         "2026-12-16-0042-dev",
         "2026-12-15-2343-dev",
         "2026-12-15-2244-dev",
@@ -36,9 +37,9 @@
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Estoque compacto",
-        "data": "2026-12-16T03:42:41.185Z",
-        "pasta": "2026-12-16-0042-dev",
+        "titulo": "Relatório do mês",
+        "data": "2026-12-16T04:43:57.421Z",
+        "pasta": "2026-12-16-0143-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -46,8 +47,9 @@
     {
       "papel": "Teste",
       "faz": "Tenta quebrar o que a rodada mudou e abre defeito com o passo a passo.",
-      "rodadas": 5,
+      "rodadas": 6,
       "pastas": [
+        "2026-12-16-0143-dev",
         "2026-12-15-2143-dev",
         "2026-12-15-1943-dev",
         "2026-12-15-1743-dev",
@@ -55,9 +57,9 @@
         "2026-12-15-1455-dev"
       ],
       "ultima": {
-        "titulo": "Caixa da oficina: entregar e receber",
-        "data": "2026-12-16T00:43:06.739Z",
-        "pasta": "2026-12-15-2143-dev",
+        "titulo": "Relatório do mês",
+        "data": "2026-12-16T04:43:57.421Z",
+        "pasta": "2026-12-16-0143-dev",
         "print": "1-patio.jpg"
       },
       "placar": null

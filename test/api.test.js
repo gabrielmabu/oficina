@@ -428,3 +428,48 @@ test("caixa do dia: banco de antes ganha a data do pagamento pela data da entreg
   assert.ok(o.obter(a.id).pago_em, "o pago antigo ganha a data");
   assert.strictEqual(o.caixa().por_forma.find((f) => f.forma === "pix").qtd, 1);
 });
+
+test("relatório do mês: faturado, carros, ticket médio e serviços mais feitos, com o mês anterior", () => {
+  const { abrirBanco } = require("../lib/banco");
+  let agora = new Date("2026-11-30T23:30:00-03:00"); // ainda novembro em Brasília (já dezembro em Greenwich)
+  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
+  const entregar = (placa, itens, forma = "pix") => {
+    const a = o.abrir({ placa, nome: "Cliente " + placa, queixa: "x" });
+    for (const [tipo, descricao, valor, qtd = 1] of itens) o.adicionarItem(a.id, { tipo, descricao, valor, qtd });
+    o.mudarStatus(a.id, "pronto");
+    o.registrarPagamento(a.id, forma);
+  };
+  entregar("AAA1A11", [["servico", "Alinhamento", "80,00"]]);
+  agora = new Date("2026-12-01T09:00:00-03:00");
+  entregar("BBB2B22", [["servico", "Troca de óleo", "60,00"], ["peca", "Óleo", "40,00", 4]]);
+  entregar("CCC3C33", [["servico", " troca de ÓLEO ", "60,00"], ["servico", "Alinhamento", "80,00"]], "fiado");
+  entregar("DDD4D44", [["servico", "Balanceamento", "50,00"]]);
+  const a = o.abrir({ placa: "EEE5E55", nome: "E", queixa: "x" }); // no pátio: não conta
+  o.adicionarItem(a.id, { tipo: "servico", descricao: "Alinhamento", valor: "80,00" });
+  agora = new Date("2026-12-20T12:00:00-03:00");
+  const r = o.relatorio();
+  assert.strictEqual(r.mes.nome, "dezembro de 2026");
+  assert.strictEqual(r.mes.carros, 3);
+  assert.strictEqual(r.mes.faturado, 6000 + 16000 + 6000 + 8000 + 5000, "o fiado também é faturado");
+  assert.strictEqual(r.mes.ticket_medio, Math.round(41000 / 3));
+  assert.deepStrictEqual(r.mes.servicos.map((s) => [s.descricao, s.vezes, s.total]),
+    [["Troca de óleo", 2, 12000], ["Alinhamento", 1, 8000], ["Balanceamento", 1, 5000]], "o mesmo serviço escrito diferente conta junto; peça não entra");
+  assert.deepStrictEqual([r.anterior.nome, r.anterior.carros, r.anterior.faturado, r.anterior.ticket_medio], ["novembro de 2026", 1, 8000, 8000]);
+  agora = new Date("2027-01-01T00:30:00-03:00");
+  const j = o.relatorio();
+  assert.deepStrictEqual([j.mes.nome, j.mes.carros, j.mes.ticket_medio, j.mes.servicos.length], ["janeiro de 2027", 0, 0, 0], "mês vazio: zero, sem dividir por zero");
+  assert.strictEqual(j.anterior.carros, 3, "a virada do ano acha dezembro");
+});
+
+test("relatório do mês pela rota bate com as entregues do mês", async (t) => {
+  const s = await subir(true); t.after(s.fechar);
+  const { status, dados: r } = await s.pedir("GET", "/api/relatorio");
+  assert.strictEqual(status, 200);
+  const { dados: e } = await s.pedir("GET", "/api/os/entregues");
+  const agora = new Date(Date.now() - 3 * 36e5);
+  const inicio = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1, 3)).toISOString();
+  const doMes = e.ordens.filter((o) => o.entregue_em >= inicio);
+  assert.strictEqual(r.mes.carros, doMes.length);
+  assert.strictEqual(r.mes.faturado, doMes.reduce((s, o) => s + o.total, 0));
+  assert.ok(r.mes.servicos.length <= 5 && r.mes.servicos.some((x) => x.descricao === "Troca da lâmpada"), "o Ka entregue hoje entra");
+});

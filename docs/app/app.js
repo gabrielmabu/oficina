@@ -66,7 +66,7 @@
 
   // ---------- Entregues ----------
   async function entregues() {
-    const [{ dias, ordens, faturado, recebido, fiado }, cx] = await Promise.all([API.entregues(), API.caixa()]);
+    const [{ dias, ordens, faturado, recebido, fiado }, cx, rel] = await Promise.all([API.entregues(), API.caixa(), API.relatorio()]);
     const dia = (iso) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
     const ha = (d) => (d === 0 ? "entregue hoje" : d === 1 ? "entregue ontem" : `entregue há ${d} dias`);
     mostrar(`${abas("entregues")}
@@ -86,6 +86,17 @@
             ${o.whatsapp_cobrar ? `<a class="botao botao-claro" href="${esc(o.whatsapp_cobrar)}" target="_blank" rel="noopener">${icone("mensagem")}Cobrar pelo WhatsApp</a>` : `<p class="modelo">Sem telefone pra cobrar pelo WhatsApp.</p>`}
           </li>`).join("")}</ul>`
           : `<p class="modelo">Ninguém está devendo. Todo fiado já foi recebido.</p>`}
+      </section>
+      <section id="relatorio-mes" aria-labelledby="t-mes">
+        <h2 id="t-mes" class="primeira-maiuscula">${esc(rel.mes.nome)}</h2>
+        <dl class="totais caixa mes">
+          ${[["Faturado", reais(rel.mes.faturado), reais(rel.anterior.faturado)], ["Carros entregues", rel.mes.carros, rel.anterior.carros],
+            ["Ticket médio", reais(rel.mes.ticket_medio), reais(rel.anterior.ticket_medio)]].map(([nome, agora, antes]) =>
+            `<div><dt>${nome}</dt><dd><strong>${agora}</strong> <span class="antes">${esc(rel.anterior.nome.split(" ")[0])}: ${antes}</span></dd></div>`).join("")}
+        </dl>
+        <h3>Serviços que mais saíram</h3>
+        ${rel.mes.servicos.length ? `<ol class="servicos-mes">${rel.mes.servicos.map((x) => `<li><span>${esc(x.descricao)}</span><span class="vezes">${x.vezes}×</span></li>`).join("")}</ol>`
+          : `<p class="modelo">Nenhum serviço entregue neste mês ainda.</p>`}
       </section>
       <h2>Últimos ${dias} dias</h2>
       <p class="modelo" id="resumo-entregues">${ordens.length} ${ordens.length === 1 ? "carro entregue" : "carros entregues"} · ${reais(faturado)} faturados</p>

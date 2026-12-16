@@ -2,6 +2,18 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-16 04:41 — Relatório do mês (Dev + Teste)
+
+- **O que entrou:** na aba Entregues, o mês em números (relógio de Brasília, pela data da entrega): faturado, carros
+  entregues e ticket médio, cada um com o mês anterior embaixo, e os 5 serviços que mais saíram (o mesmo serviço
+  escrito diferente, "Troca de óleo" e " troca de ÓLEO ", conta junto; peça não entra).
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/entregues`
+- **Prova:** `node loop/cli.js verificar` — tudo verde (31 testes do servidor, 37 conferências no navegador, com
+  "relatório do mês" no servidor e na demonstração). Portão PASSA. Relatórios virou "parcial": cobertura 66% → 70%.
+- **Teste (persona O curioso):** um serviço de 80 letras sem espaço, com HTML no nome, fazia a aba Entregues rolar
+  445px de lado em 327px — https://github.com/gabrielmabu/oficina/issues/1. Teste que falhava escrito, consertado
+  na mesma rodada (o nome quebra em qualquer ponto); o HTML aparece como texto.
+
 ## 2026-12-16 03:41 — Estoque compacto (Dev + Produto)
 
 - **O que entrou:** no Estoque, cada peça virou uma linha só, com o nome e a quantidade (em laranja, com a borda

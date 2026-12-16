@@ -3,6 +3,26 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-16 01:43 — Dev + Teste: Relatório do mês
+
+Commit `c7ce80e (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Teste: persona O curioso — serviço de 80 letras sem espaço e com HTML no nome fazia a aba Entregues rolar 445px de lado em 327px (issue #1); consertado com o teste que falhava antes; o HTML aparece como texto.
+
+**Implementado**
+
+- Na aba Entregues, o mês em números (pelo relógio de Brasília, contado pela data da entrega): faturado, carros entregues e ticket médio, com o mês anterior ao lado, e os 5 serviços que mais saíram (o mesmo serviço escrito diferente conta junto).
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 1328 linhas · maior arquivo lib/oficina.js (462) · 31 testes do servidor · 20 conferências no navegador · 16 rotas (0 sem teste aparente)
+
+**Código:** +132 −5 em 10 arquivo(s) ([o que mudou](2026-12-16-0143-dev/mudancas.diff))
+
+<img src="2026-12-16-0143-dev/6-entregues.jpg" width="160" alt="Entregues">
+
 ## 2026-12-16 00:42 — Dev + Produto: Estoque compacto
 
 Commit `eb2fd66 (a rodada sobe no commit seguinte)`
