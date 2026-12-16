@@ -7,10 +7,10 @@ O loop lê as tabelas de contagem de cada seção (o nome da linha e o número);
 
 | conta | quantas |
 |---|---|
-| rodadas | 0 |
-| propostas | 0 |
+| rodadas | 1 |
+| propostas | 1 |
 | nada a propor | 0 |
-| acertou | 0 |
+| acertou | 1 |
 | cumpriu em parte | 0 |
 | não mexeu | 0 |
 | piorou | 0 |
@@ -18,26 +18,31 @@ O loop lê as tabelas de contagem de cada seção (o nome da linha e o número);
 
 | proposta | número que devia mudar | antes | depois | veredito |
 |---|---|---|---|---|
+| corridas terminam com corrida fim (19:45) | corridas caídas novas | 2 | 0 | acertou |
 
 ## Designer
 
 | conta | quantas |
 |---|---|
-| rodadas | 0 |
-| propostas | 0 |
+| rodadas | 3 |
+| propostas | 3 |
 | nada a propor | 0 |
 | acertou | 0 |
-| cumpriu em parte | 0 |
+| cumpriu em parte | 2 |
 | não mexeu | 0 |
 | piorou | 0 |
 | rodadas de entrega gastas | 0 |
 
 | proposta | número que devia mudar | antes | depois | veredito |
 |---|---|---|---|---|
+| ícones de um conjunto só e uma cor (15:50) | juiz "não atende" nas 4 telas | 21 | 11 | cumpriu em parte (ícones 4→1, cor 3→2) |
+| ilustração da oficina (21:50) | juiz "não atende" no total | 24 | 18 | cumpriu em parte (total ≤18 sim; ilustração 7→6, prometido ≤3; ícones 1→1; cor 2→1) |
 
 ## Designer
 
 - 2026-12-15 15:50 · proposta "ícones de um conjunto só e uma cor de destaque" — prometeu: ícones 4 → 0 telas que não atendem, cor de destaque 3 → 0, juiz 21 → ≤14. **Acertou em parte** (21:50): juiz 21 → 11 nas mesmas 4 telas; ícones 4 → 1; cor 3 → 2.
+- 2026-12-15 21:50 · proposta "ilustração da oficina" — prometeu: ilustração 7 → ≤3 telas, ícones 1 → 0, cor 2 → 0, juiz 24 → ≤18. **Cumpriu em parte** (2026-12-16, rodada `2026-12-15-2244-dev`): juiz 24 → 18 (acertou); ilustração 7 → 6 (só o Pátio passou; a prancheta da Nova ordem e o check da Aprovação o juiz não conta como "tema do negócio"); ícones: a Nova ordem passou, mas o Histórico entrou (1 → 1); cor 2 → 1 (Ordem de serviço).
+- 2026-12-16 · proposta "listas compactas" — prometeu: "lista compacta" 3 → 0 telas, juiz 18 → ≤15.
 
 ## Arquiteto
 

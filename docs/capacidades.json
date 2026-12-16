@@ -186,13 +186,13 @@
       "problema": "Não saber quanto entrou no mês nem quem ficou devendo",
       "apps_com": 8,
       "reclamada": 1,
-      "estado": "parcial",
+      "estado": "tem",
       "fontes": [
         "comparativo-br",
         "tekmetric"
       ],
-      "prova": "caixa da oficina",
-      "_parcial": "forma de pagamento na entrega, recebido e fiado dos últimos 30 dias; falta o caixa do dia e as despesas"
+      "prova": "caixa do dia",
+      "_tem": "forma de pagamento na entrega, recebido e fiado dos últimos 30 dias, caixa do dia por forma e quem está devendo com a cobrança pelo WhatsApp; despesas ficam pra depois"
     },
     {
       "id": "relatorios",

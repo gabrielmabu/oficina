@@ -15,6 +15,7 @@
   window.API = {
     listar: () => chamar("GET", "/api/os"),
     entregues: () => chamar("GET", "/api/os/entregues"),
+    caixa: () => chamar("GET", "/api/caixa"),
     abrir: (d) => chamar("POST", "/api/os", d),
     obter: (id) => chamar("GET", "/api/os/" + id),
     adicionarItem: (id, d) => chamar("POST", "/api/os/" + id + "/itens", d),

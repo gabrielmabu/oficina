@@ -21,3 +21,9 @@ feito na rodada.
 estoque passam a ter); ícones de 1 → 0; cor de destaque de 2 → 0; o total do juiz de 24 → 18 ou menos.
 
 Decidido pelo loop — o dono pode trocar em `produto.decidido_pelo_dono`.
+
+**Veredito (2026-12-16, juiz da rodada `2026-12-15-2244-dev`, 2 juízes + tira-teima):** cumpriu em parte. O total do
+juiz caiu de 24 pra 18 (prometido: 18 ou menos) — acertou. Ilustração: de 7 telas pra 6 — só o Pátio passou; a
+prancheta da Nova ordem e o check da Aprovação são pequenos e genéricos demais pro juiz ver o "tema do negócio".
+Ícones: a Nova ordem passou, mas o Histórico da placa entrou (1 → 1). Cor de destaque: de 2 telas pra 1 (a Ordem de
+serviço).

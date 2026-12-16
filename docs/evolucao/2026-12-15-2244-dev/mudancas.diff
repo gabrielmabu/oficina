@@ -1,0 +1,355 @@
+diff --git a/docs/capacidades.json b/docs/capacidades.json
+index ddf9bbe..250f316 100644
+--- a/docs/capacidades.json
++++ b/docs/capacidades.json
+@@ -186,13 +186,13 @@
+       "problema": "Não saber quanto entrou no mês nem quem ficou devendo",
+       "apps_com": 8,
+       "reclamada": 1,
+-      "estado": "parcial",
++      "estado": "tem",
+       "fontes": [
+         "comparativo-br",
+         "tekmetric"
+       ],
+-      "prova": "caixa da oficina",
+-      "_parcial": "forma de pagamento na entrega, recebido e fiado dos últimos 30 dias; falta o caixa do dia e as despesas"
++      "prova": "caixa do dia",
++      "_tem": "forma de pagamento na entrega, recebido e fiado dos últimos 30 dias, caixa do dia por forma e quem está devendo com a cobrança pelo WhatsApp; despesas ficam pra depois"
+     },
+     {
+       "id": "relatorios",
+diff --git a/lib/oficina.js b/lib/oficina.js
+index 78aaf82..a4d1a7b 100644
+--- a/lib/oficina.js
++++ b/lib/oficina.js
+@@ -75,6 +75,16 @@
+     os.whatsapp_pronto = os.status === "pronto" ? linkWhatsapp(os.telefone, mensagemPronto(os)) : null;
+     return os;
+   }
++  // A cobrança do fiado: gentil, com o valor e a data da entrega.
++  function mensagemCobranca(o) {
++    const primeiro = String(o.cliente || "").split(" ")[0];
++    const data = new Date(o.entregue_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
++    return [
++      `Olá${primeiro ? ", " + primeiro : ""}! Tudo bem?`,
++      `Passando pra lembrar do serviço no ${o.modelo || "seu veículo"} (placa ${o.placa_vista}), entregue em ${data}: *${reais(o.total)}* (OS ${o.id}).`,
++      "Dá pra pagar no dinheiro, Pix ou cartão aqui na oficina. Obrigado!",
++    ].join("\n");
++  }
+   function mensagemPronto(o) {
+     const primeiro = String(o.cliente || "").split(" ")[0];
+     return [
+@@ -111,6 +121,11 @@
+     // A baixa do estoque: o item lembra de qual peça veio, e a OS lembra se a baixa já foi feita.
+     if (!colunas.includes("pagamento")) db.exec("ALTER TABLE ordens ADD COLUMN pagamento TEXT");
+     if (!colunas.includes("estoque_baixado")) db.exec("ALTER TABLE ordens ADD COLUMN estoque_baixado INTEGER NOT NULL DEFAULT 0");
++    // O dia em que o dinheiro entrou (o fiado recebido depois entra no caixa do dia em que foi pago).
++    if (!colunas.includes("pago_em")) {
++      db.exec("ALTER TABLE ordens ADD COLUMN pago_em TEXT");
++      db.exec("UPDATE ordens SET pago_em = atualizada_em WHERE pagamento IS NOT NULL AND pagamento <> 'fiado'");
++    }
+     if (!db.all("PRAGMA table_info(itens)", []).some((c) => c.name === "peca_id")) db.exec("ALTER TABLE itens ADD COLUMN peca_id INTEGER REFERENCES pecas(id)");
+     const agora = () => relogio().toISOString();
+ 
+@@ -125,7 +140,7 @@
+ 
+     function obter(id) {
+       const o = db.get(
+-        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
++        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.pago_em, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
+            FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id WHERE o.id = ?`, [Number(id)]);
+       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
+       const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos, peca_id FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
+@@ -193,6 +208,28 @@
+         fiado: soma((o) => o.pagamento === "fiado"), sem_registro: soma((o) => !o.pagamento) };
+     }
+ 
++    // O caixa do dia (pelo relógio de Brasília): o que entrou hoje por forma de pagamento, e quem está devendo
++    // (todo fiado, de qualquer data, o mais antigo primeiro), com o link pra cobrar pelo WhatsApp.
++    function caixa() {
++      const local = new Date(relogio().getTime() - 3 * 36e5).toISOString().slice(0, 10);
++      const desde = new Date(local + "T03:00:00.000Z").toISOString();
++      const pagas = db.all("SELECT id, pagamento FROM ordens WHERE status = 'entregue' AND pago_em >= ? AND pagamento IN ('dinheiro', 'pix', 'cartao')", [desde]);
++      const por_forma = ["dinheiro", "pix", "cartao"].map((forma) => {
++        const delas = pagas.filter((p) => p.pagamento === forma);
++        return { forma, nome: PAGAMENTOS[forma], qtd: delas.length, total: delas.reduce((s, p) => s + totais(p.id).total, 0) };
++      });
++      const devendo = db.all(
++        `SELECT o.id, o.queixa, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
++           FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id
++          WHERE o.status = 'entregue' AND o.pagamento = 'fiado' ORDER BY o.atualizada_em ASC, o.id ASC`, []).map((l) => {
++        const o = { id: l.id, placa_vista: mostrarPlaca(l.placa), modelo: l.modelo, cliente: l.cliente, queixa: l.queixa, total: totais(l.id).total,
++          entregue_em: l.atualizada_em, dias: Math.max(0, Math.floor((relogio().getTime() - Date.parse(l.atualizada_em)) / 864e5)) };
++        o.whatsapp_cobrar = linkWhatsapp(l.telefone, mensagemCobranca(o));
++        return o;
++      });
++      return { dia: local, por_forma, entrou_hoje: por_forma.reduce((s, f) => s + f.total, 0), devendo, total_devendo: devendo.reduce((s, o) => s + o.total, 0) };
++    }
++
+     function listar() {
+       const linhas = db.all(
+         `SELECT o.id, o.queixa, o.status, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente
+@@ -293,10 +330,13 @@
+       const o = obter(id);
+       if (!PAGAMENTOS[forma]) throw new ErroOficina("Escolha como o cliente pagou: dinheiro, Pix, cartão ou fiado.");
+       if (o.status !== "pronto" && o.status !== "entregue") throw new ErroOficina("O pagamento se marca quando o carro está pronto pra retirar.");
++      const t = agora();
++      // Trocar uma forma paga por outra (corrigir Pix pra dinheiro) não muda o dia em que o dinheiro entrou.
++      const pagoEm = forma === "fiado" ? null : o.pagamento && o.pagamento !== "fiado" ? o.pago_em : t;
+       if (o.status === "pronto") {
+         acertarEstoque(o, "entregue");
+-        db.run("UPDATE ordens SET status = 'entregue', pagamento = ?, atualizada_em = ? WHERE id = ?", [forma, agora(), o.id]);
+-      } else db.run("UPDATE ordens SET pagamento = ? WHERE id = ?", [forma, o.id]);
++        db.run("UPDATE ordens SET status = 'entregue', pagamento = ?, pago_em = ?, atualizada_em = ? WHERE id = ?", [forma, pagoEm, t, o.id]);
++      } else db.run("UPDATE ordens SET pagamento = ?, pago_em = ? WHERE id = ?", [forma, pagoEm, o.id]);
+       return obter(o.id);
+     }
+ 
+@@ -373,11 +413,24 @@
+       mudarStatus(recente.id, "pronto");
+       registrarPagamento(recente.id, "pix");
+       const anteontem = new Date(relogio().getTime() - 2 * 864e5).toISOString();
+-      db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [anteontem, anteontem, recente.id]);
++      db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ?, pago_em = ? WHERE id = ?", [anteontem, anteontem, anteontem, recente.id]);
++      // Um fiado de 12 dias atrás, pra a lista de quem está devendo, e um pago hoje no dinheiro, pra o caixa do dia.
++      const fiado = abrir({ placa: "STU8D90", modelo: "Corolla 2.0 2018", nome: "Roberto Dias", telefone: "71966554433", km: 102400, queixa: "Troca da correia dentada" });
++      adicionarItem(fiado.id, { tipo: "peca", descricao: "Kit correia dentada", qtd: 1, valor: "290,00" });
++      adicionarItem(fiado.id, { tipo: "servico", descricao: "Troca da correia", qtd: 1, valor: "190,00" });
++      mudarStatus(fiado.id, "pronto");
++      registrarPagamento(fiado.id, "fiado");
++      const dias12 = new Date(relogio().getTime() - 12 * 864e5).toISOString();
++      db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [dias12, dias12, fiado.id]);
++      const hoje = abrir({ placa: "VWX2F34", modelo: "Ka 1.0 2017", nome: "Sônia Melo", telefone: "81955443322", km: 88000, queixa: "Farol queimado" });
++      adicionarItem(hoje.id, { tipo: "peca", descricao: "Lâmpada H4", qtd: 1, valor: "45,00" });
++      adicionarItem(hoje.id, { tipo: "servico", descricao: "Troca da lâmpada", qtd: 1, valor: "50,00" });
++      mudarStatus(hoje.id, "pronto");
++      registrarPagamento(hoje.id, "dinheiro");
+     }
+ 
+-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, registrarPagamento, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
++    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, registrarPagamento, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
+   }
+ 
+-  return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, enfeitar };
++  return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, mensagemCobranca, enfeitar };
+ });
+diff --git a/public/api.js b/public/api.js
+index 5a32d2f..d408627 100644
+--- a/public/api.js
++++ b/public/api.js
+@@ -15,6 +15,7 @@
+   window.API = {
+     listar: () => chamar("GET", "/api/os"),
+     entregues: () => chamar("GET", "/api/os/entregues"),
++    caixa: () => chamar("GET", "/api/caixa"),
+     abrir: (d) => chamar("POST", "/api/os", d),
+     obter: (id) => chamar("GET", "/api/os/" + id),
+     adicionarItem: (id, d) => chamar("POST", "/api/os/" + id + "/itens", d),
+diff --git a/public/app.js b/public/app.js
+index 1bf95df..b542e9c 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -67,11 +67,29 @@
+ 
+   // ---------- Entregues ----------
+   async function entregues() {
+-    const { dias, ordens, faturado, recebido, fiado } = await API.entregues();
++    const [{ dias, ordens, faturado, recebido, fiado }, cx] = await Promise.all([API.entregues(), API.caixa()]);
+     const data = (iso) => new Date(iso).toLocaleDateString("pt-BR");
++    const ha = (d) => (d === 0 ? "entregue hoje" : d === 1 ? "entregue ontem" : `entregue há ${d} dias`);
+     mostrar(`${abas("entregues")}
+       <h1>Entregues <span class="contagem">${ordens.length}</span></h1>
+-      <p class="modelo" id="resumo-entregues">Últimos ${dias} dias · ${reais(faturado)} faturados</p>
++      <section class="caixa" id="caixa-dia" aria-labelledby="t-caixa-dia">
++        <h2 id="t-caixa-dia" class="caixa-titulo">Entrou hoje <span>${reais(cx.entrou_hoje)}</span></h2>
++        <dl class="totais">${cx.por_forma.map((f) => `<div><dt>${esc(f.nome)}${f.qtd ? ` (${f.qtd})` : ""}</dt><dd>${reais(f.total)}</dd></div>`).join("")}</dl>
++      </section>
++      <section id="devendo" aria-labelledby="t-devendo">
++        <h2 id="t-devendo">Devendo <span class="contagem">${cx.devendo.length ? reais(cx.total_devendo) : ""}</span></h2>
++        ${cx.devendo.length ? `<ul class="cartoes devendo">${cx.devendo.map((o) => `
++          <li class="devedor" data-devedor="${o.id}">
++            <a class="devedor-os" href="#/os/${o.id}">
++              <span class="linha1"><strong class="placa">${icone("carro")}${esc(o.placa_vista)}</strong><span class="valor a-receber">${reais(o.total)}</span></span>
++              <span class="modelo">${esc(o.cliente)} · ${ha(o.dias)}</span>
++            </a>
++            ${o.whatsapp_cobrar ? `<a class="botao botao-claro" href="${esc(o.whatsapp_cobrar)}" target="_blank" rel="noopener">${icone("mensagem")}Cobrar pelo WhatsApp</a>` : `<p class="modelo">Sem telefone pra cobrar pelo WhatsApp.</p>`}
++          </li>`).join("")}</ul>`
++          : `<p class="modelo">Ninguém está devendo. Todo fiado já foi recebido.</p>`}
++      </section>
++      <h2>Últimos ${dias} dias</h2>
++      <p class="modelo" id="resumo-entregues">${ordens.length} ${ordens.length === 1 ? "carro entregue" : "carros entregues"} · ${reais(faturado)} faturados</p>
+       <dl class="totais caixa" id="caixa">
+         <div><dt>Recebido</dt><dd>${reais(recebido)}</dd></div>
+         <div class="${fiado ? "a-receber" : ""}"><dt>Fiado (a receber)</dt><dd>${reais(fiado)}</dd></div>
+diff --git a/public/estilo.css b/public/estilo.css
+index d894b21..392f368 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -142,3 +142,9 @@ select { font: inherit; width: 100%; min-height: 48px; padding: 8px 12px; border
+ .a-receber { color: #8a3a06; font-weight: 700; }
+ .forma { font-size: 14px; font-weight: 600; }
+ .caixa { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: 12px 16px; margin: 8px 0 16px; }
++/* Caixa do dia e quem está devendo */
++.caixa-titulo { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 4px; }
++.devedor { display: grid; gap: 8px; padding: 12px 16px; background: var(--branco); border: 1px solid var(--linha); border-left: 4px solid var(--laranja); border-radius: var(--raio); }
++.devedor-os { display: grid; gap: 4px; min-height: 48px; color: inherit; text-decoration: none; }
++.devedor .placa { display: inline-flex; align-items: center; }
++.devedor .botao { width: 100%; }
+diff --git a/scripts/demo-api.js b/scripts/demo-api.js
+index c198452..7c9260c 100644
+--- a/scripts/demo-api.js
++++ b/scripts/demo-api.js
+@@ -21,6 +21,7 @@
+   window.API = {
+     listar: chamar((o) => o.listar()),
+     entregues: chamar((o) => o.entregues(30)),
++    caixa: chamar((o) => o.caixa()),
+     abrir: chamar((o, d) => o.abrir(d)),
+     obter: chamar((o, id) => comLinks(o.obter(id))),
+     adicionarItem: chamar((o, id, d) => comLinks(o.adicionarItem(id, d))),
+diff --git a/server.js b/server.js
+index deaf41c..1bd5155 100644
+--- a/server.js
++++ b/server.js
+@@ -29,6 +29,7 @@ function montarApp({ dbPath, demo } = {}) {
+   app.get("/api/os", responder(() => oficina.listar()));
+   app.post("/api/os", responder((req) => oficina.abrir(req.body)));
+   app.get("/api/os/entregues", responder(() => oficina.entregues(30)));
++  app.get("/api/caixa", responder(() => oficina.caixa()));
+   app.get("/api/os/:id", responder((req) => comLinks(req, oficina.obter(req.params.id))));
+   app.post("/api/os/:id/itens", responder((req) => comLinks(req, oficina.adicionarItem(req.params.id, req.body))));
+   app.delete("/api/os/:id/itens/:item", responder((req) => comLinks(req, oficina.removerItem(req.params.id, req.params.item))));
+diff --git a/test/api.test.js b/test/api.test.js
+index eaa84d3..09e867f 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -262,8 +262,8 @@ test("lista as OS entregues dos últimos 30 dias", async (t) => {
+   const s = await subir(true); t.after(s.fechar);
+   const r = await s.pedir("GET", "/api/os/entregues");
+   assert.strictEqual(r.status, 200);
+-  assert.deepStrictEqual(r.dados.ordens.map((o) => o.placa), ["PQR5C67"], "a revisão de 6 meses atrás fica de fora");
+-  assert.strictEqual(r.dados.faturado, 2 * 38900 + 12000);
++  assert.deepStrictEqual(r.dados.ordens.map((o) => o.placa), ["VWX2F34", "PQR5C67", "STU8D90"], "a mais recente primeiro; a revisão de 6 meses atrás fica de fora");
++  assert.strictEqual(r.dados.faturado, 9500 + 2 * 38900 + 12000 + 48000);
+   const { dados: lista } = await s.pedir("GET", "/api/os");
+   assert.ok(!lista.grupos.some((g) => g.ordens.some((o) => o.placa === "PQR5C67")), "entregue não fica no pátio");
+ });
+@@ -363,13 +363,68 @@ test("caixa da oficina: entregar com a forma de pagamento, e o fiado recebido de
+   assert.strictEqual(r.dados.status, "entregue");
+   assert.strictEqual(r.dados.pagamento_nome, "Fiado");
+   let { dados: e } = await s.pedir("GET", "/api/os/entregues");
+-  assert.strictEqual(e.fiado, 22000);
+-  assert.strictEqual(e.recebido, 2 * 38900 + 12000, "o Argo foi pago no Pix");
++  assert.strictEqual(e.fiado, 22000 + 48000, "a Strada e o Corolla");
++  assert.strictEqual(e.recebido, 2 * 38900 + 12000 + 9500, "o Argo no Pix e o Ka no dinheiro");
+   const entregaEm = e.ordens.find((o) => o.id === 4).entregue_em;
+   r = await s.pedir("POST", "/api/os/4/pagamento", { forma: "dinheiro" });
+   assert.strictEqual(r.dados.pagamento, "dinheiro");
+   ({ dados: e } = await s.pedir("GET", "/api/os/entregues"));
+-  assert.strictEqual(e.fiado, 0);
+-  assert.strictEqual(e.recebido, 2 * 38900 + 12000 + 22000);
++  assert.strictEqual(e.fiado, 48000);
++  assert.strictEqual(e.recebido, 2 * 38900 + 12000 + 9500 + 22000);
+   assert.strictEqual(e.ordens.find((o) => o.id === 4).entregue_em, entregaEm, "receber o fiado não muda a data da entrega");
+ });
++
++test("caixa do dia: o que entrou hoje por forma, e quem está devendo com o WhatsApp pra cobrar", async (t) => {
++  const s = await subir(true); t.after(s.fechar);
++  let { dados: c } = await s.pedir("GET", "/api/caixa");
++  assert.deepStrictEqual(c.por_forma.map((f) => [f.forma, f.total, f.qtd]), [["dinheiro", 9500, 1], ["pix", 0, 0], ["cartao", 0, 0]],
++    "só o Ka entrou hoje; o Pix do Argo foi anteontem");
++  assert.strictEqual(c.entrou_hoje, 9500);
++  assert.deepStrictEqual(c.devendo.map((o) => [o.placa_vista, o.total, o.dias]), [["STU8D90", 48000, 12]]);
++  assert.strictEqual(c.total_devendo, 48000);
++  const link = new URL(c.devendo[0].whatsapp_cobrar);
++  assert.strictEqual(link.pathname, "/5571966554433");
++  assert.match(link.searchParams.get("text"), /^Olá, Roberto! Tudo bem\?\nPassando pra lembrar do serviço no Corolla 2\.0 2018 \(placa STU8D90\), entregue em \d\d\/\d\d\/\d{4}: \*R\$ 480,00\* \(OS 7\)\./);
++  // A Strada sai fiado: entra na lista (por último, é a mais nova) e não no caixa.
++  await s.pedir("POST", "/api/os/4/pagamento", { forma: "fiado" });
++  ({ dados: c } = await s.pedir("GET", "/api/caixa"));
++  assert.deepStrictEqual(c.devendo.map((o) => o.id), [7, 4]);
++  assert.strictEqual(c.entrou_hoje, 9500);
++  // O Corolla paga hoje no Pix: sai da lista e entra no caixa de hoje, mesmo entregue há 12 dias.
++  await s.pedir("POST", "/api/os/7/pagamento", { forma: "pix" });
++  ({ dados: c } = await s.pedir("GET", "/api/caixa"));
++  assert.deepStrictEqual(c.devendo.map((o) => o.id), [4]);
++  assert.strictEqual(c.por_forma.find((f) => f.forma === "pix").total, 48000);
++  assert.strictEqual(c.entrou_hoje, 9500 + 48000);
++  // Corrigir a forma (Pix era cartão) não tira do caixa de hoje nem muda o dia.
++  await s.pedir("POST", "/api/os/7/pagamento", { forma: "cartao" });
++  ({ dados: c } = await s.pedir("GET", "/api/caixa"));
++  assert.deepStrictEqual(c.por_forma.map((f) => f.total), [9500, 0, 48000]);
++});
++
++test("caixa do dia: o dia vira à meia-noite de Brasília, não de Greenwich", () => {
++  const { abrirBanco } = require("../lib/banco");
++  let agora = new Date("2026-03-10T23:30:00-03:00");
++  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
++  const a = o.abrir({ placa: "AAA1A11", nome: "A", queixa: "x" });
++  o.adicionarItem(a.id, { tipo: "servico", descricao: "Serviço", qtd: 1, valor: "100,00" });
++  o.mudarStatus(a.id, "pronto");
++  o.registrarPagamento(a.id, "dinheiro");
++  agora = new Date("2026-03-10T23:59:00-03:00"); // já é dia 11 em Greenwich
++  assert.strictEqual(o.caixa().entrou_hoje, 10000, "ainda é o mesmo dia em Brasília");
++  agora = new Date("2026-03-11T00:01:00-03:00");
++  assert.strictEqual(o.caixa().entrou_hoje, 0, "virou o dia: o caixa recomeça");
++});
++
++test("caixa do dia: banco de antes ganha a data do pagamento pela data da entrega", () => {
++  const { abrirBanco } = require("../lib/banco");
++  const db = abrirBanco(":memory:");
++  let o = Oficina.criar(db);
++  const a = o.abrir({ placa: "AAA1A11", nome: "A", queixa: "x" });
++  o.mudarStatus(a.id, "pronto");
++  o.registrarPagamento(a.id, "pix");
++  db.exec("ALTER TABLE ordens DROP COLUMN pago_em");
++  o = Oficina.criar(db);
++  assert.ok(o.obter(a.id).pago_em, "o pago antigo ganha a data");
++  assert.strictEqual(o.caixa().por_forma.find((f) => f.forma === "pix").qtd, 1);
++});
+diff --git a/test/e2e.js b/test/e2e.js
+index 15a668c..6e064c6 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -209,7 +209,7 @@ async function caminhoDaOficina(page, base) {
+     assert.strictEqual(await page.textContent("#pagamento"), "Fiado: R$ 220,00 ainda a receber");
+     await page.evaluate(() => { location.hash = "#/entregues"; });
+     await page.waitForSelector("#caixa");
+-    assert.match(await page.textContent("#caixa"), /Recebido\s*R\$ 1\.048,00[\s\S]*Fiado \(a receber\)\s*R\$ 220,00/);
++    assert.match(await page.textContent("#caixa"), /Recebido\s*R\$ 1\.143,00[\s\S]*Fiado \(a receber\)\s*R\$ 700,00/);
+     assert.match(await page.textContent(".cartao:has-text('KLM7B90')"), /Fiado: a receber/);
+     await semRolagemLateral(page);
+     await alvosGrandes(page);
+@@ -220,7 +220,30 @@ async function caminhoDaOficina(page, base) {
+     await page.waitForFunction(() => document.querySelector("#pagamento").textContent === "Pago com Pix");
+     await page.evaluate(() => { location.hash = "#/entregues"; });
+     await page.waitForSelector("#caixa");
+-    assert.match(await page.textContent("#caixa"), /Recebido\s*R\$ 1\.268,00[\s\S]*R\$ 0,00/);
++    assert.match(await page.textContent("#caixa"), /Recebido\s*R\$ 1\.363,00[\s\S]*Fiado \(a receber\)\s*R\$ 480,00/);
++  });
++
++  await conferir("caixa do dia", async () => {
++    // Até aqui entraram hoje: o Ka no dinheiro (dados de exemplo), o ABC1D23 e a Strada no Pix (as conferências de cima).
++    await page.waitForSelector("#caixa-dia");
++    assert.match(await page.textContent("#t-caixa-dia"), /Entrou hoje\s*R\$ 465,00/);
++    assert.match(await page.textContent("#caixa-dia dl"), /Dinheiro \(1\)\s*R\$ 95,00[\s\S]*Pix \(2\)\s*R\$ 370,00[\s\S]*Cartão\s*R\$ 0,00/);
++    const devedores = await page.$$eval("#devendo .devedor", (l) => l.map((d) => d.textContent.replace(/\s+/g, " ").trim()));
++    assert.strictEqual(devedores.length, 1, "a Strada já pagou; só o Corolla deve");
++    assert.match(devedores[0], /STU8D90 ?R\$ 480,00 Roberto Dias · entregue há 12 dias Cobrar pelo WhatsApp/);
++    const href = await page.getAttribute("#devendo .devedor a.botao", "href");
++    assert.match(href, /^https:\/\/wa\.me\/5571966554433\?text=Ol%C3%A1%2C%20Roberto/);
++    await semRolagemLateral(page);
++    await alvosGrandes(page);
++    // O Corolla paga no cartão: sai da lista e entra no caixa de hoje.
++    await page.click("#devendo .devedor-os");
++    await page.waitForSelector("[data-pagar=cartao]");
++    await page.click("[data-pagar=cartao]");
++    await page.waitForFunction(() => document.querySelector("#pagamento").textContent === "Pago com Cartão");
++    await page.evaluate(() => { location.hash = "#/entregues"; });
++    await page.waitForSelector("#caixa-dia");
++    assert.match(await page.textContent("#t-caixa-dia"), /R\$ 945,00/);
++    assert.match(await page.textContent("#devendo"), /Ninguém está devendo/);
+   });
+ 
+   await conferir("estoque de peças", async () => {

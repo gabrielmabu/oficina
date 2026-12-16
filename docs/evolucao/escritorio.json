@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-16T00:43:14.464Z",
+  "atualizado": "2026-12-16T01:46:35.237Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,8 +19,9 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 10,
+      "rodadas": 11,
       "pastas": [
+        "2026-12-15-2244-dev",
         "2026-12-15-2143-dev",
         "2026-12-15-2042-dev",
         "2026-12-15-1943-dev",
@@ -33,9 +34,9 @@
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Caixa da oficina: entregar e receber",
-        "data": "2026-12-16T00:43:06.739Z",
-        "pasta": "2026-12-15-2143-dev",
+        "titulo": "Caixa do dia e quem está devendo",
+        "data": "2026-12-16T01:44:50.734Z",
+        "pasta": "2026-12-15-2244-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -93,18 +94,24 @@
     {
       "papel": "Juiz",
       "faz": "Cego: responde a biblioteca de padrões só com os prints (sem saber o que foi proposto). É por ele que o placar julga o Designer.",
-      "rodadas": 2,
+      "rodadas": 3,
       "pastas": [
+        "2026-12-15-2244-dev",
         "2026-12-15-1843-dev",
         "2026-12-15-1544-dev"
       ],
       "ultima": {
-        "titulo": "24 itens não atendem, 12 não dá pra ver",
-        "data": "2026-12-15T21:44:59.676Z",
-        "pasta": "2026-12-15-1843-dev",
+        "titulo": "18 itens não atendem, 15 não dá pra ver",
+        "data": "2026-12-16T01:46:13.952Z",
+        "pasta": "2026-12-15-2244-dev",
         "print": "1-patio.jpg"
       },
       "historico": [
+        {
+          "data": "2026-12-16T01:44:50.734Z",
+          "nao_atende": 18,
+          "nao_se_ve": 15
+        },
         {
           "data": "2026-12-15T21:43:20.974Z",
           "nao_atende": 24,
@@ -121,15 +128,16 @@
     {
       "papel": "Designer",
       "faz": "De 6 em 6 horas: critica as telas contra uma régua de fora (guia público, tokens ou Figma) e é julgado.",
-      "rodadas": 2,
+      "rodadas": 3,
       "pastas": [
+        "2026-12-15-2244-dev",
         "2026-12-15-1843-dev",
         "2026-12-15-1544-dev"
       ],
       "ultima": {
-        "titulo": "Estoque de peças (primeiro pedaço)",
-        "data": "2026-12-15T21:43:20.974Z",
-        "pasta": "2026-12-15-1843-dev",
+        "titulo": "Caixa do dia e quem está devendo",
+        "data": "2026-12-16T01:44:50.734Z",
+        "pasta": "2026-12-15-2244-dev",
         "print": "1-patio.jpg"
       },
       "placar": {}

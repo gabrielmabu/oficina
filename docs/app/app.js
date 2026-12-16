@@ -67,11 +67,29 @@
 
   // ---------- Entregues ----------
   async function entregues() {
-    const { dias, ordens, faturado, recebido, fiado } = await API.entregues();
+    const [{ dias, ordens, faturado, recebido, fiado }, cx] = await Promise.all([API.entregues(), API.caixa()]);
     const data = (iso) => new Date(iso).toLocaleDateString("pt-BR");
+    const ha = (d) => (d === 0 ? "entregue hoje" : d === 1 ? "entregue ontem" : `entregue há ${d} dias`);
     mostrar(`${abas("entregues")}
       <h1>Entregues <span class="contagem">${ordens.length}</span></h1>
-      <p class="modelo" id="resumo-entregues">Últimos ${dias} dias · ${reais(faturado)} faturados</p>
+      <section class="caixa" id="caixa-dia" aria-labelledby="t-caixa-dia">
+        <h2 id="t-caixa-dia" class="caixa-titulo">Entrou hoje <span>${reais(cx.entrou_hoje)}</span></h2>
+        <dl class="totais">${cx.por_forma.map((f) => `<div><dt>${esc(f.nome)}${f.qtd ? ` (${f.qtd})` : ""}</dt><dd>${reais(f.total)}</dd></div>`).join("")}</dl>
+      </section>
+      <section id="devendo" aria-labelledby="t-devendo">
+        <h2 id="t-devendo">Devendo <span class="contagem">${cx.devendo.length ? reais(cx.total_devendo) : ""}</span></h2>
+        ${cx.devendo.length ? `<ul class="cartoes devendo">${cx.devendo.map((o) => `
+          <li class="devedor" data-devedor="${o.id}">
+            <a class="devedor-os" href="#/os/${o.id}">
+              <span class="linha1"><strong class="placa">${icone("carro")}${esc(o.placa_vista)}</strong><span class="valor a-receber">${reais(o.total)}</span></span>
+              <span class="modelo">${esc(o.cliente)} · ${ha(o.dias)}</span>
+            </a>
+            ${o.whatsapp_cobrar ? `<a class="botao botao-claro" href="${esc(o.whatsapp_cobrar)}" target="_blank" rel="noopener">${icone("mensagem")}Cobrar pelo WhatsApp</a>` : `<p class="modelo">Sem telefone pra cobrar pelo WhatsApp.</p>`}
+          </li>`).join("")}</ul>`
+          : `<p class="modelo">Ninguém está devendo. Todo fiado já foi recebido.</p>`}
+      </section>
+      <h2>Últimos ${dias} dias</h2>
+      <p class="modelo" id="resumo-entregues">${ordens.length} ${ordens.length === 1 ? "carro entregue" : "carros entregues"} · ${reais(faturado)} faturados</p>
       <dl class="totais caixa" id="caixa">
         <div><dt>Recebido</dt><dd>${reais(recebido)}</dd></div>
         <div class="${fiado ? "a-receber" : ""}"><dt>Fiado (a receber)</dt><dd>${reais(fiado)}</dd></div>

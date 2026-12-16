@@ -6,6 +6,7 @@ cadastro ou decisão do dono — a linha diz o quê).
 
 ## Prioridade alta
 
+- [ ] (design) Listas compactas: cartão de uma linha e meia no Pátio, Entregues e Estoque (placa e valor; modelo · cliente · etapa numa linha só), ≤72px em 327px, com uma ação só por item — ver `docs/decisoes/2026-12-16-0200-design-listas-compactas.md`. Pronto quando: o juiz cego marca "lista compacta" como atende nas 3 telas, e o e2e mede a altura do cartão ("listas compactas").
 - [x] (2026-12-15, commit da rodada 9) (design) Ilustração da oficina (SVG feito na rodada, nas cores da marca) no pátio vazio, na nova ordem, na página do cliente e no estoque vazio; ícones nos rótulos da Nova ordem; etapas neutras com só o laranja nas que pedem ação; nome "Rampa" na página do cliente — ver `docs/decisoes/2026-12-15-2150-design-ilustracao-da-oficina.md`. Pronto quando: o juiz cego marca "ilustração" como atende em 4 telas a mais, e o e2e confere a ilustração ("ilustração da oficina").
 - [x] (2026-12-15, commit da rodada 5) (design) Ícones de um conjunto só (Lucide, ISC) e uma cor de destaque (o laranja) nas 4 telas, e respiro entre o total e o botão de aprovar — ver `docs/decisoes/2026-12-15-1550-design-icones-e-uma-cor.md`. Serve: tarefas 1 a 4. Pronto quando: o juiz cego marca "ícones" e "uma cor de destaque" como atende em todas as telas, e o e2e confere um ícone em cada tela ("ícones de um conjunto só").
 - [x] (2026-12-15, commit da rodada 2) Mandar o orçamento pelo WhatsApp: botão na OS que abre o WhatsApp do cliente (link wa.me, sem chave) com placa, itens e total. Serve: tarefa 4. Pronto quando: o e2e confere o link com o telefone e o total certos ("manda orçamento pelo WhatsApp").
@@ -16,7 +17,7 @@ cadastro ou decisão do dono — a linha diz o quê).
 - [x] (2026-12-15, commit da rodada 8) (produto) Estoque de peças — primeiro pedaço: aba Estoque com cadastro, + e − da quantidade e aviso de "acabando" (e2e "estoque de peças").
 - [x] (2026-12-15, commit da rodada 10) (produto) Baixa do estoque pela OS: no orçamento, escolher a peça do estoque (preenche descrição e preço), e a quantidade sai do estoque quando a OS vai pra execução (volta se a OS voltar pro orçamento). Serve: tarefa 2. Pronto quando: teste da rota e e2e "baixa do estoque pela OS"; aí estoque-pecas vira "tem" no capacidades.json.
 - [x] (2026-12-16, commit da rodada 11) (produto) Caixa da oficina — primeiro pedaço: ao entregar, marcar como foi pago (dinheiro, Pix, cartão ou fiado) e ver na aba Entregues o recebido e o que ficou fiado. Serve: tarefa 3. Pronto quando: teste da rota e e2e "caixa da oficina"; aí financeiro vira "parcial" no capacidades.json.
-- [ ] (produto) Caixa do dia: o que entrou hoje por forma de pagamento, e a lista de quem está devendo (fiado) com o WhatsApp pra cobrar. Serve: tarefa 3. Pronto quando: e2e "caixa do dia"; aí financeiro pode virar "tem".
+- [x] (2026-12-16, commit da rodada 12) (produto) Caixa do dia: o que entrou hoje por forma de pagamento, e a lista de quem está devendo (fiado) com o WhatsApp pra cobrar. Serve: tarefa 3. Pronto quando: e2e "caixa do dia"; aí financeiro pode virar "tem".
 
 ## Prioridade média
 

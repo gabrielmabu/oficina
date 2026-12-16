@@ -262,8 +262,8 @@ test("lista as OS entregues dos últimos 30 dias", async (t) => {
   const s = await subir(true); t.after(s.fechar);
   const r = await s.pedir("GET", "/api/os/entregues");
   assert.strictEqual(r.status, 200);
-  assert.deepStrictEqual(r.dados.ordens.map((o) => o.placa), ["PQR5C67"], "a revisão de 6 meses atrás fica de fora");
-  assert.strictEqual(r.dados.faturado, 2 * 38900 + 12000);
+  assert.deepStrictEqual(r.dados.ordens.map((o) => o.placa), ["VWX2F34", "PQR5C67", "STU8D90"], "a mais recente primeiro; a revisão de 6 meses atrás fica de fora");
+  assert.strictEqual(r.dados.faturado, 9500 + 2 * 38900 + 12000 + 48000);
   const { dados: lista } = await s.pedir("GET", "/api/os");
   assert.ok(!lista.grupos.some((g) => g.ordens.some((o) => o.placa === "PQR5C67")), "entregue não fica no pátio");
 });
@@ -363,13 +363,68 @@ test("caixa da oficina: entregar com a forma de pagamento, e o fiado recebido de
   assert.strictEqual(r.dados.status, "entregue");
   assert.strictEqual(r.dados.pagamento_nome, "Fiado");
   let { dados: e } = await s.pedir("GET", "/api/os/entregues");
-  assert.strictEqual(e.fiado, 22000);
-  assert.strictEqual(e.recebido, 2 * 38900 + 12000, "o Argo foi pago no Pix");
+  assert.strictEqual(e.fiado, 22000 + 48000, "a Strada e o Corolla");
+  assert.strictEqual(e.recebido, 2 * 38900 + 12000 + 9500, "o Argo no Pix e o Ka no dinheiro");
   const entregaEm = e.ordens.find((o) => o.id === 4).entregue_em;
   r = await s.pedir("POST", "/api/os/4/pagamento", { forma: "dinheiro" });
   assert.strictEqual(r.dados.pagamento, "dinheiro");
   ({ dados: e } = await s.pedir("GET", "/api/os/entregues"));
-  assert.strictEqual(e.fiado, 0);
-  assert.strictEqual(e.recebido, 2 * 38900 + 12000 + 22000);
+  assert.strictEqual(e.fiado, 48000);
+  assert.strictEqual(e.recebido, 2 * 38900 + 12000 + 9500 + 22000);
   assert.strictEqual(e.ordens.find((o) => o.id === 4).entregue_em, entregaEm, "receber o fiado não muda a data da entrega");
+});
+
+test("caixa do dia: o que entrou hoje por forma, e quem está devendo com o WhatsApp pra cobrar", async (t) => {
+  const s = await subir(true); t.after(s.fechar);
+  let { dados: c } = await s.pedir("GET", "/api/caixa");
+  assert.deepStrictEqual(c.por_forma.map((f) => [f.forma, f.total, f.qtd]), [["dinheiro", 9500, 1], ["pix", 0, 0], ["cartao", 0, 0]],
+    "só o Ka entrou hoje; o Pix do Argo foi anteontem");
+  assert.strictEqual(c.entrou_hoje, 9500);
+  assert.deepStrictEqual(c.devendo.map((o) => [o.placa_vista, o.total, o.dias]), [["STU8D90", 48000, 12]]);
+  assert.strictEqual(c.total_devendo, 48000);
+  const link = new URL(c.devendo[0].whatsapp_cobrar);
+  assert.strictEqual(link.pathname, "/5571966554433");
+  assert.match(link.searchParams.get("text"), /^Olá, Roberto! Tudo bem\?\nPassando pra lembrar do serviço no Corolla 2\.0 2018 \(placa STU8D90\), entregue em \d\d\/\d\d\/\d{4}: \*R\$ 480,00\* \(OS 7\)\./);
+  // A Strada sai fiado: entra na lista (por último, é a mais nova) e não no caixa.
+  await s.pedir("POST", "/api/os/4/pagamento", { forma: "fiado" });
+  ({ dados: c } = await s.pedir("GET", "/api/caixa"));
+  assert.deepStrictEqual(c.devendo.map((o) => o.id), [7, 4]);
+  assert.strictEqual(c.entrou_hoje, 9500);
+  // O Corolla paga hoje no Pix: sai da lista e entra no caixa de hoje, mesmo entregue há 12 dias.
+  await s.pedir("POST", "/api/os/7/pagamento", { forma: "pix" });
+  ({ dados: c } = await s.pedir("GET", "/api/caixa"));
+  assert.deepStrictEqual(c.devendo.map((o) => o.id), [4]);
+  assert.strictEqual(c.por_forma.find((f) => f.forma === "pix").total, 48000);
+  assert.strictEqual(c.entrou_hoje, 9500 + 48000);
+  // Corrigir a forma (Pix era cartão) não tira do caixa de hoje nem muda o dia.
+  await s.pedir("POST", "/api/os/7/pagamento", { forma: "cartao" });
+  ({ dados: c } = await s.pedir("GET", "/api/caixa"));
+  assert.deepStrictEqual(c.por_forma.map((f) => f.total), [9500, 0, 48000]);
+});
+
+test("caixa do dia: o dia vira à meia-noite de Brasília, não de Greenwich", () => {
+  const { abrirBanco } = require("../lib/banco");
+  let agora = new Date("2026-03-10T23:30:00-03:00");
+  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
+  const a = o.abrir({ placa: "AAA1A11", nome: "A", queixa: "x" });
+  o.adicionarItem(a.id, { tipo: "servico", descricao: "Serviço", qtd: 1, valor: "100,00" });
+  o.mudarStatus(a.id, "pronto");
+  o.registrarPagamento(a.id, "dinheiro");
+  agora = new Date("2026-03-10T23:59:00-03:00"); // já é dia 11 em Greenwich
+  assert.strictEqual(o.caixa().entrou_hoje, 10000, "ainda é o mesmo dia em Brasília");
+  agora = new Date("2026-03-11T00:01:00-03:00");
+  assert.strictEqual(o.caixa().entrou_hoje, 0, "virou o dia: o caixa recomeça");
+});
+
+test("caixa do dia: banco de antes ganha a data do pagamento pela data da entrega", () => {
+  const { abrirBanco } = require("../lib/banco");
+  const db = abrirBanco(":memory:");
+  let o = Oficina.criar(db);
+  const a = o.abrir({ placa: "AAA1A11", nome: "A", queixa: "x" });
+  o.mudarStatus(a.id, "pronto");
+  o.registrarPagamento(a.id, "pix");
+  db.exec("ALTER TABLE ordens DROP COLUMN pago_em");
+  o = Oficina.criar(db);
+  assert.ok(o.obter(a.id).pago_em, "o pago antigo ganha a data");
+  assert.strictEqual(o.caixa().por_forma.find((f) => f.forma === "pix").qtd, 1);
 });

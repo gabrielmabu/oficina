@@ -290,6 +290,16 @@ else if (typeof exports === 'object'){
     os.whatsapp_pronto = os.status === "pronto" ? linkWhatsapp(os.telefone, mensagemPronto(os)) : null;
     return os;
   }
+  // A cobrança do fiado: gentil, com o valor e a data da entrega.
+  function mensagemCobranca(o) {
+    const primeiro = String(o.cliente || "").split(" ")[0];
+    const data = new Date(o.entregue_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    return [
+      `Olá${primeiro ? ", " + primeiro : ""}! Tudo bem?`,
+      `Passando pra lembrar do serviço no ${o.modelo || "seu veículo"} (placa ${o.placa_vista}), entregue em ${data}: *${reais(o.total)}* (OS ${o.id}).`,
+      "Dá pra pagar no dinheiro, Pix ou cartão aqui na oficina. Obrigado!",
+    ].join("\n");
+  }
   function mensagemPronto(o) {
     const primeiro = String(o.cliente || "").split(" ")[0];
     return [
@@ -326,6 +336,11 @@ else if (typeof exports === 'object'){
     // A baixa do estoque: o item lembra de qual peça veio, e a OS lembra se a baixa já foi feita.
     if (!colunas.includes("pagamento")) db.exec("ALTER TABLE ordens ADD COLUMN pagamento TEXT");
     if (!colunas.includes("estoque_baixado")) db.exec("ALTER TABLE ordens ADD COLUMN estoque_baixado INTEGER NOT NULL DEFAULT 0");
+    // O dia em que o dinheiro entrou (o fiado recebido depois entra no caixa do dia em que foi pago).
+    if (!colunas.includes("pago_em")) {
+      db.exec("ALTER TABLE ordens ADD COLUMN pago_em TEXT");
+      db.exec("UPDATE ordens SET pago_em = atualizada_em WHERE pagamento IS NOT NULL AND pagamento <> 'fiado'");
+    }
     if (!db.all("PRAGMA table_info(itens)", []).some((c) => c.name === "peca_id")) db.exec("ALTER TABLE itens ADD COLUMN peca_id INTEGER REFERENCES pecas(id)");
     const agora = () => relogio().toISOString();
 
@@ -340,7 +355,7 @@ else if (typeof exports === 'object'){
 
     function obter(id) {
       const o = db.get(
-        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
+        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.pago_em, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
            FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id WHERE o.id = ?`, [Number(id)]);
       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
       const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos, peca_id FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
@@ -406,6 +421,28 @@ else if (typeof exports === 'object'){
       const soma = (f) => ordens.filter(f).reduce((s, o) => s + o.total, 0);
       return { dias, ordens, faturado: soma(() => true), recebido: soma((o) => o.pagamento && o.pagamento !== "fiado"),
         fiado: soma((o) => o.pagamento === "fiado"), sem_registro: soma((o) => !o.pagamento) };
+    }
+
+    // O caixa do dia (pelo relógio de Brasília): o que entrou hoje por forma de pagamento, e quem está devendo
+    // (todo fiado, de qualquer data, o mais antigo primeiro), com o link pra cobrar pelo WhatsApp.
+    function caixa() {
+      const local = new Date(relogio().getTime() - 3 * 36e5).toISOString().slice(0, 10);
+      const desde = new Date(local + "T03:00:00.000Z").toISOString();
+      const pagas = db.all("SELECT id, pagamento FROM ordens WHERE status = 'entregue' AND pago_em >= ? AND pagamento IN ('dinheiro', 'pix', 'cartao')", [desde]);
+      const por_forma = ["dinheiro", "pix", "cartao"].map((forma) => {
+        const delas = pagas.filter((p) => p.pagamento === forma);
+        return { forma, nome: PAGAMENTOS[forma], qtd: delas.length, total: delas.reduce((s, p) => s + totais(p.id).total, 0) };
+      });
+      const devendo = db.all(
+        `SELECT o.id, o.queixa, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
+           FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id
+          WHERE o.status = 'entregue' AND o.pagamento = 'fiado' ORDER BY o.atualizada_em ASC, o.id ASC`, []).map((l) => {
+        const o = { id: l.id, placa_vista: mostrarPlaca(l.placa), modelo: l.modelo, cliente: l.cliente, queixa: l.queixa, total: totais(l.id).total,
+          entregue_em: l.atualizada_em, dias: Math.max(0, Math.floor((relogio().getTime() - Date.parse(l.atualizada_em)) / 864e5)) };
+        o.whatsapp_cobrar = linkWhatsapp(l.telefone, mensagemCobranca(o));
+        return o;
+      });
+      return { dia: local, por_forma, entrou_hoje: por_forma.reduce((s, f) => s + f.total, 0), devendo, total_devendo: devendo.reduce((s, o) => s + o.total, 0) };
     }
 
     function listar() {
@@ -508,10 +545,13 @@ else if (typeof exports === 'object'){
       const o = obter(id);
       if (!PAGAMENTOS[forma]) throw new ErroOficina("Escolha como o cliente pagou: dinheiro, Pix, cartão ou fiado.");
       if (o.status !== "pronto" && o.status !== "entregue") throw new ErroOficina("O pagamento se marca quando o carro está pronto pra retirar.");
+      const t = agora();
+      // Trocar uma forma paga por outra (corrigir Pix pra dinheiro) não muda o dia em que o dinheiro entrou.
+      const pagoEm = forma === "fiado" ? null : o.pagamento && o.pagamento !== "fiado" ? o.pago_em : t;
       if (o.status === "pronto") {
         acertarEstoque(o, "entregue");
-        db.run("UPDATE ordens SET status = 'entregue', pagamento = ?, atualizada_em = ? WHERE id = ?", [forma, agora(), o.id]);
-      } else db.run("UPDATE ordens SET pagamento = ? WHERE id = ?", [forma, o.id]);
+        db.run("UPDATE ordens SET status = 'entregue', pagamento = ?, pago_em = ?, atualizada_em = ? WHERE id = ?", [forma, pagoEm, t, o.id]);
+      } else db.run("UPDATE ordens SET pagamento = ?, pago_em = ? WHERE id = ?", [forma, pagoEm, o.id]);
       return obter(o.id);
     }
 
@@ -588,13 +628,26 @@ else if (typeof exports === 'object'){
       mudarStatus(recente.id, "pronto");
       registrarPagamento(recente.id, "pix");
       const anteontem = new Date(relogio().getTime() - 2 * 864e5).toISOString();
-      db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [anteontem, anteontem, recente.id]);
+      db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ?, pago_em = ? WHERE id = ?", [anteontem, anteontem, anteontem, recente.id]);
+      // Um fiado de 12 dias atrás, pra a lista de quem está devendo, e um pago hoje no dinheiro, pra o caixa do dia.
+      const fiado = abrir({ placa: "STU8D90", modelo: "Corolla 2.0 2018", nome: "Roberto Dias", telefone: "71966554433", km: 102400, queixa: "Troca da correia dentada" });
+      adicionarItem(fiado.id, { tipo: "peca", descricao: "Kit correia dentada", qtd: 1, valor: "290,00" });
+      adicionarItem(fiado.id, { tipo: "servico", descricao: "Troca da correia", qtd: 1, valor: "190,00" });
+      mudarStatus(fiado.id, "pronto");
+      registrarPagamento(fiado.id, "fiado");
+      const dias12 = new Date(relogio().getTime() - 12 * 864e5).toISOString();
+      db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [dias12, dias12, fiado.id]);
+      const hoje = abrir({ placa: "VWX2F34", modelo: "Ka 1.0 2017", nome: "Sônia Melo", telefone: "81955443322", km: 88000, queixa: "Farol queimado" });
+      adicionarItem(hoje.id, { tipo: "peca", descricao: "Lâmpada H4", qtd: 1, valor: "45,00" });
+      adicionarItem(hoje.id, { tipo: "servico", descricao: "Troca da lâmpada", qtd: 1, valor: "50,00" });
+      mudarStatus(hoje.id, "pronto");
+      registrarPagamento(hoje.id, "dinheiro");
     }
 
-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, registrarPagamento, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
+    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, registrarPagamento, listarEstoque, cadastrarPeca, ajustarEstoque, semear };
   }
 
-  return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, enfeitar };
+  return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, mensagemCobranca, enfeitar };
 });
 
 ;
@@ -621,6 +674,7 @@ else if (typeof exports === 'object'){
   window.API = {
     listar: chamar((o) => o.listar()),
     entregues: chamar((o) => o.entregues(30)),
+    caixa: chamar((o) => o.caixa()),
     abrir: chamar((o, d) => o.abrir(d)),
     obter: chamar((o, id) => comLinks(o.obter(id))),
     adicionarItem: chamar((o, id, d) => comLinks(o.adicionarItem(id, d))),

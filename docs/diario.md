@@ -2,6 +2,24 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-16 02:00 — Caixa do dia e quem está devendo (Dev + Designer)
+
+- **O que entrou:** no alto da aba Entregues, "Entrou hoje" com o total e a conta por Dinheiro, Pix e Cartão (dia
+  pelo relógio de Brasília), e "Devendo": cada fiado, do mais antigo, com "entregue há 12 dias" e o botão **Cobrar
+  pelo WhatsApp** (mensagem gentil com o valor, a data da entrega e o número da OS). A OS guarda o dia em que o
+  dinheiro entrou: o fiado pago hoje entra no caixa de hoje, mesmo entregue há duas semanas; trocar Pix por cartão
+  não muda o dia. Bancos de antes ganham essa data pela data da entrega.
+- **Dados de exemplo:** um Corolla fiado há 12 dias (R$ 480,00) e um Ka pago hoje no dinheiro (R$ 95,00).
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/entregues`
+- **Prova:** `node loop/cli.js verificar` — tudo verde (29 testes do servidor, 33 conferências no navegador, com
+  "caixa do dia" no servidor e na demonstração). Portão PASSA. Financeiro virou "tem": essenciais 6 → 7.
+- **Guia web:** html (seções com título e lista de definições pros totais).
+- **Designer:** juiz cego (2 juízes + tira-teima, 6 divergências decididas): 24 → 18 "não atende". A proposta da
+  ilustração **cumpriu em parte** (total ≤18 sim; ilustração só 7 → 6). Proposta nova: listas compactas
+  (`docs/decisoes/2026-12-16-0200-design-listas-compactas.md`), "lista compacta" 3 → 0, juiz 18 → ≤15.
+- **Atrito:** as referências visuais e a busca de sites seguem bloqueadas pela rede (s0.wp.com, api.microlink.io,
+  html.duckduckgo.com).
+
 ## 2026-12-15 21:43 — Caixa da oficina: entregar e receber (Dev + Teste)
 
 - **O que entrou:** na OS pronta, "Entregar ao cliente: como ele pagou?" com Dinheiro, Pix, Cartão e Fiado — o toque

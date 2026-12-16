@@ -3,6 +3,22 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-15 22:44 — Dev + Designer: Caixa do dia e quem está devendo
+
+Commit `00d5e19 (a rodada sobe no commit seguinte)`
+
+**Implementado**
+
+- Na aba Entregues: quanto entrou hoje (dinheiro, Pix, cartão, pelo relógio de Brasília) e a lista de quem está devendo, do fiado mais antigo, com o botão Cobrar pelo WhatsApp. O fiado recebido depois entra no caixa do dia em que foi pago.
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 1263 linhas · maior arquivo lib/oficina.js (437) · 29 testes do servidor · 18 conferências no navegador · 15 rotas (0 sem teste aparente)
+
+**Código:** +177 −19 em 9 arquivo(s) ([o que mudou](2026-12-15-2244-dev/mudancas.diff))
+
+<img src="2026-12-15-2244-dev/6-entregues.jpg" width="160" alt="Entregues">
+
 ## 2026-12-15 21:43 — Dev + Teste: Caixa da oficina: entregar e receber
 
 Commit `91a1226 (a rodada sobe no commit seguinte)`

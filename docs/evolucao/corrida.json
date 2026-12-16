@@ -1,34 +1,27 @@
 {
  "eventos": [
   {
-   "hora": "2026-12-16T00:41:44.327Z",
+   "hora": "2026-12-16T01:42:24.267Z",
    "tipo": "inicio"
   },
   {
-   "hora": "2026-12-16T00:41:44.458Z",
+   "hora": "2026-12-16T01:42:27.014Z",
    "tipo": "rodada",
    "entrega": "dev",
-   "apoio": "teste",
-   "item": "(produto) Caixa da oficina",
-   "rodada": 1
-  },
-  {
-   "hora": "2026-12-16T00:43:25.568Z",
-   "tipo": "fim_rodada",
-   "texto": "Caixa da oficina",
-   "commit": "52da438",
-   "portao": "PASSA",
-   "pra_ver": "app/#/os/4",
-   "rodada": 1
-  },
-  {
-   "hora": "2026-12-16T00:43:25.685Z",
-   "tipo": "fim",
-   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "apoio": "designer",
+   "item": "(produto) Caixa do dia",
    "rodada": 1
   }
  ],
  "anteriores": [
+  {
+   "id": "2026-12-16T00:41:44.327Z",
+   "inicio": "2026-12-16T00:41:44.327Z",
+   "fim": "2026-12-16T00:43:25.685Z",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodadas": 1,
+   "tokens": null
+  },
   {
    "id": "2026-12-15T23:41:29.918Z",
    "inicio": "2026-12-15T23:41:29.918Z",
@@ -60,16 +53,8 @@
    "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
    "rodadas": 1,
    "tokens": null
-  },
-  {
-   "id": "2026-12-15T19:41:38.428Z",
-   "inicio": "2026-12-15T19:41:38.428Z",
-   "fim": "2026-12-15T19:43:24.966Z",
-   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
-   "rodadas": 1,
-   "tokens": null
   }
  ],
- "id": "2026-12-16T00:41:44.327Z",
- "atualizado": "2026-12-16T00:43:25.685Z"
+ "id": "2026-12-16T01:42:24.267Z",
+ "atualizado": "2026-12-16T01:42:27.014Z"
 }

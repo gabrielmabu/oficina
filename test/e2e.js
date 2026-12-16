@@ -209,7 +209,7 @@ async function caminhoDaOficina(page, base) {
     assert.strictEqual(await page.textContent("#pagamento"), "Fiado: R$ 220,00 ainda a receber");
     await page.evaluate(() => { location.hash = "#/entregues"; });
     await page.waitForSelector("#caixa");
-    assert.match(await page.textContent("#caixa"), /Recebido\s*R\$ 1\.048,00[\s\S]*Fiado \(a receber\)\s*R\$ 220,00/);
+    assert.match(await page.textContent("#caixa"), /Recebido\s*R\$ 1\.143,00[\s\S]*Fiado \(a receber\)\s*R\$ 700,00/);
     assert.match(await page.textContent(".cartao:has-text('KLM7B90')"), /Fiado: a receber/);
     await semRolagemLateral(page);
     await alvosGrandes(page);
@@ -220,7 +220,30 @@ async function caminhoDaOficina(page, base) {
     await page.waitForFunction(() => document.querySelector("#pagamento").textContent === "Pago com Pix");
     await page.evaluate(() => { location.hash = "#/entregues"; });
     await page.waitForSelector("#caixa");
-    assert.match(await page.textContent("#caixa"), /Recebido\s*R\$ 1\.268,00[\s\S]*R\$ 0,00/);
+    assert.match(await page.textContent("#caixa"), /Recebido\s*R\$ 1\.363,00[\s\S]*Fiado \(a receber\)\s*R\$ 480,00/);
+  });
+
+  await conferir("caixa do dia", async () => {
+    // Até aqui entraram hoje: o Ka no dinheiro (dados de exemplo), o ABC1D23 e a Strada no Pix (as conferências de cima).
+    await page.waitForSelector("#caixa-dia");
+    assert.match(await page.textContent("#t-caixa-dia"), /Entrou hoje\s*R\$ 465,00/);
+    assert.match(await page.textContent("#caixa-dia dl"), /Dinheiro \(1\)\s*R\$ 95,00[\s\S]*Pix \(2\)\s*R\$ 370,00[\s\S]*Cartão\s*R\$ 0,00/);
+    const devedores = await page.$$eval("#devendo .devedor", (l) => l.map((d) => d.textContent.replace(/\s+/g, " ").trim()));
+    assert.strictEqual(devedores.length, 1, "a Strada já pagou; só o Corolla deve");
+    assert.match(devedores[0], /STU8D90 ?R\$ 480,00 Roberto Dias · entregue há 12 dias Cobrar pelo WhatsApp/);
+    const href = await page.getAttribute("#devendo .devedor a.botao", "href");
+    assert.match(href, /^https:\/\/wa\.me\/5571966554433\?text=Ol%C3%A1%2C%20Roberto/);
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
+    // O Corolla paga no cartão: sai da lista e entra no caixa de hoje.
+    await page.click("#devendo .devedor-os");
+    await page.waitForSelector("[data-pagar=cartao]");
+    await page.click("[data-pagar=cartao]");
+    await page.waitForFunction(() => document.querySelector("#pagamento").textContent === "Pago com Cartão");
+    await page.evaluate(() => { location.hash = "#/entregues"; });
+    await page.waitForSelector("#caixa-dia");
+    assert.match(await page.textContent("#t-caixa-dia"), /R\$ 945,00/);
+    assert.match(await page.textContent("#devendo"), /Ninguém está devendo/);
   });
 
   await conferir("estoque de peças", async () => {
