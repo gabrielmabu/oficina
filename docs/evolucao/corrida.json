@@ -11,6 +11,17 @@
    "apoio": "produto",
    "item": "(design) Estoque compacto",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T03:43:07.064Z",
+   "tipo": "fim_rodada",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T03:43:07.122Z",
+   "tipo": "fim",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -56,5 +67,5 @@
   }
  ],
  "id": "2026-12-16T03:41:41.023Z",
- "atualizado": "2026-12-16T03:41:42.813Z"
+ "atualizado": "2026-12-16T03:43:07.122Z"
 }
