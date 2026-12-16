@@ -11,6 +11,17 @@
    "apoio": "produto",
    "item": "(produto) Lembrete de revisão — segundo pedaço",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T13:45:06.536Z",
+   "tipo": "fim_rodada",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T13:45:06.649Z",
+   "tipo": "fim",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -56,5 +67,5 @@
   }
  ],
  "id": "2026-12-16T13:41:44.524Z",
- "atualizado": "2026-12-16T13:41:51.363Z"
+ "atualizado": "2026-12-16T13:45:06.649Z"
 }
