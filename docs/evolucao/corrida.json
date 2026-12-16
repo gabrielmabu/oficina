@@ -11,6 +11,17 @@
    "apoio": "teste",
    "item": "(produto) Relatório do mês — segundo pedaço",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T08:43:39.941Z",
+   "tipo": "fim_rodada",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-16T08:43:40.035Z",
+   "tipo": "fim",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -56,5 +67,5 @@
   }
  ],
  "id": "2026-12-16T08:41:34.708Z",
- "atualizado": "2026-12-16T08:41:49.562Z"
+ "atualizado": "2026-12-16T08:43:40.035Z"
 }
