@@ -1,0 +1,153 @@
+{
+  "porque": "Cliente que volta: a mesma placa com outra queixa e o telefone em branco — não perde o telefone que já tinha, e a OS antiga continua lá",
+  "passos": [
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os",
+        "corpo": {
+          "placa": "rio 2a18",
+          "nome": "Mariana Souza",
+          "telefone": "",
+          "queixa": "Pneu traseiro murchando"
+        }
+      },
+      "guardar": {
+        "os": "id"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 5,
+          "queixa": "Pneu traseiro murchando",
+          "km": null,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "RIO2A18",
+          "modelo": "Onix 1.0 2021",
+          "cliente": "Mariana Souza",
+          "telefone": "21987654321",
+          "placa_vista": "RIO2A18",
+          "status_nome": "Em orçamento",
+          "itens": [],
+          "pecas": 0,
+          "servicos": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "api": {
+        "url": "/api/os/1"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 1,
+          "queixa": "Barulho no freio dianteiro ao parar",
+          "km": 48210,
+          "status": "aguardando",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "RIO2A18",
+          "modelo": "Onix 1.0 2021",
+          "cliente": "Mariana Souza",
+          "telefone": "21987654321",
+          "placa_vista": "RIO2A18",
+          "status_nome": "Aguardando aprovação",
+          "itens": [
+            {
+              "id": 1,
+              "tipo": "peca",
+              "descricao": "Pastilha de freio dianteira (jogo)",
+              "qtd": 1,
+              "valor_centavos": 18990,
+              "subtotal": 18990
+            },
+            {
+              "id": 2,
+              "tipo": "peca",
+              "descricao": "Fluido de freio DOT 4 500ml",
+              "qtd": 1,
+              "valor_centavos": 4200,
+              "subtotal": 4200
+            },
+            {
+              "id": 3,
+              "tipo": "servico",
+              "descricao": "Troca das pastilhas e sangria",
+              "qtd": 1,
+              "valor_centavos": 15000,
+              "subtotal": 15000
+            }
+          ],
+          "pecas": 23190,
+          "servicos": 15000,
+          "total": 38190
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os",
+        "corpo": {
+          "placa": "RIO2A18",
+          "nome": "Mariana S. Costa",
+          "telefone": "21 91111-2222",
+          "modelo": "Onix Plus 1.0 2021",
+          "queixa": "Revisão"
+        }
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 6,
+          "queixa": "Revisão",
+          "km": null,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "RIO2A18",
+          "modelo": "Onix Plus 1.0 2021",
+          "cliente": "Mariana S. Costa",
+          "telefone": "21911112222",
+          "placa_vista": "RIO2A18",
+          "status_nome": "Em orçamento",
+          "itens": [],
+          "pecas": 0,
+          "servicos": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "api": {
+        "url": "/api/os/{os}"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 5,
+          "queixa": "Pneu traseiro murchando",
+          "km": null,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "RIO2A18",
+          "modelo": "Onix Plus 1.0 2021",
+          "cliente": "Mariana S. Costa",
+          "telefone": "21911112222",
+          "placa_vista": "RIO2A18",
+          "status_nome": "Em orçamento",
+          "itens": [],
+          "pecas": 0,
+          "servicos": 0,
+          "total": 0
+        }
+      }
+    }
+  ],
+  "congelado_em": "2026-12-16"
+}

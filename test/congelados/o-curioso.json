@@ -1,0 +1,68 @@
+{
+  "porque": "O curioso: emoji, aspas, nome de 90 letras e HTML no relato — guarda como texto, corta no limite, não quebra",
+  "passos": [
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os",
+        "corpo": {
+          "placa": "XYZ9K88",
+          "nome": "Ana \"Turbo\" 🚗 da Silva da Silva da Silva da Silva da Silva da Silva da Silva da Silva da Silva da Silva ",
+          "queixa": "<script>alert('oi')</script> barulho   no\n\nmotor",
+          "modelo": "<b>Fusca</b>"
+        }
+      },
+      "guardar": {
+        "os": "id"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 5,
+          "queixa": "<script>alert('oi')</script> barulho no motor",
+          "km": null,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "XYZ9K88",
+          "modelo": "<b>Fusca</b>",
+          "cliente": "Ana \"Turbo\" 🚗 da Silva da Silva da Silva da Silva da Silva da Silva da Silva da",
+          "telefone": "",
+          "placa_vista": "XYZ9K88",
+          "status_nome": "Em orçamento",
+          "itens": [],
+          "pecas": 0,
+          "servicos": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "api": {
+        "url": "/api/os/{os}"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 5,
+          "queixa": "<script>alert('oi')</script> barulho no motor",
+          "km": null,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "XYZ9K88",
+          "modelo": "<b>Fusca</b>",
+          "cliente": "Ana \"Turbo\" 🚗 da Silva da Silva da Silva da Silva da Silva da Silva da Silva da",
+          "telefone": "",
+          "placa_vista": "XYZ9K88",
+          "status_nome": "Em orçamento",
+          "itens": [],
+          "pecas": 0,
+          "servicos": 0,
+          "total": 0
+        }
+      }
+    }
+  ],
+  "congelado_em": "2026-12-16"
+}

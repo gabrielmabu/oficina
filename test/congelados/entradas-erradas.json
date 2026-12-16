@@ -1,0 +1,308 @@
+{
+  "porque": "Cada erro é uma frase inteira, com o status certo — nunca código",
+  "passos": [
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os",
+        "corpo": {
+          "placa": "AB-12",
+          "nome": "Zé",
+          "queixa": "freio"
+        }
+      },
+      "resposta": {
+        "status": 400,
+        "corpo": {
+          "erro": "Confira a placa: são 3 letras e 4 números (ABC-1234) ou o padrão Mercosul (ABC1D23)."
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os",
+        "corpo": {
+          "placa": "ABC1234",
+          "nome": "   ",
+          "queixa": "freio"
+        }
+      },
+      "resposta": {
+        "status": 400,
+        "corpo": {
+          "erro": "Escreva o nome do cliente."
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os",
+        "corpo": {
+          "placa": "ABC1234",
+          "nome": "Zé",
+          "queixa": ""
+        }
+      },
+      "resposta": {
+        "status": 400,
+        "corpo": {
+          "erro": "Escreva o que o cliente relatou sobre o veículo."
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os",
+        "corpo": {
+          "placa": "ABC1234",
+          "nome": "Zé",
+          "telefone": "98765",
+          "queixa": "freio"
+        }
+      },
+      "resposta": {
+        "status": 400,
+        "corpo": {
+          "erro": "O telefone precisa do DDD e do número (ex.: 11 98765-4321)."
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os",
+        "corpo": {
+          "placa": "ABC1234",
+          "nome": "Zé",
+          "km": "muito",
+          "queixa": "freio"
+        }
+      },
+      "resposta": {
+        "status": 400,
+        "corpo": {
+          "erro": "A quilometragem precisa ser um número (ex.: 85000)."
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os",
+        "corpo": {
+          "placa": "ABC1234",
+          "nome": "Zé",
+          "queixa": "freio"
+        }
+      },
+      "guardar": {
+        "os": "id"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 5,
+          "queixa": "freio",
+          "km": null,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "ABC1234",
+          "modelo": "",
+          "cliente": "Zé",
+          "telefone": "",
+          "placa_vista": "ABC-1234",
+          "status_nome": "Em orçamento",
+          "itens": [],
+          "pecas": 0,
+          "servicos": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os/{os}/status",
+        "corpo": {
+          "status": "aguardando"
+        }
+      },
+      "resposta": {
+        "status": 400,
+        "corpo": {
+          "erro": "Ponha pelo menos um item no orçamento antes de mandar pra aprovação."
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os/{os}/status",
+        "corpo": {
+          "status": "voando"
+        }
+      },
+      "resposta": {
+        "status": 400,
+        "corpo": {
+          "erro": "Esse andamento não existe. Escolha um dos botões da ordem."
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os/{os}/itens",
+        "corpo": {
+          "tipo": "brinde",
+          "descricao": "chaveiro",
+          "valor": "1"
+        }
+      },
+      "resposta": {
+        "status": 400,
+        "corpo": {
+          "erro": "Escolha se o item é peça ou mão de obra."
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os/{os}/itens",
+        "corpo": {
+          "tipo": "peca",
+          "descricao": "",
+          "valor": "1"
+        }
+      },
+      "resposta": {
+        "status": 400,
+        "corpo": {
+          "erro": "Escreva a descrição do item (ex.: pastilha de freio dianteira)."
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os/{os}/itens",
+        "corpo": {
+          "tipo": "peca",
+          "descricao": "vela",
+          "qtd": "0",
+          "valor": "1"
+        }
+      },
+      "resposta": {
+        "status": 400,
+        "corpo": {
+          "erro": "A quantidade precisa ser maior que zero."
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os/{os}/itens",
+        "corpo": {
+          "tipo": "peca",
+          "descricao": "vela",
+          "valor": "doze reais"
+        }
+      },
+      "resposta": {
+        "status": 400,
+        "corpo": {
+          "erro": "Confira o valor: use só números, como 120,50."
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "DELETE",
+        "url": "/api/os/{os}/itens/999"
+      },
+      "resposta": {
+        "status": 404,
+        "corpo": {
+          "erro": "Esse item já não está no orçamento."
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os/{os}/status",
+        "corpo": {
+          "status": "entregue"
+        }
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 5,
+          "queixa": "freio",
+          "km": null,
+          "status": "entregue",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "ABC1234",
+          "modelo": "",
+          "cliente": "Zé",
+          "telefone": "",
+          "placa_vista": "ABC-1234",
+          "status_nome": "Entregue",
+          "itens": [],
+          "pecas": 0,
+          "servicos": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os/{os}/itens",
+        "corpo": {
+          "tipo": "peca",
+          "descricao": "vela",
+          "valor": "12"
+        }
+      },
+      "resposta": {
+        "status": 400,
+        "corpo": {
+          "erro": "Essa ordem já foi entregue: não dá mais pra mudar o orçamento."
+        }
+      }
+    },
+    {
+      "api": {
+        "url": "/api/os/999"
+      },
+      "resposta": {
+        "status": 404,
+        "corpo": {
+          "erro": "Não achei essa ordem de serviço. Ela pode ter sido apagada."
+        }
+      }
+    },
+    {
+      "api": {
+        "url": "/api/nao-existe"
+      },
+      "resposta": {
+        "status": 404,
+        "corpo": {
+          "erro": "Esse endereço da API não existe."
+        }
+      }
+    }
+  ],
+  "congelado_em": "2026-12-16"
+}

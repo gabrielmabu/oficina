@@ -97,6 +97,10 @@
     {
       "comando": "npm run e2e",
       "verde": "tudo certo"
+    },
+    {
+      "comando": "node loop/cli.js repetir",
+      "verde": "^nada mexeu$"
     }
   ],
   "app": {
@@ -230,5 +234,13 @@
       "Nova ordem": "formulario-curto"
     },
     "acabamento": "acabamento-visual"
+  },
+  "congelar": {
+    "pasta": "test/congelados",
+    "ignorar": [
+      "criada_em",
+      "atualizada_em"
+    ],
+    "_ignorar": "a hora muda a cada execução: o campo tem que existir, o valor não entra na comparação"
   }
 }
