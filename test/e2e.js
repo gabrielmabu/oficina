@@ -278,6 +278,28 @@ async function caminhoDaOficina(page, base) {
     await alvosGrandes(page);
   });
 
+  await conferir("folha de impressão", async () => {
+    await page.evaluate(() => { location.hash = "#/os/2"; });
+    await page.waitForSelector("#imprimir");
+    assert.strictEqual(await page.isVisible("#folha-cabeca"), false, "na tela, o cabeçalho da folha não aparece");
+    await page.evaluate(() => { window.impressoes = 0; window.print = () => { window.impressoes += 1; }; });
+    await page.click("#imprimir");
+    assert.strictEqual(await page.evaluate(() => window.impressoes), 1, "o botão abre a impressão do navegador");
+    await page.emulateMedia({ media: "print" });
+    try {
+      assert.match(await page.textContent(".folha-titulo"), /^(Orçamento|Ordem de serviço) nº 2 · aberta em \d\d\/\d\d\/\d{4}$/);
+      for (const sel of ["#folha-cabeca", ".cabeca-os h1", ".itens li", "#total", ".assinatura"]) assert.ok(await page.isVisible(sel), sel + " sai no papel");
+      for (const sel of [".topo", "#imprimir", "#form-item", ".botao-remover", ".acoes button", ".voltar"])
+        assert.ok(!(await page.$$eval(sel, (l) => l.some((e) => e.offsetParent))), sel + " não sai no papel");
+      assert.match(await page.textContent(".cabeca-os"), /HB20[\s\S]*Carlos Pereira[\s\S]*Revisão dos 90 mil km/);
+      if (page.context().browser()?.browserType().name() === "chromium") {
+        const pdf = (await page.pdf({ format: "A4" })).toString("latin1");
+        assert.ok(pdf.startsWith("%PDF"), "sai um PDF");
+        assert.strictEqual((pdf.match(/\/Type\s*\/Page[^s]/g) || []).length, 1, "a OS com 3 itens cabe numa folha A4");
+      }
+    } finally { await page.emulateMedia({ media: "screen" }); }
+  });
+
   await conferir("listas compactas", async () => {
     // Em 327px, cada cartão do pátio e das entregues, e cada peça fechada do estoque, cabe em 72px.
     const alturas = async (sel) => page.$$eval(sel, (l) => l.map((c) => Math.round(c.getBoundingClientRect().height)));

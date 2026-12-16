@@ -262,8 +262,14 @@
             ${fechada ? "" : `<button type="button" class="botao-remover" data-remover="${i.id}" aria-label="Tirar ${esc(i.descricao)} do orçamento">${icone("lixeira", 18)}Tirar</button>`}
           </li>`).join("")}</ul>`
       : `<p class="nada">Nenhum item ainda. Ponha as peças e a mão de obra abaixo.</p>`;
+    const folha = o.status === "orcamento" || o.status === "aguardando" ? "Orçamento" : "Ordem de serviço";
+    const dataBr = (iso) => new Date(iso).toLocaleDateString("pt-BR");
     mostrar(`
       <p class="voltar"><a href="#/">${icone("voltar")}Pátio</a></p>
+      <div class="so-impressao" id="folha-cabeca">
+        <p class="folha-marca">Rampa · oficina mecânica</p>
+        <p class="folha-titulo">${folha} nº ${o.id} · aberta em ${dataBr(o.criada_em)}</p>
+      </div>
       <section class="cabeca-os">
         <h1><span class="placa">${icone("carro", 24)}${esc(o.placa_vista)}</span> <span class="numero-os">OS ${o.id}</span></h1>
         <p class="modelo">${esc(o.modelo || "Veículo")}${o.km != null ? ` · ${o.km.toLocaleString("pt-BR")} km` : ""}</p>
@@ -284,6 +290,11 @@
           <div><dt>Mão de obra</dt><dd>${reais(o.servicos)}</dd></div>
           <div class="total"><dt>Total</dt><dd id="total">${reais(o.total)}</dd></div>
         </dl>
+        <div class="so-impressao folha-rodape">
+          <p>${o.status === "orcamento" || o.status === "aguardando" ? "Orçamento válido por 7 dias. Os valores podem mudar se aparecer outro defeito na desmontagem." : `Situação: ${esc(o.status_nome)}${o.pagamento_nome ? ` · pago com ${esc(o.pagamento_nome)}` : ""}.`}</p>
+          <p class="assinatura">Assinatura do cliente</p>
+        </div>
+        ${o.itens.length ? `<button type="button" class="botao botao-claro" id="imprimir">${icone("imprimir")}Imprimir ou salvar em PDF</button>` : ""}
       </section>
       ${fechada ? "" : `
       <form id="form-item" class="formulario" aria-labelledby="titulo-item" novalidate>
@@ -314,6 +325,7 @@
       try { await API.pagar(o.id, b.dataset.pagar); ordem(o.id).catch(falha); }
       catch (e) { const er = document.getElementById("erro-status"); er.textContent = e.message; er.hidden = false; tela.querySelectorAll("[data-pagar]").forEach((x) => { x.disabled = false; }); }
     }));
+    document.getElementById("imprimir")?.addEventListener("click", () => window.print());
     tela.querySelectorAll("[data-status-para]").forEach((b) => b.addEventListener("click", async () => {
       b.disabled = true;
       try { await API.mudarStatus(o.id, b.dataset.statusPara); ordem(o.id).catch(falha); }

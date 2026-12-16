@@ -1,0 +1,141 @@
+diff --git a/docs/backlog.md b/docs/backlog.md
+index 1a035ec..e937918 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -23,7 +23,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ 
+ ## Prioridade média
+ 
+-- [ ] (produto) OS e orçamento pra imprimir ou salvar em PDF (folha de impressão do navegador, sem serviço de fora). Serve: tarefa 2. Pronto quando: e2e confere a folha de impressão com itens e total (impressao-os).
++- [x] (2026-12-16, commit da rodada 16) (produto) OS e orçamento pra imprimir ou salvar em PDF (folha de impressão do navegador, sem serviço de fora). Serve: tarefa 2. Pronto quando: e2e confere a folha de impressão com itens e total (impressao-os).
+ - [ ] Desfazer a remoção de um item do orçamento (toque errado com a mão suja). Pronto quando: e2e "desfaz remoção de item".
+ 
+ ## Prioridade baixa
+diff --git a/docs/capacidades.json b/docs/capacidades.json
+index c36e42c..6c13231 100644
+--- a/docs/capacidades.json
++++ b/docs/capacidades.json
+@@ -251,11 +251,12 @@
+       "problema": "O cliente quer o papel com o valor e a assinatura",
+       "apps_com": 8,
+       "reclamada": 0,
+-      "estado": "falta",
++      "estado": "tem",
+       "fontes": [
+         "una",
+         "actana"
+-      ]
++      ],
++      "prova": "folha de impressão"
+     },
+     {
+       "id": "nota-fiscal",
+diff --git a/public/app.js b/public/app.js
+index 1cb7a0d..59cbfd0 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -262,8 +262,14 @@
+             ${fechada ? "" : `<button type="button" class="botao-remover" data-remover="${i.id}" aria-label="Tirar ${esc(i.descricao)} do orçamento">${icone("lixeira", 18)}Tirar</button>`}
+           </li>`).join("")}</ul>`
+       : `<p class="nada">Nenhum item ainda. Ponha as peças e a mão de obra abaixo.</p>`;
++    const folha = o.status === "orcamento" || o.status === "aguardando" ? "Orçamento" : "Ordem de serviço";
++    const dataBr = (iso) => new Date(iso).toLocaleDateString("pt-BR");
+     mostrar(`
+       <p class="voltar"><a href="#/">${icone("voltar")}Pátio</a></p>
++      <div class="so-impressao" id="folha-cabeca">
++        <p class="folha-marca">Rampa · oficina mecânica</p>
++        <p class="folha-titulo">${folha} nº ${o.id} · aberta em ${dataBr(o.criada_em)}</p>
++      </div>
+       <section class="cabeca-os">
+         <h1><span class="placa">${icone("carro", 24)}${esc(o.placa_vista)}</span> <span class="numero-os">OS ${o.id}</span></h1>
+         <p class="modelo">${esc(o.modelo || "Veículo")}${o.km != null ? ` · ${o.km.toLocaleString("pt-BR")} km` : ""}</p>
+@@ -284,6 +290,11 @@
+           <div><dt>Mão de obra</dt><dd>${reais(o.servicos)}</dd></div>
+           <div class="total"><dt>Total</dt><dd id="total">${reais(o.total)}</dd></div>
+         </dl>
++        <div class="so-impressao folha-rodape">
++          <p>${o.status === "orcamento" || o.status === "aguardando" ? "Orçamento válido por 7 dias. Os valores podem mudar se aparecer outro defeito na desmontagem." : `Situação: ${esc(o.status_nome)}${o.pagamento_nome ? ` · pago com ${esc(o.pagamento_nome)}` : ""}.`}</p>
++          <p class="assinatura">Assinatura do cliente</p>
++        </div>
++        ${o.itens.length ? `<button type="button" class="botao botao-claro" id="imprimir">${icone("imprimir")}Imprimir ou salvar em PDF</button>` : ""}
+       </section>
+       ${fechada ? "" : `
+       <form id="form-item" class="formulario" aria-labelledby="titulo-item" novalidate>
+@@ -314,6 +325,7 @@
+       try { await API.pagar(o.id, b.dataset.pagar); ordem(o.id).catch(falha); }
+       catch (e) { const er = document.getElementById("erro-status"); er.textContent = e.message; er.hidden = false; tela.querySelectorAll("[data-pagar]").forEach((x) => { x.disabled = false; }); }
+     }));
++    document.getElementById("imprimir")?.addEventListener("click", () => window.print());
+     tela.querySelectorAll("[data-status-para]").forEach((b) => b.addEventListener("click", async () => {
+       b.disabled = true;
+       try { await API.mudarStatus(o.id, b.dataset.statusPara); ordem(o.id).catch(falha); }
+diff --git a/public/estilo.css b/public/estilo.css
+index fc6d5f4..59d5e4e 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -174,3 +174,20 @@ h3 { font-size: 16px; line-height: 24px; margin: 16px 0 4px; }
+ .servicos-mes li { display: flex; justify-content: space-between; gap: 8px; }
+ .servicos-mes li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+ .servicos-mes .vezes { font-weight: 700; white-space: nowrap; }
++/* Folha de impressão da OS e do orçamento (imprimir ou salvar em PDF pelo navegador) */
++.so-impressao { display: none; }
++#imprimir { width: 100%; margin-top: 16px; }
++@media print {
++  @page { margin: 16mm; }
++  body { background: #fff; color: #000; font-size: 12pt; }
++  .topo, .voltar, .acoes, .pagar, #erro-status, #ver-historico, #imprimir, #form-item, .botao-remover, .faixa-demo, .do-estoque, .icone { display: none !important; }
++  .so-impressao { display: block; }
++  main { padding: 0; max-width: none; }
++  .folha-marca { font-size: 14pt; font-weight: 700; margin: 0; }
++  .folha-titulo { margin: 0 0 12pt; border-bottom: 1px solid #000; padding-bottom: 8pt; }
++  .cabeca-os, .orcamento { border: 0; padding: 0; background: none; }
++  .itens li { break-inside: avoid; border-color: #999; }
++  .andamento { border: 0; padding: 0; background: none; color: #000; }
++  .assinatura { margin-top: 48pt; border-top: 1px solid #000; width: 60%; padding-top: 4pt; }
++  a { color: #000; text-decoration: none; }
++}
+diff --git a/public/icones.js b/public/icones.js
+index 44593eb..4c6b07d 100644
+--- a/public/icones.js
++++ b/public/icones.js
+@@ -8,6 +8,7 @@
+   "mensagem": "<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\" />",
+   "aprovado": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m16 9-5.5 5.5L8 12\" />",
+   "abrir": "<path d=\"m9 18 6-6-6-6\" />",
++  "imprimir": "<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\" /><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\" /><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\" />",
+   "mais": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />",
+   "lixeira": "<path d=\"M10 11v6\" /><path d=\"M14 11v6\" /><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /><path d=\"M3 6h18\" /><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />",
+   "voltar": "<path d=\"m12 19-7-7 7-7\" /><path d=\"M19 12H5\" />",
+diff --git a/test/e2e.js b/test/e2e.js
+index 9374499..543d7b8 100644
+--- a/test/e2e.js
++++ b/test/e2e.js
+@@ -278,6 +278,28 @@ async function caminhoDaOficina(page, base) {
+     await alvosGrandes(page);
+   });
+ 
++  await conferir("folha de impressão", async () => {
++    await page.evaluate(() => { location.hash = "#/os/2"; });
++    await page.waitForSelector("#imprimir");
++    assert.strictEqual(await page.isVisible("#folha-cabeca"), false, "na tela, o cabeçalho da folha não aparece");
++    await page.evaluate(() => { window.impressoes = 0; window.print = () => { window.impressoes += 1; }; });
++    await page.click("#imprimir");
++    assert.strictEqual(await page.evaluate(() => window.impressoes), 1, "o botão abre a impressão do navegador");
++    await page.emulateMedia({ media: "print" });
++    try {
++      assert.match(await page.textContent(".folha-titulo"), /^(Orçamento|Ordem de serviço) nº 2 · aberta em \d\d\/\d\d\/\d{4}$/);
++      for (const sel of ["#folha-cabeca", ".cabeca-os h1", ".itens li", "#total", ".assinatura"]) assert.ok(await page.isVisible(sel), sel + " sai no papel");
++      for (const sel of [".topo", "#imprimir", "#form-item", ".botao-remover", ".acoes button", ".voltar"])
++        assert.ok(!(await page.$$eval(sel, (l) => l.some((e) => e.offsetParent))), sel + " não sai no papel");
++      assert.match(await page.textContent(".cabeca-os"), /HB20[\s\S]*Carlos Pereira[\s\S]*Revisão dos 90 mil km/);
++      if (page.context().browser()?.browserType().name() === "chromium") {
++        const pdf = (await page.pdf({ format: "A4" })).toString("latin1");
++        assert.ok(pdf.startsWith("%PDF"), "sai um PDF");
++        assert.strictEqual((pdf.match(/\/Type\s*\/Page[^s]/g) || []).length, 1, "a OS com 3 itens cabe numa folha A4");
++      }
++    } finally { await page.emulateMedia({ media: "screen" }); }
++  });
++
+   await conferir("listas compactas", async () => {
+     // Em 327px, cada cartão do pátio e das entregues, e cada peça fechada do estoque, cabe em 72px.
+     const alturas = async (sel) => page.$$eval(sel, (l) => l.map((c) => Math.round(c.getBoundingClientRect().height)));

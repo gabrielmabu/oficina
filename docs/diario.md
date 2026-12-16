@@ -2,6 +2,23 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-16 05:41 — OS e orçamento pra imprimir ou salvar em PDF (Dev + Designer)
+
+- **O que entrou:** na ordem, o botão **Imprimir ou salvar em PDF** abre a impressão do navegador (sem serviço de
+  fora) com uma folha limpa: "Orçamento nº 1 · aberta em 16/12/2026" (ou "Ordem de serviço" depois de aprovada),
+  carro, km, cliente e telefone, relato, itens, totais, a validade do orçamento (7 dias) e a linha da assinatura.
+  Abas, botões e o formulário não saem no papel. A OS de 3 itens cabe numa folha A4.
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/os/1` — toque em "Imprimir ou salvar em PDF".
+- **Prova:** `node loop/cli.js verificar` — tudo verde (31 testes do servidor, 39 conferências no navegador; "folha
+  de impressão" confere o botão, o que sai e o que não sai no papel e gera o PDF de uma folha). Portão PASSA.
+  Impressão da OS virou "tem": essenciais 7 → 8 de 9.
+- **Pego pelo e2e na hora:** a primeira versão pôs o cabeçalho da folha na tela do histórico (o trecho de início das
+  duas telas é igual) e o histórico quebrou com "o is not defined"; a conferência "histórico do veículo pela placa"
+  acusou e foi consertado antes do commit.
+- **Designer:** juiz cego (2 juízes + tira-teima, 3 divergências): 18 → 15 "não atende". Listas compactas **cumpriu
+  em parte** (total ≤15 sim; lista compacta 3 → 1, as Entregues não). Proposta nova: ícones no histórico da placa
+  (`docs/decisoes/2026-12-16-0544-design-historico-com-icones.md`), ícones 1 → 0, juiz 15 → ≤14.
+
 ## 2026-12-16 04:41 — Relatório do mês (Dev + Teste)
 
 - **O que entrou:** na aba Entregues, o mês em números (relógio de Brasília, pela data da entrega): faturado, carros

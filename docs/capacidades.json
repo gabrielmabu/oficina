@@ -251,11 +251,12 @@
       "problema": "O cliente quer o papel com o valor e a assinatura",
       "apps_com": 8,
       "reclamada": 0,
-      "estado": "falta",
+      "estado": "tem",
       "fontes": [
         "una",
         "actana"
-      ]
+      ],
+      "prova": "folha de impressão"
     },
     {
       "id": "nota-fiscal",

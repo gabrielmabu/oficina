@@ -17,3 +17,7 @@ desenho sem medida melhor é aposta.
 **Número que vai mudar:** "lista compacta" de 3 → 0 telas que não atendem; o total do juiz de 18 → 15 ou menos.
 
 Decidido pelo loop — o dono pode trocar em `produto.decidido_pelo_dono`.
+
+**Veredito (2026-12-16, juiz da rodada `2026-12-16-0244-dev`, 2 juízes + tira-teima):** cumpriu em parte. O total do
+juiz caiu de 18 pra 15 (prometido: 15 ou menos) — acertou. "Lista compacta": de 3 telas pra 1 — o Pátio e o Estoque
+passaram; as Entregues não, porque o caixa do dia, quem deve e o relatório do mês vêm antes da lista.

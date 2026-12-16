@@ -3,6 +3,22 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-16 02:44 — Dev + Designer: OS e orçamento pra imprimir ou salvar em PDF
+
+Commit `35396a3 (a rodada sobe no commit seguinte)`
+
+**Implementado**
+
+- Na ordem, o botão Imprimir ou salvar em PDF abre a impressão do navegador com uma folha limpa: o cabeçalho (Orçamento ou Ordem de serviço, o número e a data), o carro, o cliente, o relato, os itens, os totais, a validade do orçamento e a linha da assinatura. Botões, abas e formulário não saem no papel.
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 1358 linhas · maior arquivo lib/oficina.js (462) · 31 testes do servidor · 21 conferências no navegador · 16 rotas (0 sem teste aparente)
+
+**Código:** +56 −3 em 6 arquivo(s) ([o que mudou](2026-12-16-0244-dev/mudancas.diff))
+
+<img src="2026-12-16-0244-dev/2-os.jpg" width="160" alt="Ordem de serviço">
+
 ## 2026-12-16 01:43 — Dev + Teste: Relatório do mês
 
 Commit `c7ce80e (a rodada sobe no commit seguinte)`

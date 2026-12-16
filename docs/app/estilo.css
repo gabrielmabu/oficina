@@ -174,5 +174,22 @@ h3 { font-size: 16px; line-height: 24px; margin: 16px 0 4px; }
 .servicos-mes li { display: flex; justify-content: space-between; gap: 8px; }
 .servicos-mes li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .servicos-mes .vezes { font-weight: 700; white-space: nowrap; }
+/* Folha de impressão da OS e do orçamento (imprimir ou salvar em PDF pelo navegador) */
+.so-impressao { display: none; }
+#imprimir { width: 100%; margin-top: 16px; }
+@media print {
+  @page { margin: 16mm; }
+  body { background: #fff; color: #000; font-size: 12pt; }
+  .topo, .voltar, .acoes, .pagar, #erro-status, #ver-historico, #imprimir, #form-item, .botao-remover, .faixa-demo, .do-estoque, .icone { display: none !important; }
+  .so-impressao { display: block; }
+  main { padding: 0; max-width: none; }
+  .folha-marca { font-size: 14pt; font-weight: 700; margin: 0; }
+  .folha-titulo { margin: 0 0 12pt; border-bottom: 1px solid #000; padding-bottom: 8pt; }
+  .cabeca-os, .orcamento { border: 0; padding: 0; background: none; }
+  .itens li { break-inside: avoid; border-color: #999; }
+  .andamento { border: 0; padding: 0; background: none; color: #000; }
+  .assinatura { margin-top: 48pt; border-top: 1px solid #000; width: 60%; padding-top: 4pt; }
+  a { color: #000; text-decoration: none; }
+}
 
 .faixa-demo { margin: 0; padding: 8px 16px; background: #fff4d6; color: #5c4400; font-size: 14px; text-align: center; }
