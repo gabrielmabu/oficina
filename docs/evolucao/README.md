@@ -3,6 +3,26 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-16 03:42 — Dev + Teste: Ícones no histórico da placa
+
+Commit `4a0a1fd (a rodada sobe no commit seguinte)`
+
+**Identificado**
+
+- Teste: persona Cliente que volta — a mesma placa digitada rio-2a18, outra queixa comprida, sem telefone e sem modelo: o histórico junta as 3 visitas com a nova em cima, o telefone e o modelo de antes ficam, nada rola de lado em 327px. Sem defeito; virou a conferência cliente que volta.
+
+**Implementado**
+
+- No histórico da placa, cada visita ganhou ícones do mesmo conjunto do resto do app: calendário na data e km, a prancheta antes do relato e a chave antes do que foi feito; o cliente tem ícone no cabeçalho.
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 1360 linhas · maior arquivo lib/oficina.js (462) · 31 testes do servidor · 22 conferências no navegador · 16 rotas (0 sem teste aparente)
+
+**Código:** +31 −5 em 4 arquivo(s) ([o que mudou](2026-12-16-0342-dev/mudancas.diff))
+
+<img src="2026-12-16-0342-dev/5-historico.jpg" width="160" alt="Histórico da placa">
+
 ## 2026-12-16 02:44 — Dev + Designer: OS e orçamento pra imprimir ou salvar em PDF
 
 Commit `35396a3 (a rodada sobe no commit seguinte)`

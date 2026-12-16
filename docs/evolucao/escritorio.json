@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-16T05:46:21.710Z",
+  "atualizado": "2026-12-16T06:42:50.604Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,8 +19,9 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 15,
+      "rodadas": 16,
       "pastas": [
+        "2026-12-16-0342-dev",
         "2026-12-16-0244-dev",
         "2026-12-16-0143-dev",
         "2026-12-16-0042-dev",
@@ -38,9 +39,9 @@
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "OS e orçamento pra imprimir ou salvar em PDF",
-        "data": "2026-12-16T05:44:45.557Z",
-        "pasta": "2026-12-16-0244-dev",
+        "titulo": "Ícones no histórico da placa",
+        "data": "2026-12-16T06:42:42.432Z",
+        "pasta": "2026-12-16-0342-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -48,8 +49,9 @@
     {
       "papel": "Teste",
       "faz": "Tenta quebrar o que a rodada mudou e abre defeito com o passo a passo.",
-      "rodadas": 6,
+      "rodadas": 7,
       "pastas": [
+        "2026-12-16-0342-dev",
         "2026-12-16-0143-dev",
         "2026-12-15-2143-dev",
         "2026-12-15-1943-dev",
@@ -58,9 +60,9 @@
         "2026-12-15-1455-dev"
       ],
       "ultima": {
-        "titulo": "Relatório do mês",
-        "data": "2026-12-16T04:43:57.421Z",
-        "pasta": "2026-12-16-0143-dev",
+        "titulo": "Ícones no histórico da placa",
+        "data": "2026-12-16T06:42:42.432Z",
+        "pasta": "2026-12-16-0342-dev",
         "print": "1-patio.jpg"
       },
       "placar": null

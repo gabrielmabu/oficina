@@ -170,6 +170,9 @@ async function caminhoDaOficina(page, base) {
     const cartoes = await page.$$eval(".historico .cartao", (l) => l.map((c) => c.textContent));
     assert.match(cartoes[0], /Aguardando aprovação/);
     assert.match(cartoes[1], /38\.950 km[\s\S]*Entregue[\s\S]*Revisão dos 40 mil km[\s\S]*Filtro de óleo/);
+    const icones = await page.$$eval(".historico .cartao", (l) => l.map((c) => [...c.querySelectorAll("svg.icone")].map((i) => i.getAttribute("class").replace("icone icone-", ""))));
+    assert.deepStrictEqual(icones[1], ["calendario", "relato", "mao_de_obra"], "data, relato e o que foi feito com ícone");
+    assert.ok(await page.$(".cabeca-os .icone-cliente"), "o cliente com ícone no cabeçalho");
     await semRolagemLateral(page);
     await alvosGrandes(page);
     await page.click(".historico li:first-child .cartao");
@@ -177,6 +180,27 @@ async function caminhoDaOficina(page, base) {
     assert.match(await page.textContent(".cabeca-os h1"), /RIO2A18/);
     await page.click("#ver-historico");
     await page.waitForSelector(".historico .cartao");
+  });
+
+  await conferir("cliente que volta", async () => {
+    // Mesma placa digitada com traço e minúscula, outra queixa, sem telefone e sem modelo: o histórico junta tudo e o
+    // telefone antigo fica.
+    await page.evaluate(() => { location.hash = "#/nova"; });
+    await page.waitForSelector("#form-nova");
+    await page.fill("#placa", "rio-2a18");
+    await page.fill("#nome", "Mariana Souza");
+    await page.fill("#queixa", "Troca de óleo e filtro, " + "barulho estranho ".repeat(20));
+    await page.click("#form-nova button[type=submit]");
+    await page.waitForSelector(".cabeca-os");
+    assert.match(await page.textContent(".cabeca-os"), /Onix 1\.0 2021[\s\S]*Mariana Souza · \(21\) 98765-4321/, "modelo e telefone de antes ficam");
+    await page.click("#ver-historico");
+    await page.waitForSelector(".historico .cartao");
+    assert.match(await page.textContent("#resumo-historico"), /3 visitas/);
+    const primeira = await page.textContent(".historico li:first-child .cartao");
+    assert.match(primeira, /Em orçamento[\s\S]*Troca de óleo e filtro/, "a visita nova vem primeiro");
+    assert.ok(await page.$(".historico li:first-child .icone-relato"));
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
   });
 
   await conferir("vê as OS entregues", async () => {

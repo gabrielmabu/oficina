@@ -174,16 +174,17 @@
       <p class="voltar"><a href="#/">${icone("voltar")}Pátio</a></p>
       <section class="cabeca-os">
         <h1><span class="placa">${icone("carro", 24)}${esc(h.placa_vista)}</span></h1>
-        <p class="modelo">${esc(h.modelo || "Veículo")} · ${esc(h.cliente)}</p>
+        <p class="modelo">${esc(h.modelo || "Veículo")}</p>
+        <p class="com-icone">${icone("cliente")}${esc(h.cliente)}</p>
         <p id="resumo-historico">${h.ordens.length} ${h.ordens.length === 1 ? "visita" : "visitas"} · ${reais(h.gasto_total)} no total</p>
       </section>
       <h2>Histórico</h2>
       <ul class="cartoes historico">${h.ordens.map((o) => `
         <li><a class="cartao" href="#/os/${o.id}">
-          <span class="linha1"><strong>${data(o.criada_em)}${o.km != null ? ` · ${o.km.toLocaleString("pt-BR")} km` : ""}</strong><span class="valor">${o.total ? reais(o.total) : "sem orçamento"}</span></span>
+          <span class="linha1"><strong class="com-icone">${icone("calendario", 18)}${data(o.criada_em)}${o.km != null ? ` · ${o.km.toLocaleString("pt-BR")} km` : ""}</strong><span class="valor">${o.total ? reais(o.total) : "sem orçamento"}</span></span>
           <span class="modelo">OS ${o.id} · ${esc(o.status_nome)}</span>
-          <span class="queixa">${esc(o.queixa)}</span>
-          ${o.itens.length ? `<span class="feito">${esc(o.itens.map((i) => i.descricao).join(" · "))}</span>` : ""}
+          <span class="queixa com-icone">${icone("relato", 18)}${esc(o.queixa)}</span>
+          ${o.itens.length ? `<span class="feito com-icone">${icone("mao_de_obra", 18)}${esc(o.itens.map((i) => i.descricao).join(" · "))}</span>` : ""}
         </a></li>`).join("")}</ul>`, "Histórico " + h.placa_vista);
   }
 

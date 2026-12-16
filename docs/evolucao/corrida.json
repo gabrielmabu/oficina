@@ -1,30 +1,27 @@
 {
  "eventos": [
   {
-   "hora": "2026-12-16T05:41:37.008Z",
+   "hora": "2026-12-16T06:41:39.675Z",
    "tipo": "inicio"
   },
   {
-   "hora": "2026-12-16T05:41:41.068Z",
+   "hora": "2026-12-16T06:41:45.546Z",
    "tipo": "rodada",
    "entrega": "dev",
-   "apoio": "designer",
-   "item": "(produto) OS e orçamento pra imprimir",
-   "rodada": 1
-  },
-  {
-   "hora": "2026-12-16T05:46:58.172Z",
-   "tipo": "fim_rodada",
-   "rodada": 1
-  },
-  {
-   "hora": "2026-12-16T05:46:58.279Z",
-   "tipo": "fim",
-   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "apoio": "teste",
+   "item": "(design) Ícones no histórico da placa",
    "rodada": 1
   }
  ],
  "anteriores": [
+  {
+   "id": "2026-12-16T05:41:37.008Z",
+   "inicio": "2026-12-16T05:41:37.008Z",
+   "fim": "2026-12-16T05:46:58.279Z",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodadas": 1,
+   "tokens": null
+  },
   {
    "id": "2026-12-16T04:41:43.706Z",
    "inicio": "2026-12-16T04:41:43.706Z",
@@ -56,16 +53,8 @@
    "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
    "rodadas": 1,
    "tokens": null
-  },
-  {
-   "id": "2026-12-16T00:41:44.327Z",
-   "inicio": "2026-12-16T00:41:44.327Z",
-   "fim": "2026-12-16T00:43:25.685Z",
-   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
-   "rodadas": 1,
-   "tokens": null
   }
  ],
- "id": "2026-12-16T05:41:37.008Z",
- "atualizado": "2026-12-16T05:46:58.279Z"
+ "id": "2026-12-16T06:41:39.675Z",
+ "atualizado": "2026-12-16T06:41:45.546Z"
 }

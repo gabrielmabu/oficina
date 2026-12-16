@@ -2,6 +2,19 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-16 06:41 — Ícones no histórico da placa (Dev + Teste)
+
+- **O que entrou:** no histórico da placa, cada visita tem ícones do mesmo conjunto do app (Lucide, ISC): calendário
+  na data e km, a prancheta antes do relato e a chave antes do que foi feito; o cliente ganhou ícone no cabeçalho.
+  Era a única tela só de texto (proposta do designer: ícones no Histórico 1 → 0, juiz 15 → ≤14; o veredito sai na
+  próxima rodada com o juiz).
+- **Pra ver:** `https://gabrielmabu.github.io/oficina/app/#/placa/RIO2A18`
+- **Prova:** `node loop/cli.js verificar` — tudo verde (31 testes do servidor, 41 conferências no navegador; o
+  histórico confere os 3 ícones de cada visita). Portão PASSA.
+- **Teste (persona Cliente que volta):** a mesma placa digitada "rio-2a18", outra queixa comprida, sem telefone e
+  sem modelo — o histórico junta as 3 visitas com a nova em cima, o telefone e o modelo de antes ficam, nada rola de
+  lado em 327px. Sem defeito; virou a conferência "cliente que volta".
+
 ## 2026-12-16 05:41 — OS e orçamento pra imprimir ou salvar em PDF (Dev + Designer)
 
 - **O que entrou:** na ordem, o botão **Imprimir ou salvar em PDF** abre a impressão do navegador (sem serviço de
