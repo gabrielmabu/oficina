@@ -1,0 +1,98 @@
+{
+  "porque": "O curioso: emoji, aspas, nome de 90 letras e HTML no relato — guarda como texto, corta no limite, não quebra",
+  "passos": [
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os",
+        "corpo": {
+          "placa": "XYZ9K88",
+          "nome": "Ana \"Turbo\" 🚗 da Silva da Silva da Silva da Silva da Silva da Silva da Silva da Silva da Silva da Silva ",
+          "queixa": "<script>alert('oi')</script> barulho   no\n\nmotor",
+          "modelo": "<b>Fusca</b>"
+        }
+      },
+      "guardar": {
+        "os": "id"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 9,
+          "codigo": "‹ignorado›",
+          "aprovada_em": null,
+          "estoque_baixado": 0,
+          "pagamento": null,
+          "pago_em": null,
+          "queixa": "<script>alert('oi')</script> barulho no motor",
+          "km": null,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "XYZ9K88",
+          "modelo": "<b>Fusca</b>",
+          "cliente": "Ana \"Turbo\" 🚗 da Silva da Silva da Silva da Silva da Silva da Silva da Silva da",
+          "telefone": "",
+          "placa_vista": "XYZ9K88",
+          "status_nome": "Em orçamento",
+          "itens": [],
+          "pecas": 0,
+          "servicos": 0,
+          "total": 0,
+          "pagamento_nome": null,
+          "entrada": {
+            "combustivel": null,
+            "combustivel_nome": null,
+            "avarias": ""
+          },
+          "fotos": [],
+          "link_aprovacao": null,
+          "whatsapp_orcamento": null,
+          "whatsapp_pronto": null
+        }
+      }
+    },
+    {
+      "api": {
+        "url": "/api/os/{os}"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 9,
+          "codigo": "‹ignorado›",
+          "aprovada_em": null,
+          "estoque_baixado": 0,
+          "pagamento": null,
+          "pago_em": null,
+          "queixa": "<script>alert('oi')</script> barulho no motor",
+          "km": null,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "XYZ9K88",
+          "modelo": "<b>Fusca</b>",
+          "cliente": "Ana \"Turbo\" 🚗 da Silva da Silva da Silva da Silva da Silva da Silva da Silva da",
+          "telefone": "",
+          "placa_vista": "XYZ9K88",
+          "status_nome": "Em orçamento",
+          "itens": [],
+          "pecas": 0,
+          "servicos": 0,
+          "total": 0,
+          "pagamento_nome": null,
+          "entrada": {
+            "combustivel": null,
+            "combustivel_nome": null,
+            "avarias": ""
+          },
+          "fotos": [],
+          "link_aprovacao": null,
+          "whatsapp_orcamento": null,
+          "whatsapp_pronto": null
+        }
+      }
+    }
+  ],
+  "congelado_em": "2026-12-16"
+}

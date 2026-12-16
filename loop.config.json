@@ -114,6 +114,10 @@
     {
       "comando": "npm run e2e",
       "verde": "tudo certo"
+    },
+    {
+      "comando": "node loop/cli.js repetir",
+      "verde": "^nada mexeu$"
     }
   ],
   "app": {
@@ -327,5 +331,14 @@
       "Agenda": "painel-operador"
     },
     "acabamento": "acabamento-visual"
+  },
+  "congelar": {
+    "pasta": "test/congelados",
+    "ignorar": [
+      "criada_em",
+      "atualizada_em",
+      "codigo"
+    ],
+    "_ignorar": "mudam a cada execução (a hora; o codigo da OS é sorteado): o campo tem que existir, o valor não entra na comparação"
   }
 }

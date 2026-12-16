@@ -1,0 +1,216 @@
+{
+  "porque": "Cliente que volta: a mesma placa com outra queixa e o telefone em branco — não perde o telefone que já tinha, e a OS antiga continua lá",
+  "passos": [
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os",
+        "corpo": {
+          "placa": "rio 2a18",
+          "nome": "Mariana Souza",
+          "telefone": "",
+          "queixa": "Pneu traseiro murchando"
+        }
+      },
+      "guardar": {
+        "os": "id"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 9,
+          "codigo": "‹ignorado›",
+          "aprovada_em": null,
+          "estoque_baixado": 0,
+          "pagamento": null,
+          "pago_em": null,
+          "queixa": "Pneu traseiro murchando",
+          "km": null,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "RIO2A18",
+          "modelo": "Onix 1.0 2021",
+          "cliente": "Mariana Souza",
+          "telefone": "21987654321",
+          "placa_vista": "RIO2A18",
+          "status_nome": "Em orçamento",
+          "itens": [],
+          "pecas": 0,
+          "servicos": 0,
+          "total": 0,
+          "pagamento_nome": null,
+          "entrada": {
+            "combustivel": null,
+            "combustivel_nome": null,
+            "avarias": ""
+          },
+          "fotos": [],
+          "link_aprovacao": null,
+          "whatsapp_orcamento": null,
+          "whatsapp_pronto": null
+        }
+      }
+    },
+    {
+      "api": {
+        "url": "/api/os/1"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 1,
+          "codigo": "‹ignorado›",
+          "aprovada_em": null,
+          "estoque_baixado": 0,
+          "pagamento": null,
+          "pago_em": null,
+          "queixa": "Barulho no freio dianteiro ao parar",
+          "km": 48210,
+          "status": "aguardando",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "RIO2A18",
+          "modelo": "Onix 1.0 2021",
+          "cliente": "Mariana Souza",
+          "telefone": "21987654321",
+          "placa_vista": "RIO2A18",
+          "status_nome": "Aguardando aprovação",
+          "itens": [
+            {
+              "id": 1,
+              "tipo": "peca",
+              "descricao": "Pastilha de freio dianteira (jogo)",
+              "qtd": 1,
+              "valor_centavos": 18990,
+              "peca_id": null,
+              "subtotal": 18990
+            },
+            {
+              "id": 2,
+              "tipo": "peca",
+              "descricao": "Fluido de freio DOT 4 500ml",
+              "qtd": 1,
+              "valor_centavos": 4200,
+              "peca_id": null,
+              "subtotal": 4200
+            },
+            {
+              "id": 3,
+              "tipo": "servico",
+              "descricao": "Troca das pastilhas e sangria",
+              "qtd": 1,
+              "valor_centavos": 15000,
+              "peca_id": null,
+              "subtotal": 15000
+            }
+          ],
+          "pecas": 23190,
+          "servicos": 15000,
+          "total": 38190,
+          "pagamento_nome": null,
+          "entrada": {
+            "combustivel": null,
+            "combustivel_nome": null,
+            "avarias": ""
+          },
+          "fotos": [],
+          "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+          "whatsapp_orcamento": "https://wa.me/5521987654321?text=Ol%C3%A1%2C%20Mariana!%20Segue%20o%20or%C3%A7amento%20do%20Onix%201.0%202021%20(placa%20RIO2A18)%2C%20OS%201%3A%0A%0A%E2%80%A2%20Pastilha%20de%20freio%20dianteira%20(jogo)%3A%201%20%C3%97%20R%24%20189%2C90%20%3D%20R%24%20189%2C90%0A%E2%80%A2%20Fluido%20de%20freio%20DOT%204%20500ml%3A%201%20%C3%97%20R%24%2042%2C00%20%3D%20R%24%2042%2C00%0A%E2%80%A2%20Troca%20das%20pastilhas%20e%20sangria%3A%201%20%C3%97%20R%24%20150%2C00%20%3D%20R%24%20150%2C00%0A%0APe%C3%A7as%3A%20R%24%20231%2C90%0AM%C3%A3o%20de%20obra%3A%20R%24%20150%2C00%0A*Total%3A%20R%24%20381%2C90*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+          "whatsapp_pronto": null
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os",
+        "corpo": {
+          "placa": "RIO2A18",
+          "nome": "Mariana S. Costa",
+          "telefone": "21 91111-2222",
+          "modelo": "Onix Plus 1.0 2021",
+          "queixa": "Revisão"
+        }
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 10,
+          "codigo": "‹ignorado›",
+          "aprovada_em": null,
+          "estoque_baixado": 0,
+          "pagamento": null,
+          "pago_em": null,
+          "queixa": "Revisão",
+          "km": null,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "RIO2A18",
+          "modelo": "Onix Plus 1.0 2021",
+          "cliente": "Mariana S. Costa",
+          "telefone": "21911112222",
+          "placa_vista": "RIO2A18",
+          "status_nome": "Em orçamento",
+          "itens": [],
+          "pecas": 0,
+          "servicos": 0,
+          "total": 0,
+          "pagamento_nome": null,
+          "entrada": {
+            "combustivel": null,
+            "combustivel_nome": null,
+            "avarias": ""
+          },
+          "fotos": [],
+          "link_aprovacao": null,
+          "whatsapp_orcamento": null,
+          "whatsapp_pronto": null
+        }
+      }
+    },
+    {
+      "api": {
+        "url": "/api/os/{os}"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 9,
+          "codigo": "‹ignorado›",
+          "aprovada_em": null,
+          "estoque_baixado": 0,
+          "pagamento": null,
+          "pago_em": null,
+          "queixa": "Pneu traseiro murchando",
+          "km": null,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "RIO2A18",
+          "modelo": "Onix Plus 1.0 2021",
+          "cliente": "Mariana S. Costa",
+          "telefone": "21911112222",
+          "placa_vista": "RIO2A18",
+          "status_nome": "Em orçamento",
+          "itens": [],
+          "pecas": 0,
+          "servicos": 0,
+          "total": 0,
+          "pagamento_nome": null,
+          "entrada": {
+            "combustivel": null,
+            "combustivel_nome": null,
+            "avarias": ""
+          },
+          "fotos": [],
+          "link_aprovacao": null,
+          "whatsapp_orcamento": null,
+          "whatsapp_pronto": null
+        }
+      }
+    }
+  ],
+  "congelado_em": "2026-12-16"
+}

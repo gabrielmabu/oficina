@@ -25,6 +25,16 @@ test("ordem sem placa válida, nome ou relato volta frase inteira", async (t) =>
   }
 });
 
+test("quilometragem sem número nenhum volta frase inteira, não vira 0 km", async (t) => {
+  const s = await subir(); t.after(s.fechar);
+  for (const km of ["muito", "-", "km"]) {
+    const r = await s.pedir("POST", "/api/os", { ...NOVA, km });
+    assert.strictEqual(r.status, 400, `km "${km}" abriu a ordem`);
+    assert.match(r.dados.erro, /quilometragem precisa ser um número/);
+  }
+  assert.strictEqual((await s.pedir("GET", "/api/os")).dados.abertas, 0);
+});
+
 test("mesma placa volta reaproveita o veículo e o cliente", async (t) => {
   const s = await subir(); t.after(s.fechar);
   await s.pedir("POST", "/api/os", NOVA);

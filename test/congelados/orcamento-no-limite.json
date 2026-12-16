@@ -1,0 +1,542 @@
+{
+  "porque": "Orçamento no limite: vírgula e ponto no valor, 1,5 hora de mão de obra, item de R$ 10.000 — o total tem que fechar em centavos",
+  "passos": [
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os",
+        "corpo": {
+          "placa": "abc-1234",
+          "nome": "Rita Gomes",
+          "telefone": "(11) 97777-6666",
+          "modelo": "Corolla 2.0 2018",
+          "km": "120.500",
+          "queixa": "Câmbio automático dando tranco"
+        }
+      },
+      "guardar": {
+        "os": "id"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 9,
+          "codigo": "‹ignorado›",
+          "aprovada_em": null,
+          "estoque_baixado": 0,
+          "pagamento": null,
+          "pago_em": null,
+          "queixa": "Câmbio automático dando tranco",
+          "km": 120500,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "ABC1234",
+          "modelo": "Corolla 2.0 2018",
+          "cliente": "Rita Gomes",
+          "telefone": "11977776666",
+          "placa_vista": "ABC-1234",
+          "status_nome": "Em orçamento",
+          "itens": [],
+          "pecas": 0,
+          "servicos": 0,
+          "total": 0,
+          "pagamento_nome": null,
+          "entrada": {
+            "combustivel": null,
+            "combustivel_nome": null,
+            "avarias": ""
+          },
+          "fotos": [],
+          "link_aprovacao": null,
+          "whatsapp_orcamento": null,
+          "whatsapp_pronto": null
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os/{os}/itens",
+        "corpo": {
+          "tipo": "servico",
+          "descricao": "Diagnóstico do câmbio",
+          "qtd": "1,5",
+          "valor": "180,00"
+        }
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 9,
+          "codigo": "‹ignorado›",
+          "aprovada_em": null,
+          "estoque_baixado": 0,
+          "pagamento": null,
+          "pago_em": null,
+          "queixa": "Câmbio automático dando tranco",
+          "km": 120500,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "ABC1234",
+          "modelo": "Corolla 2.0 2018",
+          "cliente": "Rita Gomes",
+          "telefone": "11977776666",
+          "placa_vista": "ABC-1234",
+          "status_nome": "Em orçamento",
+          "itens": [
+            {
+              "id": 17,
+              "tipo": "servico",
+              "descricao": "Diagnóstico do câmbio",
+              "qtd": 1.5,
+              "valor_centavos": 18000,
+              "peca_id": null,
+              "subtotal": 27000
+            }
+          ],
+          "pecas": 0,
+          "servicos": 27000,
+          "total": 27000,
+          "pagamento_nome": null,
+          "entrada": {
+            "combustivel": null,
+            "combustivel_nome": null,
+            "avarias": ""
+          },
+          "fotos": [],
+          "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%209%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%0APe%C3%A7as%3A%20R%24%200%2C00%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%20270%2C00*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+          "whatsapp_pronto": null
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os/{os}/itens",
+        "corpo": {
+          "tipo": "peca",
+          "descricao": "Fluido ATF (litro)",
+          "qtd": "4",
+          "valor": "89,9"
+        }
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 9,
+          "codigo": "‹ignorado›",
+          "aprovada_em": null,
+          "estoque_baixado": 0,
+          "pagamento": null,
+          "pago_em": null,
+          "queixa": "Câmbio automático dando tranco",
+          "km": 120500,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "ABC1234",
+          "modelo": "Corolla 2.0 2018",
+          "cliente": "Rita Gomes",
+          "telefone": "11977776666",
+          "placa_vista": "ABC-1234",
+          "status_nome": "Em orçamento",
+          "itens": [
+            {
+              "id": 17,
+              "tipo": "servico",
+              "descricao": "Diagnóstico do câmbio",
+              "qtd": 1.5,
+              "valor_centavos": 18000,
+              "peca_id": null,
+              "subtotal": 27000
+            },
+            {
+              "id": 18,
+              "tipo": "peca",
+              "descricao": "Fluido ATF (litro)",
+              "qtd": 4,
+              "valor_centavos": 8990,
+              "peca_id": null,
+              "subtotal": 35960
+            }
+          ],
+          "pecas": 35960,
+          "servicos": 27000,
+          "total": 62960,
+          "pagamento_nome": null,
+          "entrada": {
+            "combustivel": null,
+            "combustivel_nome": null,
+            "avarias": ""
+          },
+          "fotos": [],
+          "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%209%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%0APe%C3%A7as%3A%20R%24%20359%2C60%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%20629%2C60*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+          "whatsapp_pronto": null
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os/{os}/itens",
+        "corpo": {
+          "tipo": "peca",
+          "descricao": "Corpo de válvulas recondicionado",
+          "qtd": 1,
+          "valor": "R$ 10.000,00"
+        }
+      },
+      "guardar": {
+        "item_caro": "itens.2.id"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 9,
+          "codigo": "‹ignorado›",
+          "aprovada_em": null,
+          "estoque_baixado": 0,
+          "pagamento": null,
+          "pago_em": null,
+          "queixa": "Câmbio automático dando tranco",
+          "km": 120500,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "ABC1234",
+          "modelo": "Corolla 2.0 2018",
+          "cliente": "Rita Gomes",
+          "telefone": "11977776666",
+          "placa_vista": "ABC-1234",
+          "status_nome": "Em orçamento",
+          "itens": [
+            {
+              "id": 17,
+              "tipo": "servico",
+              "descricao": "Diagnóstico do câmbio",
+              "qtd": 1.5,
+              "valor_centavos": 18000,
+              "peca_id": null,
+              "subtotal": 27000
+            },
+            {
+              "id": 18,
+              "tipo": "peca",
+              "descricao": "Fluido ATF (litro)",
+              "qtd": 4,
+              "valor_centavos": 8990,
+              "peca_id": null,
+              "subtotal": 35960
+            },
+            {
+              "id": 19,
+              "tipo": "peca",
+              "descricao": "Corpo de válvulas recondicionado",
+              "qtd": 1,
+              "valor_centavos": 1000000,
+              "peca_id": null,
+              "subtotal": 1000000
+            }
+          ],
+          "pecas": 1035960,
+          "servicos": 27000,
+          "total": 1062960,
+          "pagamento_nome": null,
+          "entrada": {
+            "combustivel": null,
+            "combustivel_nome": null,
+            "avarias": ""
+          },
+          "fotos": [],
+          "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%209%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%E2%80%A2%20Corpo%20de%20v%C3%A1lvulas%20recondicionado%3A%201%20%C3%97%20R%24%2010.000%2C00%20%3D%20R%24%2010.000%2C00%0A%0APe%C3%A7as%3A%20R%24%2010.359%2C60%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%2010.629%2C60*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+          "whatsapp_pronto": null
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "DELETE",
+        "url": "/api/os/{os}/itens/{item_caro}"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 9,
+          "codigo": "‹ignorado›",
+          "aprovada_em": null,
+          "estoque_baixado": 0,
+          "pagamento": null,
+          "pago_em": null,
+          "queixa": "Câmbio automático dando tranco",
+          "km": 120500,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "ABC1234",
+          "modelo": "Corolla 2.0 2018",
+          "cliente": "Rita Gomes",
+          "telefone": "11977776666",
+          "placa_vista": "ABC-1234",
+          "status_nome": "Em orçamento",
+          "itens": [
+            {
+              "id": 17,
+              "tipo": "servico",
+              "descricao": "Diagnóstico do câmbio",
+              "qtd": 1.5,
+              "valor_centavos": 18000,
+              "peca_id": null,
+              "subtotal": 27000
+            },
+            {
+              "id": 18,
+              "tipo": "peca",
+              "descricao": "Fluido ATF (litro)",
+              "qtd": 4,
+              "valor_centavos": 8990,
+              "peca_id": null,
+              "subtotal": 35960
+            }
+          ],
+          "pecas": 35960,
+          "servicos": 27000,
+          "total": 62960,
+          "pagamento_nome": null,
+          "entrada": {
+            "combustivel": null,
+            "combustivel_nome": null,
+            "avarias": ""
+          },
+          "fotos": [],
+          "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%209%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%0APe%C3%A7as%3A%20R%24%20359%2C60%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%20629%2C60*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+          "whatsapp_pronto": null
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os/{os}/itens",
+        "corpo": {
+          "tipo": "peca",
+          "descricao": "Corpo de válvulas recondicionado",
+          "qtd": 1,
+          "valor": "1.234,50"
+        }
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 9,
+          "codigo": "‹ignorado›",
+          "aprovada_em": null,
+          "estoque_baixado": 0,
+          "pagamento": null,
+          "pago_em": null,
+          "queixa": "Câmbio automático dando tranco",
+          "km": 120500,
+          "status": "orcamento",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "ABC1234",
+          "modelo": "Corolla 2.0 2018",
+          "cliente": "Rita Gomes",
+          "telefone": "11977776666",
+          "placa_vista": "ABC-1234",
+          "status_nome": "Em orçamento",
+          "itens": [
+            {
+              "id": 17,
+              "tipo": "servico",
+              "descricao": "Diagnóstico do câmbio",
+              "qtd": 1.5,
+              "valor_centavos": 18000,
+              "peca_id": null,
+              "subtotal": 27000
+            },
+            {
+              "id": 18,
+              "tipo": "peca",
+              "descricao": "Fluido ATF (litro)",
+              "qtd": 4,
+              "valor_centavos": 8990,
+              "peca_id": null,
+              "subtotal": 35960
+            },
+            {
+              "id": 19,
+              "tipo": "peca",
+              "descricao": "Corpo de válvulas recondicionado",
+              "qtd": 1,
+              "valor_centavos": 123450,
+              "peca_id": null,
+              "subtotal": 123450
+            }
+          ],
+          "pecas": 159410,
+          "servicos": 27000,
+          "total": 186410,
+          "pagamento_nome": null,
+          "entrada": {
+            "combustivel": null,
+            "combustivel_nome": null,
+            "avarias": ""
+          },
+          "fotos": [],
+          "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%209%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%E2%80%A2%20Corpo%20de%20v%C3%A1lvulas%20recondicionado%3A%201%20%C3%97%20R%24%201.234%2C50%20%3D%20R%24%201.234%2C50%0A%0APe%C3%A7as%3A%20R%24%201.594%2C10%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%201.864%2C10*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+          "whatsapp_pronto": null
+        }
+      }
+    },
+    {
+      "api": {
+        "metodo": "POST",
+        "url": "/api/os/{os}/status",
+        "corpo": {
+          "status": "aguardando"
+        }
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 9,
+          "codigo": "‹ignorado›",
+          "aprovada_em": null,
+          "estoque_baixado": 0,
+          "pagamento": null,
+          "pago_em": null,
+          "queixa": "Câmbio automático dando tranco",
+          "km": 120500,
+          "status": "aguardando",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "ABC1234",
+          "modelo": "Corolla 2.0 2018",
+          "cliente": "Rita Gomes",
+          "telefone": "11977776666",
+          "placa_vista": "ABC-1234",
+          "status_nome": "Aguardando aprovação",
+          "itens": [
+            {
+              "id": 17,
+              "tipo": "servico",
+              "descricao": "Diagnóstico do câmbio",
+              "qtd": 1.5,
+              "valor_centavos": 18000,
+              "peca_id": null,
+              "subtotal": 27000
+            },
+            {
+              "id": 18,
+              "tipo": "peca",
+              "descricao": "Fluido ATF (litro)",
+              "qtd": 4,
+              "valor_centavos": 8990,
+              "peca_id": null,
+              "subtotal": 35960
+            },
+            {
+              "id": 19,
+              "tipo": "peca",
+              "descricao": "Corpo de válvulas recondicionado",
+              "qtd": 1,
+              "valor_centavos": 123450,
+              "peca_id": null,
+              "subtotal": 123450
+            }
+          ],
+          "pecas": 159410,
+          "servicos": 27000,
+          "total": 186410,
+          "pagamento_nome": null,
+          "entrada": {
+            "combustivel": null,
+            "combustivel_nome": null,
+            "avarias": ""
+          },
+          "fotos": [],
+          "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%209%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%E2%80%A2%20Corpo%20de%20v%C3%A1lvulas%20recondicionado%3A%201%20%C3%97%20R%24%201.234%2C50%20%3D%20R%24%201.234%2C50%0A%0APe%C3%A7as%3A%20R%24%201.594%2C10%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%201.864%2C10*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+          "whatsapp_pronto": null
+        }
+      }
+    },
+    {
+      "api": {
+        "url": "/api/os/{os}"
+      },
+      "resposta": {
+        "status": 200,
+        "corpo": {
+          "id": 9,
+          "codigo": "‹ignorado›",
+          "aprovada_em": null,
+          "estoque_baixado": 0,
+          "pagamento": null,
+          "pago_em": null,
+          "queixa": "Câmbio automático dando tranco",
+          "km": 120500,
+          "status": "aguardando",
+          "criada_em": "‹ignorado›",
+          "atualizada_em": "‹ignorado›",
+          "placa": "ABC1234",
+          "modelo": "Corolla 2.0 2018",
+          "cliente": "Rita Gomes",
+          "telefone": "11977776666",
+          "placa_vista": "ABC-1234",
+          "status_nome": "Aguardando aprovação",
+          "itens": [
+            {
+              "id": 17,
+              "tipo": "servico",
+              "descricao": "Diagnóstico do câmbio",
+              "qtd": 1.5,
+              "valor_centavos": 18000,
+              "peca_id": null,
+              "subtotal": 27000
+            },
+            {
+              "id": 18,
+              "tipo": "peca",
+              "descricao": "Fluido ATF (litro)",
+              "qtd": 4,
+              "valor_centavos": 8990,
+              "peca_id": null,
+              "subtotal": 35960
+            },
+            {
+              "id": 19,
+              "tipo": "peca",
+              "descricao": "Corpo de válvulas recondicionado",
+              "qtd": 1,
+              "valor_centavos": 123450,
+              "peca_id": null,
+              "subtotal": 123450
+            }
+          ],
+          "pecas": 159410,
+          "servicos": 27000,
+          "total": 186410,
+          "pagamento_nome": null,
+          "entrada": {
+            "combustivel": null,
+            "combustivel_nome": null,
+            "avarias": ""
+          },
+          "fotos": [],
+          "link_aprovacao": "{base}/aprovar.html?c=‹ignorado›",
+          "whatsapp_orcamento": "https://wa.me/5511977776666?text=Ol%C3%A1%2C%20Rita!%20Segue%20o%20or%C3%A7amento%20do%20Corolla%202.0%202018%20(placa%20ABC-1234)%2C%20OS%209%3A%0A%0A%E2%80%A2%20Diagn%C3%B3stico%20do%20c%C3%A2mbio%3A%201%2C5%20%C3%97%20R%24%20180%2C00%20%3D%20R%24%20270%2C00%0A%E2%80%A2%20Fluido%20ATF%20(litro)%3A%204%20%C3%97%20R%24%2089%2C90%20%3D%20R%24%20359%2C60%0A%E2%80%A2%20Corpo%20de%20v%C3%A1lvulas%20recondicionado%3A%201%20%C3%97%20R%24%201.234%2C50%20%3D%20R%24%201.234%2C50%0A%0APe%C3%A7as%3A%20R%24%201.594%2C10%0AM%C3%A3o%20de%20obra%3A%20R%24%20270%2C00%0A*Total%3A%20R%24%201.864%2C10*%0A%0APra%20aprovar%2C%20toque%20aqui%3A%20{base}%2Faprovar.html%3Fc%3D‹ignorado›",
+          "whatsapp_pronto": null
+        }
+      }
+    }
+  ],
+  "congelado_em": "2026-12-16"
+}
