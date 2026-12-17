@@ -7,7 +7,7 @@ Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, li
 - **Feito:** na OS, o campo Mecânico (depois do andamento e dos botões), com a lista dos nomes já usados (o mais usado primeiro; dá pra acertar depois de entregue). No relatório do mês, "Produção por mecânico": a mão de obra (peça não entra) e os carros de cada um; sem mecânico marcado vai por último. Rotas `POST /api/os/:id/mecanico` e `GET /api/mecanicos`. `comissao-mecanico` virou "parcial" com a prova "produção por mecânico"; a comissão em % foi pra Prioridade média.
 - **Dev:** o primeiro print mostrou o exemplo do campo cortado ("Nome de quer") e o campo no meio do fluxo; o e2e agora mede se o exemplo cabe (falhava: 144px num campo de 105px) e a posição.
 - **Designer:** o juiz cego foi preparado, mas a rodada parou antes do veredito: **o dono pediu pausa no projeto**. A tarefa de hora em hora foi desligada.
-- **Prova:** `verificar` verde (43 testes do servidor, 53 conferências), `docs/evolucao/2026-12-17-1544-dev`.
+- **Prova:** `verificar` verde (42 testes do servidor, 53 conferências), `docs/evolucao/2026-12-17-1544-dev`.
 
 ## 2026-12-16 — rodada 24: Hora da revisão pelos km (Dev + Produto)
 
