@@ -11,6 +11,17 @@
    "apoio": "designer",
    "item": "(produto) Produção por mecânico — primeiro pedaço",
    "rodada": 1
+  },
+  {
+   "hora": "2026-12-17T18:46:09.174Z",
+   "tipo": "fim_rodada",
+   "rodada": 1
+  },
+  {
+   "hora": "2026-12-17T18:46:09.244Z",
+   "tipo": "fim",
+   "motivo": "pausa pedida pelo dono: projeto pausado; a tarefa de hora em hora foi desligada",
+   "rodada": 1
   }
  ],
  "anteriores": [
@@ -56,5 +67,5 @@
   }
  ],
  "id": "2026-12-17T18:41:48.256Z",
- "atualizado": "2026-12-17T18:41:50.047Z"
+ "atualizado": "2026-12-17T18:46:09.244Z"
 }
