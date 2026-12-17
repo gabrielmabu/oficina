@@ -3,6 +3,22 @@
 Uma seção por rodada, a mais nova em cima: o que foi identificado, o que foi implementado e os prints
 das telas principais naquela versão. No app: `/evolucao`. Gerado por `npm run evolucao` — não edite à mão.
 
+## 2026-12-17 15:44 — Dev + Designer: Produção por mecânico: quem fez o serviço e quanto cada um produziu no mês
+
+Commit `fa82ede (a rodada sobe no commit seguinte)`
+
+**Implementado**
+
+- Na OS, o campo Mecânico depois do andamento (com a lista dos nomes já usados, o mais usado primeiro; vale acertar depois de entregue). No relatório do mês, Produção por mecânico: a mão de obra (peça não entra) e os carros de cada um, sem mecânico marcado por último. Rotas POST /api/os/:id/mecanico e GET /api/mecanicos; teste da rota e e2e produção por mecânico (que agora mede se o exemplo do campo cabe: o primeiro print mostrou 'Nome de quer').
+
+**Design (régua: Material Design 3):** 0 problemas de acessibilidade (0 graves, 0 de contraste) · 0 alvos de toque pequenos · 0 textos cortados · 0 telas rolando de lado · 0 tamanhos de letra fora da escala · 2 espaços fora da grade
+
+**Saúde do código:** 3434 linhas · maior arquivo lib/oficina.js (418) · 42 testes do servidor · 28 conferências no navegador · 26 rotas (0 sem teste aparente)
+
+**Código:** +366 −19 em 22 arquivo(s) ([o que mudou](2026-12-17-1544-dev/mudancas.diff))
+
+<img src="2026-12-17-1544-dev/2-os.jpg" width="160" alt="Ordem de serviço"> <img src="2026-12-17-1544-dev/5-historico.jpg" width="160" alt="Histórico da placa"> <img src="2026-12-17-1544-dev/6-entregues.jpg" width="160" alt="Entregues"> <img src="2026-12-17-1544-dev/8-agenda.jpg" width="160" alt="Agenda">
+
 ## 2026-12-16 10:44 — Dev + Produto: Hora da revisão pelos km: a média de cada carro avisa a troca de óleo
 
 Commit `50a2523 (a rodada sobe no commit seguinte)`

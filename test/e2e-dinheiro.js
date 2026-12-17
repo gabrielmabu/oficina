@@ -128,4 +128,41 @@ module.exports = async function (page, base) {
     await page.waitForFunction((t) => document.querySelector("#t-mes").textContent === t, este);
   });
 
+
+  await conferir("produção por mecânico", async () => {
+    const linhas = () => page.$$eval(".producao-mes li", (l) => Object.fromEntries(l.map((li) => [li.children[0].textContent, li.children[1].textContent])));
+    await page.evaluate(() => { location.hash = "#/entregues"; });
+    await page.waitForSelector(".producao-mes");
+    const antes = await linhas();
+    assert.match(antes.Marcos, /^R\$\s?[\d.,]+ · \d+ carros?$/);
+    assert.match(await page.textContent("#relatorio-mes"), /Só a mão de obra: peça não entra\./);
+    // A Strada entregue foi do Marcos; na OS, troca pro Toninho escolhendo da lista dos nomes já usados.
+    await page.click(".cartao:has-text('KLM7B90')");
+    await page.waitForSelector("#form-mecanico");
+    assert.strictEqual(await page.inputValue("#mecanico"), "Marcos");
+    // O texto de exemplo do campo cabe inteiro (no print saiu "Nome de quer").
+    const [cabe, largura] = await page.$eval("#mecanico", (e) => {
+      const cs = getComputedStyle(e), c = document.createElement("canvas").getContext("2d");
+      c.font = `${cs.fontSize} ${cs.fontFamily}`;
+      return [c.measureText(e.placeholder).width, e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)];
+    });
+    assert.ok(cabe <= largura, `o exemplo do campo Mecânico tem ${Math.round(cabe)}px e o campo ${Math.round(largura)}px`);
+    // Fica depois do andamento e dos botões, não no meio deles.
+    assert.ok(await page.$eval("#form-mecanico", (f) => !!(document.querySelector(".andamento").compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING)));
+    assert.deepStrictEqual((await page.$$eval("#lista-mecanicos option", (l) => l.map((o) => o.value))).sort(), ["Marcos", "Toninho"]);
+    await semRolagemLateral(page);
+    await alvosGrandes(page);
+    await page.fill("#mecanico", "Toninho");
+    await page.click("#form-mecanico button");
+    await page.waitForFunction(() => document.activeElement && document.activeElement.id === "mecanico");
+    assert.strictEqual(await page.inputValue("#mecanico"), "Toninho", "guardou e o campo continua com o nome");
+    await page.evaluate(() => { location.hash = "#/entregues"; });
+    await page.waitForSelector(".producao-mes");
+    const depois = await linhas();
+    const carros = (t) => (t ? Number(/· (\d+) carros?$/.exec(t)[1]) : 0);
+    assert.strictEqual(carros(depois.Toninho), carros(antes.Toninho) + 1, "o Toninho ganhou a Strada");
+    assert.strictEqual(carros(depois.Marcos), carros(antes.Marcos) - 1, "e o Marcos perdeu");
+    await semRolagemLateral(page);
+  });
+
 };

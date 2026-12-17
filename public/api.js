@@ -32,6 +32,8 @@
     cadastrarPeca: (d) => chamar("POST", "/api/estoque", d),
     ajustarEstoque: (id, delta) => chamar("POST", "/api/estoque/" + id + "/ajuste", { delta }),
     entrada: (id, d) => chamar("POST", "/api/os/" + id + "/entrada", d),
+    mecanico: (id, nome) => chamar("POST", "/api/os/" + id + "/mecanico", { mecanico: nome }),
+    mecanicos: () => chamar("GET", "/api/mecanicos"),
     porFoto: (id, imagem) => chamar("POST", "/api/os/" + id + "/fotos", { imagem }),
     tirarFoto: (id, foto) => chamar("DELETE", "/api/os/" + id + "/fotos/" + foto),
     pagar: (id, forma) => chamar("POST", "/api/os/" + id + "/pagamento", { forma }),

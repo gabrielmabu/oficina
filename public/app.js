@@ -169,6 +169,16 @@
     c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
     return c.toDataURL("image/jpeg", 0.7);
   }
+  function ligarMecanico(o) {
+    const form = document.getElementById("form-mecanico");
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const botao = form.querySelector("button");
+      botao.disabled = true;
+      try { await API.mecanico(o.id, form.elements.mecanico.value); await ordem(o.id); document.getElementById("mecanico").focus(); }
+      catch (e) { const er = document.getElementById("erro-mecanico"); er.textContent = e.message; er.hidden = false; botao.disabled = false; }
+    });
+  }
   function ligarEntrada(o) {
     const form = document.getElementById("form-entrada");
     if (!form) return;
@@ -204,7 +214,7 @@
   // O último item tirado do orçamento, pra desfazer o toque errado (vale enquanto se está na mesma ordem).
   let tirado = null;
   async function ordem(id) {
-    const o = await API.obter(id);
+    const [o, nomes] = await Promise.all([API.obter(id), API.mecanicos()]);
     if (tirado && tirado.os !== o.id) tirado = null;
     const estoque = o.status === "entregue" ? { pecas: [] } : await API.estoque();
     const fechada = o.status === "entregue";
@@ -235,6 +245,13 @@
         <div class="acoes">${o.whatsapp_pronto ? `<a class="botao botao-cheio" id="whats-pronto" href="${esc(o.whatsapp_pronto)}" target="_blank" rel="noopener">${icone("mensagem")}Avisar que está pronto pelo WhatsApp</a>` : ""}${o.whatsapp_orcamento ? `<a class="botao botao-cheio" id="whats-orcamento" href="${esc(o.whatsapp_orcamento)}" target="_blank" rel="noopener">${icone("mensagem")}Mandar orçamento pelo WhatsApp</a>` : ""}${PROXIMO[o.status].map((p) => `<button type="button" class="botao ${p.claro || o.whatsapp_orcamento || o.whatsapp_pronto ? "botao-claro" : "botao-cheio"}" data-status-para="${p.para}">${esc(p.texto)}</button>`).join("")}</div>
         ${pagamento(o)}
         <p id="erro-status" class="erro" role="alert" hidden></p>
+        <form id="form-mecanico" class="mecanico" novalidate>
+          <label for="mecanico">Mecânico <span class="obrig">(quem fez o serviço)</span></label>
+          <span class="campo-e-botao"><input id="mecanico" name="mecanico" list="lista-mecanicos" maxlength="60" autocomplete="off" value="${esc(o.mecanico || "")}" placeholder="Nome">
+            <button class="botao botao-claro" type="submit">Guardar</button></span>
+          <datalist id="lista-mecanicos">${nomes.map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>
+          <p id="erro-mecanico" class="erro" role="alert" hidden></p>
+        </form>
       </section>
       ${entradaDoVeiculo(o, fechada)}
       <section class="orcamento" aria-labelledby="titulo-orc">
@@ -283,6 +300,7 @@
     }));
     document.getElementById("imprimir")?.addEventListener("click", () => window.print());
     ligarEntrada(o);
+    ligarMecanico(o);
     tela.querySelectorAll("[data-status-para]").forEach((b) => b.addEventListener("click", async () => {
       b.disabled = true;
       try { await API.mudarStatus(o.id, b.dataset.statusPara); ordem(o.id).catch(falha); }

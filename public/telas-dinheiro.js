@@ -23,6 +23,9 @@
         </dl>
         <h3>Serviços que mais saíram</h3>
         ${lista("servicos-mes", rel.mes.servicos, "Nenhum serviço entregue neste mês.", (x) => `${x.vezes}×`)}
+        <h3>Produção por mecânico</h3>
+        ${rel.mes.por_mecanico.length ? `<ul class="ranking producao-mes">${rel.mes.por_mecanico.map((p) => `<li><span>${p.nome ? esc(p.nome) : "<em>Sem mecânico marcado</em>"}</span><span class="vezes">${reais(p.mao_de_obra)} · ${p.carros} ${p.carros === 1 ? "carro" : "carros"}</span></li>`).join("")}</ul>
+          <p class="dica-mes">Só a mão de obra: peça não entra.</p>` : `<p class="modelo">Nenhum carro entregue neste mês.</p>`}
         <h3>Peças que mais saíram</h3>
         ${lista("pecas-mes", rel.mes.pecas, "Nenhuma peça entregue neste mês.", (x) => `${qtdVista(x.qtd)} un.`)}
       </section>`;

@@ -1,0 +1,943 @@
+diff --git a/docs/app/api.js b/docs/app/api.js
+index 2578eb8..5fbe291 100644
+--- a/docs/app/api.js
++++ b/docs/app/api.js
+@@ -273,7 +273,18 @@ else if (typeof exports === 'object'){
+       const chave = (a, m) => { const d = new Date(Date.UTC(a, m, 1)); return d.toISOString().slice(0, 7); };
+       const inicio = (a, m) => new Date(Date.UTC(a, m, 1, 3)).toISOString();
+       const doMes = (a, m) => {
+-        const ids = db.all("SELECT id FROM ordens WHERE status = 'entregue' AND atualizada_em >= ? AND atualizada_em < ?", [inicio(a, m), inicio(a, m + 1)]).map((l) => l.id);
++        const ordens = db.all("SELECT id, mecanico FROM ordens WHERE status = 'entregue' AND atualizada_em >= ? AND atualizada_em < ?", [inicio(a, m), inicio(a, m + 1)]);
++        const ids = ordens.map((l) => l.id);
++        // A produção de cada mecânico: a mão de obra (só serviço; peça não entra) e os carros que ele fez.
++        const producao = new Map();
++        for (const o of ordens) {
++          const nome = o.mecanico ? o.mecanico.trim() : null;
++          const k = nome ? nome.toLocaleLowerCase("pt-BR") : "";
++          const p = producao.get(k) || { nome, carros: 0, mao_de_obra: 0 };
++          p.carros += 1;
++          p.mao_de_obra += totais(o.id).servicos;
++          producao.set(k, p);
++        }
+         const faturado = ids.reduce((s, id) => s + totais(id).total, 0);
+         const servicos = new Map(), pecas = new Map();
+         for (const id of ids)
+@@ -290,6 +301,8 @@ else if (typeof exports === 'object'){
+         return { nome, carros: ids.length, faturado, ticket_medio: ids.length ? Math.round(faturado / ids.length) : 0,
+           servicos: [...servicos.values()].sort((x, y) => y.vezes - x.vezes || y.total - x.total || x.descricao.localeCompare(y.descricao, "pt-BR")).slice(0, 5),
+           // Peça conta pela quantidade que saiu (4 litros de óleo valem 4), não pelo número de OS.
++          // Sem mecânico marcado vai por último, pra lembrar de marcar.
++          por_mecanico: [...producao.values()].sort((x, y) => (x.nome == null) - (y.nome == null) || y.mao_de_obra - x.mao_de_obra || String(x.nome).localeCompare(String(y.nome), "pt-BR")),
+           pecas: [...pecas.values()].sort((x, y) => y.qtd - x.qtd || y.total - x.total || x.descricao.localeCompare(y.descricao, "pt-BR")).slice(0, 5) };
+       };
+       return { mes: { chave: chave(ano, mes), ...doMes(ano, mes) }, anterior: { chave: chave(ano, mes - 1), ...doMes(ano, mes - 1) },
+@@ -311,7 +324,7 @@ else if (typeof exports === 'object'){
+ })(typeof self !== "undefined" ? self : this, function () {
+   "use strict";
+ 
+-  function semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar }) {
++  function semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar, definirMecanico }) {
+     if (db.get("SELECT COUNT(*) AS n FROM ordens", []).n > 0) return;
+     const os1 = abrir({ placa: "RIO2A18", modelo: "Onix 1.0 2021", nome: "Mariana Souza", telefone: "21987654321", km: 48210, queixa: "Barulho no freio dianteiro ao parar" });
+     adicionarItem(os1.id, { tipo: "peca", descricao: "Pastilha de freio dianteira (jogo)", qtd: 1, valor: "189,90" });
+@@ -327,6 +340,7 @@ else if (typeof exports === 'object'){
+     registrarEntrada(os2.id, { combustivel: "1/2", avarias: "Risco no para-choque traseiro e calota dianteira esquerda trincada" });
+     abrir({ placa: "GHI-4521", modelo: "Gol 1.6 2014", nome: "Joana Lima", telefone: "31999887766", km: 152300, queixa: "Luz da injeção acesa e motor falhando" });
+     const os4 = abrir({ placa: "KLM7B90", modelo: "Strada 1.4 2020", nome: "Pedro Alves", telefone: "41988776655", km: 67000, queixa: "Ar-condicionado sem gelar" });
++    definirMecanico(os4.id, "Marcos");
+     adicionarItem(os4.id, { tipo: "servico", descricao: "Higienização e carga de gás", qtd: 1, valor: "220,00" });
+     mudarStatus(os4.id, "pronto");
+     // Uma visita antiga do Onix, já entregue, pra o histórico da placa ter o que mostrar.
+@@ -342,6 +356,7 @@ else if (typeof exports === 'object'){
+       cadastrarPeca({ nome, quantidade, minimo, preco });
+     // E uma entregue anteontem, pra a aba Entregues não começar vazia.
+     const recente = abrir({ placa: "PQR5C67", modelo: "Argo 1.3 2022", nome: "Lúcia Ramos", telefone: "61977665544", km: 31200, queixa: "Troca de pneus dianteiros" });
++    definirMecanico(recente.id, "Toninho");
+     adicionarItem(recente.id, { tipo: "peca", descricao: "Pneu 175/65 R14", qtd: 2, valor: "389,00" });
+     adicionarItem(recente.id, { tipo: "servico", descricao: "Montagem, balanceamento e alinhamento", qtd: 1, valor: "120,00" });
+     mudarStatus(recente.id, "pronto");
+@@ -350,6 +365,7 @@ else if (typeof exports === 'object'){
+     db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ?, pago_em = ? WHERE id = ?", [anteontem, anteontem, anteontem, recente.id]);
+     // Um fiado de 12 dias atrás, pra a lista de quem está devendo, e um pago hoje no dinheiro, pra o caixa do dia.
+     const fiado = abrir({ placa: "STU8D90", modelo: "Corolla 2.0 2018", nome: "Roberto Dias", telefone: "71966554433", km: 102400, queixa: "Troca da correia dentada" });
++    definirMecanico(fiado.id, "Marcos");
+     adicionarItem(fiado.id, { tipo: "peca", descricao: "Kit correia dentada", qtd: 1, valor: "290,00" });
+     adicionarItem(fiado.id, { tipo: "servico", descricao: "Troca da correia", qtd: 1, valor: "190,00" });
+     mudarStatus(fiado.id, "pronto");
+@@ -357,6 +373,7 @@ else if (typeof exports === 'object'){
+     const dias12 = new Date(relogio().getTime() - 12 * 864e5).toISOString();
+     db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [dias12, dias12, fiado.id]);
+     const hoje = abrir({ placa: "VWX2F34", modelo: "Ka 1.0 2017", nome: "Sônia Melo", telefone: "81955443322", km: 88000, queixa: "Farol queimado" });
++    definirMecanico(hoje.id, "Toninho");
+     adicionarItem(hoje.id, { tipo: "peca", descricao: "Lâmpada H4", qtd: 1, valor: "45,00" });
+     adicionarItem(hoje.id, { tipo: "servico", descricao: "Troca da lâmpada", qtd: 1, valor: "50,00" });
+     mudarStatus(hoje.id, "pronto");
+@@ -651,6 +668,7 @@ else if (typeof exports === 'object'){
+     // A entrada do veículo: combustível, o que ele já tinha de risco ou avaria, e as fotos de quando chegou.
+     if (!colunas.includes("entrada_combustivel")) db.exec("ALTER TABLE ordens ADD COLUMN entrada_combustivel TEXT");
+     if (!colunas.includes("entrada_avarias")) db.exec("ALTER TABLE ordens ADD COLUMN entrada_avarias TEXT");
++    if (!colunas.includes("mecanico")) db.exec("ALTER TABLE ordens ADD COLUMN mecanico TEXT");
+     db.exec("CREATE TABLE IF NOT EXISTS fotos (id INTEGER PRIMARY KEY, ordem_id INTEGER NOT NULL REFERENCES ordens(id), imagem TEXT NOT NULL, criada_em TEXT NOT NULL)");
+     if (!db.all("PRAGMA table_info(itens)", []).some((c) => c.name === "peca_id")) db.exec("ALTER TABLE itens ADD COLUMN peca_id INTEGER REFERENCES pecas(id)");
+     const agora = () => relogio().toISOString();
+@@ -666,7 +684,7 @@ else if (typeof exports === 'object'){
+ 
+     function obter(id) {
+       const o = db.get(
+-        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.pago_em, o.entrada_combustivel, o.entrada_avarias, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
++        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.pago_em, o.entrada_combustivel, o.entrada_avarias, o.mecanico, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
+            FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id WHERE o.id = ?`, [Number(id)]);
+       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
+       const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos, peca_id FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
+@@ -846,6 +864,24 @@ else if (typeof exports === 'object'){
+       db.run("UPDATE ordens SET entrada_combustivel = ?, entrada_avarias = ? WHERE id = ?", [combustivel, texto(d.avarias, 500), o.id]);
+       return obter(o.id);
+     }
++    // Quem fez o serviço: o nome do mecânico (vazio tira). Vale mesmo depois de entregue, pra acertar o relatório.
++    function definirMecanico(id, nome) {
++      const o = obter(id);
++      const limpo = texto(nome, 60) || null;
++      db.run("UPDATE ordens SET mecanico = ? WHERE id = ?", [limpo, o.id]);
++      return obter(o.id);
++    }
++    // Os nomes já usados, o mais usado primeiro (sem repetir maiúscula/minúscula; vale a grafia mais nova), pra virar opção.
++    function mecanicos() {
++      const vistos = new Map();
++      for (const l of db.all("SELECT mecanico FROM ordens WHERE mecanico IS NOT NULL ORDER BY id DESC", [])) {
++        const k = l.mecanico.toLocaleLowerCase("pt-BR");
++        const v = vistos.get(k) || { nome: l.mecanico, vezes: 0 };
++        v.vezes += 1;
++        vistos.set(k, v);
++      }
++      return [...vistos.values()].sort((x, y) => y.vezes - x.vezes || x.nome.localeCompare(y.nome, "pt-BR")).map((v) => v.nome);
++    }
+     function adicionarFoto(id, imagem) {
+       const o = obter(id);
+       if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: não dá mais pra pôr foto.");
+@@ -904,9 +940,9 @@ else if (typeof exports === 'object'){
+     // Os dados de exemplo (o pátio de um dia comum) moram em lib/exemplo.js.
+     // A agenda (lib/agenda.js): quem vem quando; quando o carro chega, abre a OS por aqui.
+     const { agendar, agenda, chegou, desmarcar, lembretes } = Agenda.criar({ db, relogio, ErroOficina, primeiroNome, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp });
+-    const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar });
++    const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar, definirMecanico });
+ 
+-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, lembretes, semear };
++    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, lembretes, definirMecanico, mecanicos, semear };
+   }
+ 
+   return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, mensagemCobranca, enfeitar };
+@@ -954,6 +990,8 @@ else if (typeof exports === 'object'){
+     ajustarEstoque: chamar((o, id, d) => o.ajustarEstoque(id, d)),
+     pagar: chamar((o, id, f) => comLinks(o.registrarPagamento(id, f))),
+     entrada: chamar((o, id, d) => comLinks(o.registrarEntrada(id, d))),
++    mecanico: chamar((o, id, nome) => comLinks(o.definirMecanico(id, nome))),
++    mecanicos: chamar((o) => o.mecanicos()),
+     porFoto: chamar((o, id, img) => comLinks(o.adicionarFoto(id, img))),
+     tirarFoto: chamar((o, id, f) => comLinks(o.removerFoto(id, f))),
+     verAprovacao: chamar((o, c) => o.verAprovacao(c)),
+diff --git a/docs/app/app.js b/docs/app/app.js
+index 91f6d38..f3ff55a 100644
+--- a/docs/app/app.js
++++ b/docs/app/app.js
+@@ -169,6 +169,16 @@
+     c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+     return c.toDataURL("image/jpeg", 0.7);
+   }
++  function ligarMecanico(o) {
++    const form = document.getElementById("form-mecanico");
++    form.addEventListener("submit", async (ev) => {
++      ev.preventDefault();
++      const botao = form.querySelector("button");
++      botao.disabled = true;
++      try { await API.mecanico(o.id, form.elements.mecanico.value); await ordem(o.id); document.getElementById("mecanico").focus(); }
++      catch (e) { const er = document.getElementById("erro-mecanico"); er.textContent = e.message; er.hidden = false; botao.disabled = false; }
++    });
++  }
+   function ligarEntrada(o) {
+     const form = document.getElementById("form-entrada");
+     if (!form) return;
+@@ -204,7 +214,7 @@
+   // O último item tirado do orçamento, pra desfazer o toque errado (vale enquanto se está na mesma ordem).
+   let tirado = null;
+   async function ordem(id) {
+-    const o = await API.obter(id);
++    const [o, nomes] = await Promise.all([API.obter(id), API.mecanicos()]);
+     if (tirado && tirado.os !== o.id) tirado = null;
+     const estoque = o.status === "entregue" ? { pecas: [] } : await API.estoque();
+     const fechada = o.status === "entregue";
+@@ -230,6 +240,13 @@
+         <p><a class="link-historico" id="ver-historico" href="#/placa/${esc(o.placa)}">Ver histórico do veículo</a></p>
+         <p>${esc(o.cliente)}${o.telefone ? ` · <a href="tel:${esc(o.telefone)}">${esc(telVisto(o.telefone))}</a>` : ""}</p>
+         <p class="queixa">${icone("relato")}<strong>Relato:</strong> ${esc(o.queixa)}</p>
++        <form id="form-mecanico" class="mecanico" novalidate>
++          <label for="mecanico">Mecânico <span class="obrig">(quem fez o serviço)</span></label>
++          <span class="campo-e-botao"><input id="mecanico" name="mecanico" list="lista-mecanicos" maxlength="60" autocomplete="off" value="${esc(o.mecanico || "")}" placeholder="Nome de quem fez">
++            <button class="botao botao-claro" type="submit">Guardar</button></span>
++          <datalist id="lista-mecanicos">${nomes.map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>
++          <p id="erro-mecanico" class="erro" role="alert" hidden></p>
++        </form>
+         <p class="andamento" data-status="${o.status}">${esc(o.status_nome)}</p>
+         ${o.aprovada_em ? `<p class="aprovado" id="aprovado-em">${icone("aprovado")}Aprovado pelo cliente pelo link em ${esc(new Date(o.aprovada_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</p>` : ""}
+         <div class="acoes">${o.whatsapp_pronto ? `<a class="botao botao-cheio" id="whats-pronto" href="${esc(o.whatsapp_pronto)}" target="_blank" rel="noopener">${icone("mensagem")}Avisar que está pronto pelo WhatsApp</a>` : ""}${o.whatsapp_orcamento ? `<a class="botao botao-cheio" id="whats-orcamento" href="${esc(o.whatsapp_orcamento)}" target="_blank" rel="noopener">${icone("mensagem")}Mandar orçamento pelo WhatsApp</a>` : ""}${PROXIMO[o.status].map((p) => `<button type="button" class="botao ${p.claro || o.whatsapp_orcamento || o.whatsapp_pronto ? "botao-claro" : "botao-cheio"}" data-status-para="${p.para}">${esc(p.texto)}</button>`).join("")}</div>
+@@ -283,6 +300,7 @@
+     }));
+     document.getElementById("imprimir")?.addEventListener("click", () => window.print());
+     ligarEntrada(o);
++    ligarMecanico(o);
+     tela.querySelectorAll("[data-status-para]").forEach((b) => b.addEventListener("click", async () => {
+       b.disabled = true;
+       try { await API.mudarStatus(o.id, b.dataset.statusPara); ordem(o.id).catch(falha); }
+diff --git a/docs/app/estilo.css b/docs/app/estilo.css
+index 14a55d0..6170024 100644
+--- a/docs/app/estilo.css
++++ b/docs/app/estilo.css
+@@ -233,4 +233,11 @@ section.entrada { padding: 8px 12px; }
+ .lembrete .meses { margin-left: auto; white-space: nowrap; color: var(--suave, #4a5563); }
+ .horario .modelo, .lembrete .modelo { overflow-wrap: anywhere; }
+ 
++/* O mecânico na OS: campo e botão na mesma linha. */
++.mecanico { display: grid; gap: 4px; margin: 8px 0; }
++.campo-e-botao { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
++.campo-e-botao input { min-width: 0; }
++.dica-mes { margin: 4px 0 0; color: var(--suave); font-size: 14px; }
++.producao-mes { list-style: none; padding-left: 0; }
++
+ .faixa-demo { margin: 0; padding: 8px 16px; background: #fff4d6; color: #5c4400; font-size: 14px; text-align: center; }
+diff --git a/docs/app/telas-dinheiro.js b/docs/app/telas-dinheiro.js
+index d8508f1..96f0dfc 100644
+--- a/docs/app/telas-dinheiro.js
++++ b/docs/app/telas-dinheiro.js
+@@ -23,6 +23,9 @@
+         </dl>
+         <h3>Serviços que mais saíram</h3>
+         ${lista("servicos-mes", rel.mes.servicos, "Nenhum serviço entregue neste mês.", (x) => `${x.vezes}×`)}
++        <h3>Produção por mecânico</h3>
++        ${rel.mes.por_mecanico.length ? `<ul class="ranking producao-mes">${rel.mes.por_mecanico.map((p) => `<li><span>${p.nome ? esc(p.nome) : "<em>Sem mecânico marcado</em>"}</span><span class="vezes">${reais(p.mao_de_obra)} · ${p.carros} ${p.carros === 1 ? "carro" : "carros"}</span></li>`).join("")}</ul>
++          <p class="dica-mes">Só a mão de obra: peça não entra.</p>` : `<p class="modelo">Nenhum carro entregue neste mês.</p>`}
+         <h3>Peças que mais saíram</h3>
+         ${lista("pecas-mes", rel.mes.pecas, "Nenhuma peça entregue neste mês.", (x) => `${qtdVista(x.qtd)} un.`)}
+       </section>`;
+diff --git a/docs/backlog.md b/docs/backlog.md
+index bf570a0..3557a68 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -6,7 +6,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ 
+ ## Prioridade alta
+ 
+-- [ ] (produto) Produção por mecânico — primeiro pedaço: na OS, escolher quem fez o serviço (o nome digitado uma vez vira opção nas próximas), e no relatório do mês a mão de obra e os carros de cada mecânico. Serve: tarefa 3. Pronto quando: teste da rota (OS com mecânico, relatório somando por mecânico, só serviço — peça não entra) e e2e "produção por mecânico"; aí comissao-mecanico vira "parcial" no capacidades.json com essa prova (a comissão em % fica pro segundo pedaço).
++- [x] (2026-12-17, commit da rodada 25) (produto) Produção por mecânico — primeiro pedaço: na OS, escolher quem fez o serviço (o nome digitado uma vez vira opção nas próximas), e no relatório do mês a mão de obra e os carros de cada mecânico. Serve: tarefa 3. Pronto quando: teste da rota (OS com mecânico, relatório somando por mecânico, só serviço — peça não entra) e e2e "produção por mecânico"; aí comissao-mecanico vira "parcial" no capacidades.json com essa prova (a comissão em % fica pro segundo pedaço).
+ - [x] (2026-12-16, commit da rodada 23; a regra dos 6 meses — os 10 mil km viraram o segundo pedaço) (produto) Lembrete de revisão — primeiro pedaço: lista dos carros cuja última visita entregue passou de 6 meses (ou 10 mil km, pela troca de óleo), com o botão "Lembrar pelo WhatsApp" e "marcar na agenda". Serve: tarefa 4. Pronto quando: teste da rota e e2e "lembrete de revisão"; aí lembrete-revisao vira "tem" no capacidades.json com essa prova.
+ - [x] (2026-12-16, commit da rodada 21) (arquitetura) Dividir antes dos 600: `test/api.test.js` em os/dinheiro/estoque, `public/app.js` em app + telas-dinheiro, o caixa e o relatório de `lib/oficina.js` em `lib/dinheiro.js` — sem mudar comportamento — ver `docs/decisoes/2026-12-16-0941-dividir-antes-dos-600.md`. Pronto quando: maior arquivo ≤400 linhas, nenhum acima de 500, e os mesmos testes verdes (34 + 47).
+ - [x] (2026-12-16, commit da rodada 19) (produto) Relatório do mês — segundo pedaço: escolher outro mês (voltar e avançar) e ver as 5 peças que mais saíram, além dos serviços. Serve: tarefa 3. Pronto quando: teste da rota com o mês escolhido e e2e "relatório de outro mês"; aí relatorios vira "tem" no capacidades.json com essa prova.
+@@ -28,6 +28,7 @@ cadastro ou decisão do dono — a linha diz o quê).
+ 
+ ## Prioridade média
+ 
++- [ ] (produto) Produção por mecânico — segundo pedaço: a comissão de cada mecânico em % da mão de obra (o dono põe o % uma vez), com o valor a pagar no relatório do mês. Serve: tarefa 3. Pronto quando: teste da rota com 2 mecânicos de % diferentes e e2e "comissão do mecânico"; aí comissao-mecanico vira "tem".
+ - [x] (2026-12-16, commit da rodada 24) (produto) Lembrete de revisão — segundo pedaço: pelos 10 mil km da troca de óleo (o km da última visita + a média de km por mês do próprio carro, pelas visitas dele), com "passou de X km" no cartão. Serve: tarefa 4. Pronto quando: teste da rota com um carro de 2 visitas que rodou 10 mil km em 4 meses e e2e "lembrete de revisão" conferindo o km.
+ - [x] (2026-12-16, commit da rodada 16) (produto) OS e orçamento pra imprimir ou salvar em PDF (folha de impressão do navegador, sem serviço de fora). Serve: tarefa 2. Pronto quando: e2e confere a folha de impressão com itens e total (impressao-os).
+ - [x] (2026-12-16, commit da rodada 18) Desfazer a remoção de um item do orçamento (toque errado com a mão suja). Pronto quando: e2e "desfaz remoção de item".
+diff --git a/docs/capacidades.json b/docs/capacidades.json
+index 7166fe6..aa90687 100644
+--- a/docs/capacidades.json
++++ b/docs/capacidades.json
+@@ -280,11 +280,12 @@
+       "problema": "O dono não sabe quanto cada mecânico produziu no mês nem quanto pagar de comissão",
+       "apps_com": 2,
+       "reclamada": 0,
+-      "estado": "falta",
++      "estado": "parcial",
+       "fontes": [
+         "una",
+         "actana"
+-      ]
++      ],
++      "prova": "produção por mecânico"
+     }
+   ]
+ }
+diff --git a/docs/index.html b/docs/index.html
+index 02851e4..5e76d5d 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -57,6 +57,11 @@
+   .atalhos a span{font-weight:400;font-size:.8rem;color:var(--suave)}
+   .atalhos a:hover{border-color:var(--marca)}
+   details.gestao summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
++  #espiral svg{width:100%;height:auto;display:block;max-width:560px;margin:0 auto}
++  #espiral .volta{cursor:pointer}
++  .espiral-rodada{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--linha);padding-top:10px;margin-top:6px}
++  .espiral-legenda{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px 12px;font-size:.85rem;margin-top:8px}
++  .espiral-legenda span.cor{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+ </style>
+ </head>
+ <body>
+@@ -69,6 +74,13 @@
+     <h2 style="margin-top:0">A corrida, ao vivo</h2>
+     <div data-corrida data-corrida-resumo="evolucao/corrida-resumo.json" data-corrida-demo="app/"></div>
+   </section>
++  <section class="cartao" id="espiral-cartao" hidden>
++    <h2 style="margin-top:0">A corrida, volta a volta</h2>
++    <p class="suave">Uma linha só: cada volta é uma rodada, e quanto mais o app cobre do que o ramo faz, mais perto do centro. Na fatia de cada agente, a linha tem a cor dele nas rodadas em que ele trabalhou. Toque numa volta.</p>
++    <div id="espiral"></div>
++    <div class="espiral-rodada" id="espiral-rodada"></div>
++    <div class="espiral-legenda" id="espiral-legenda"></div>
++  </section>
+   <section class="cartao" id="atalhos-app" hidden>
+     <h2 style="margin-top:0">O app agora, na versão mais recente</h2>
+     <nav class="atalhos" aria-label="Telas do app" id="atalhos"></nav>
+@@ -84,6 +96,85 @@
+   <div id="vista"><p class="vazio">Carregando…</p></div>
+ </main>
+ <dialog id="zoom"><img alt=""></dialog>
++<script id="loop-espiral">
++// A CORRIDA EM ESPIRAL: uma linha só, do início (rodada 1, na borda) até agora (perto do centro). Cada volta é uma
++// rodada; o raio no fim dela é a distância até a meta (a cobertura do ramo, produto.cobertura). O círculo é dividido em
++// fatias, uma por agente: a linha tem a cor do agente nas rodadas em que ele trabalhou, e é um fio cinza nas outras.
++// A primeira fatia é a da Montagem: a rodada 1 ocupa só ela, e cada rodada seguinte vai do Dev até a Montagem da volta
++// seguinte. Entra: as rodadas da mais ANTIGA pra mais nova, { papel, titulo, data, cobertura }. Sai: o SVG em texto.
++(function (raiz) {
++  const CORES = { Montagem: "#6B665E", Dev: "#2457C5", Teste: "#D9680B", Produto: "#0B7A5C", Designer: "#B8327E", Arquiteto: "#5B43C9" };
++  const EXTRAS = ["#0E7490", "#A16207", "#BE123C", "#4D7C0F", "#7C3AED"];
++  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
++  const nomeDoPapel = (x) => { const t = x.trim().split(/\s+/)[0] || ""; return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); };
++  const quem = (papel) => String(papel || "").split("+").map(nomeDoPapel).filter(Boolean);
++  function desenhar(rodadas) {
++    const N = rodadas.length;
++    if (!N) return null;
++    // as fatias: as seis de sempre e, depois, qualquer outro papel que apareceu (na ordem em que apareceu)
++    const papeis = Object.keys(CORES);
++    for (const r of rodadas) for (const q of quem(r.papel)) if (!papeis.includes(q)) papeis.push(q);
++    const cor = (q) => CORES[q] || EXTRAS[(papeis.indexOf(q) - 6) % EXTRAS.length];
++    // rodada sem a medida do ramo fica com a cobertura da anterior (não inventa distância)
++    let ultima = 0;
++    const cob = rodadas.map((r) => { const c = Number(r.cobertura); if (Number.isFinite(c)) ultima = Math.max(0, Math.min(100, c)); return ultima; });
++    const CX = 360, CY = 360, F = 1 / papeis.length, passo = Math.min(6, 110 / Math.max(1, N - 1));
++    const comeco = (i) => (i === 0 ? 0 : F + (i - 1)), fimDe = (i) => F + i;
++    const raioFim = (i) => 58 + (100 - cob[i]) * 1.4 + (N - 1 - i) * passo, raioIni = raioFim(0) + 4;
++    const raioEm = (t) => {
++      if (t <= F) return raioIni + (raioFim(0) - raioIni) * (t / F);
++      const i = Math.min(N - 1, Math.max(1, Math.ceil(t - F - 1e-9)));
++      return raioFim(i - 1) + (raioFim(i) - raioFim(i - 1)) * (t - comeco(i));
++    };
++    const ponto = (r, a) => [CX + r * Math.sin(a), CY - r * Math.cos(a)];
++    const fmt = (p) => p[0].toFixed(1) + " " + p[1].toFixed(1);
++    const noT = (t) => ponto(raioEm(t), 2 * Math.PI * t);
++    const espaco = (t) => {
++      const e = Math.min(t >= 1 ? raioEm(t - 1) - raioEm(t) : Infinity, t + 1 <= fimDe(N - 1) ? raioEm(t) - raioEm(t + 1) : Infinity);
++      return Number.isFinite(e) ? e : 6;
++    };
++    const grossura = (i) => Math.max(1.4, Math.min(4.2, 0.72 * Math.min(espaco((comeco(i) + fimDe(i)) / 2), espaco(comeco(i) + 0.01), espaco(fimDe(i) - 0.01))));
++    const trecho = (t0, t1) => { const n = Math.max(6, Math.ceil((t1 - t0) / 0.008)), pts = []; for (let k = 0; k <= n; k++) pts.push(noT(t0 + (t1 - t0) * k / n)); return "M" + pts.map(fmt).join(" L"); };
++    let svg = `<svg viewBox="0 0 720 720" role="img" aria-label="Espiral das ${N} rodadas: cada volta passa pelas fatias dos agentes, colorida onde o agente trabalhou">`;
++    const fatia = 2 * Math.PI / papeis.length;
++    papeis.forEach((q, k) => {
++      const a0 = k * fatia, a1 = (k + 1) * fatia, arco = [];
++      for (let s = 0; s <= 12; s++) arco.push(ponto(352, a0 + (a1 - a0) * s / 12));
++      const m = ponto(raioIni + 30, (a0 + a1) / 2);
++      svg += `<path d="M${CX} ${CY} L${arco.map(fmt).join(" L")} Z" fill="${k % 2 ? "#FAF9F6" : "#FFFFFF"}"/>`;
++      svg += `<text x="${m[0].toFixed(1)}" y="${(m[1] + 4).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="${cor(q)}">${esc(q)}</text>`;
++    });
++    const trechos = [];
++    rodadas.forEach((r, i) => {
++      const fez = quem(r.papel);
++      let t = comeco(i);
++      while (t < fimDe(i) - 1e-9) {
++        const fim = Math.min(fimDe(i), (Math.floor(t / F + 1e-9) + 1) * F);
++        const q = papeis[Math.floor(((t + 1e-9) % 1) / F) % papeis.length], aceso = fez.includes(q);
++        trechos.push({ i, q, aceso });
++        svg += `<path d="${trecho(t, fim)}" fill="none" stroke="${aceso ? cor(q) : "#D9D5CC"}" stroke-width="${(aceso ? grossura(i) : 1.1).toFixed(1)}" data-rodada="${i}"/>`;
++        t = fim;
++      }
++    });
++    rodadas.forEach((r, i) => { svg += `<path class="volta" d="${trecho(comeco(i), fimDe(i))}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="${(2 * grossura(i) + 2).toFixed(1)}" pointer-events="stroke" data-rodada="${i}"><title>Rodada ${i + 1}: ${esc(r.titulo || "")}</title></path>`; });
++    // os números dentro da primeira fatia (Montagem), em cima da linha de cada rodada; muitas rodadas: de tantas em tantas
++    const cada = Math.ceil(N / 30);
++    rodadas.forEach((r, i) => {
++      if (i % cada && i !== N - 1) return;
++      const p = noT((i === 0 ? 0 : i) + F * (i % 2 ? 0.7 : 0.3));
++      svg += `<text x="${p[0].toFixed(1)}" y="${(p[1] + 3.5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="#3F3B35" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">${i + 1}</text>`;
++    });
++    const p0 = noT(0), pf = noT(fimDe(N - 1));
++    svg += `<circle cx="${p0[0].toFixed(1)}" cy="${p0[1].toFixed(1)}" r="5" fill="#1C1C1A"/><text x="${(p0[0] - 9).toFixed(1)}" y="${(p0[1] - 8).toFixed(1)}" text-anchor="end" font-size="12" font-weight="600">início</text>`;
++    svg += `<circle cx="${pf[0].toFixed(1)}" cy="${pf[1].toFixed(1)}" r="5" fill="#1C1C1A"/><text x="${(pf[0] + 9).toFixed(1)}" y="${(pf[1] + 14).toFixed(1)}" font-size="12" font-weight="600" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">agora</text>`;
++    svg += `<circle cx="${CX}" cy="${CY}" r="32" fill="#1C1C1A"/><text x="${CX}" y="${CY - 4}" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF" letter-spacing="1">META</text><text x="${CX}" y="${CY + 11}" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">100%</text></svg>`;
++    const legenda = papeis.map((q) => ({ papel: q, cor: cor(q), voltas: rodadas.filter((r) => quem(r.papel).includes(q)).length })).filter((x) => x.voltas);
++    return { svg, papeis, legenda, trechos, cobertura: cob };
++  }
++  const api = { desenhar, quem };
++  if (typeof module === "object" && module.exports) module.exports = api; else raiz.LOOP_ESPIRAL = api;
++})(typeof window !== "undefined" ? window : globalThis);
++</script>
+ <script>window.LOOP_EVO = { arquivos: "evolucao", projeto: "projeto.json" };</script>
+ <script src="widget.js"></script>
+ <script>
+@@ -237,6 +328,27 @@ function mostrarDossie(papel) {
+     ...(minhas.length ? minhas.map(cartaoRodada) : [el("p", { class: "vazio" }, "Esta mesa ainda não rodou.")])].filter(Boolean));
+ }
+ 
++// a espiral no alto: as rodadas vêm da mais nova pra mais antiga no índice, e ela desenha da mais antiga
++function mostrarEspiral() {
++  const rods = dados.rodadas.slice().reverse().map((r) => ({ papel: r.papel, titulo: r.titulo, data: r.data, cobertura: r.produto?.cobertura }));
++  const e = window.LOOP_ESPIRAL && window.LOOP_ESPIRAL.desenhar(rods);
++  if (!e) return;
++  const caixa = document.getElementById("espiral");
++  caixa.innerHTML = e.svg; // o SVG é montado aqui, com todo texto das rodadas escapado
++  const detalhe = document.getElementById("espiral-rodada");
++  const escolher = (i, destacar = true) => {
++    const r = rods[i], ganho = i ? e.cobertura[i] - e.cobertura[i - 1] : null;
++    detalhe.replaceChildren(el("strong", {}, `Rodada ${i + 1} · ${r.titulo || ""}`),
++      el("span", { class: "suave" }, `${hora(r.data)} · ${r.papel} · ${e.cobertura[i]}% do ramo` + (ganho === null ? "" : ganho > 0 ? ` (+${ganho})` : " (igual)")));
++    // ao abrir, tudo cheio; o toque numa volta apaga um pouco as outras, pra ela saltar
++    caixa.querySelectorAll("path[data-rodada]:not(.volta)").forEach((p) => p.setAttribute("stroke-opacity", !destacar || p.dataset.rodada === String(i) ? "1" : ".45"));
++  };
++  caixa.querySelectorAll("path.volta").forEach((p) => p.addEventListener("click", () => escolher(Number(p.dataset.rodada))));
++  escolher(rods.length - 1, false);
++  document.getElementById("espiral-legenda").replaceChildren(...e.legenda.map((x) => el("div", {}, el("span", { class: "cor", style: `background:${x.cor}` }), el("strong", {}, x.papel), " ", el("span", { class: "suave" }, plural(x.voltas, "volta", "voltas")))));
++  document.getElementById("espiral-cartao").hidden = false;
++}
++
+ function mostrarTempo() { vista.replaceChildren(...(dados.rodadas.length ? dados.rodadas.map(cartaoRodada) : [el("p", { class: "erro" }, "Ainda não há rodadas registradas.")])); }
+ 
+ function render() {
+@@ -257,6 +369,7 @@ window.addEventListener("hashchange", render);
+   await projetoPronto;
+   try { dados.rodadas = await api(EVO.arquivos + "/indice.json"); } catch { dados.rodadas = []; }
+   try { dados.escritorio = await api(EVO.arquivos + "/escritorio.json"); } catch {}
++  mostrarEspiral();
+   render();
+ })();
+ </script>
+diff --git a/lib/dinheiro.js b/lib/dinheiro.js
+index f1b94f2..5246fcf 100644
+--- a/lib/dinheiro.js
++++ b/lib/dinheiro.js
+@@ -58,7 +58,18 @@
+       const chave = (a, m) => { const d = new Date(Date.UTC(a, m, 1)); return d.toISOString().slice(0, 7); };
+       const inicio = (a, m) => new Date(Date.UTC(a, m, 1, 3)).toISOString();
+       const doMes = (a, m) => {
+-        const ids = db.all("SELECT id FROM ordens WHERE status = 'entregue' AND atualizada_em >= ? AND atualizada_em < ?", [inicio(a, m), inicio(a, m + 1)]).map((l) => l.id);
++        const ordens = db.all("SELECT id, mecanico FROM ordens WHERE status = 'entregue' AND atualizada_em >= ? AND atualizada_em < ?", [inicio(a, m), inicio(a, m + 1)]);
++        const ids = ordens.map((l) => l.id);
++        // A produção de cada mecânico: a mão de obra (só serviço; peça não entra) e os carros que ele fez.
++        const producao = new Map();
++        for (const o of ordens) {
++          const nome = o.mecanico ? o.mecanico.trim() : null;
++          const k = nome ? nome.toLocaleLowerCase("pt-BR") : "";
++          const p = producao.get(k) || { nome, carros: 0, mao_de_obra: 0 };
++          p.carros += 1;
++          p.mao_de_obra += totais(o.id).servicos;
++          producao.set(k, p);
++        }
+         const faturado = ids.reduce((s, id) => s + totais(id).total, 0);
+         const servicos = new Map(), pecas = new Map();
+         for (const id of ids)
+@@ -75,6 +86,8 @@
+         return { nome, carros: ids.length, faturado, ticket_medio: ids.length ? Math.round(faturado / ids.length) : 0,
+           servicos: [...servicos.values()].sort((x, y) => y.vezes - x.vezes || y.total - x.total || x.descricao.localeCompare(y.descricao, "pt-BR")).slice(0, 5),
+           // Peça conta pela quantidade que saiu (4 litros de óleo valem 4), não pelo número de OS.
++          // Sem mecânico marcado vai por último, pra lembrar de marcar.
++          por_mecanico: [...producao.values()].sort((x, y) => (x.nome == null) - (y.nome == null) || y.mao_de_obra - x.mao_de_obra || String(x.nome).localeCompare(String(y.nome), "pt-BR")),
+           pecas: [...pecas.values()].sort((x, y) => y.qtd - x.qtd || y.total - x.total || x.descricao.localeCompare(y.descricao, "pt-BR")).slice(0, 5) };
+       };
+       return { mes: { chave: chave(ano, mes), ...doMes(ano, mes) }, anterior: { chave: chave(ano, mes - 1), ...doMes(ano, mes - 1) },
+diff --git a/lib/exemplo.js b/lib/exemplo.js
+index 011dc76..2d6c071 100644
+--- a/lib/exemplo.js
++++ b/lib/exemplo.js
+@@ -6,7 +6,7 @@
+ })(typeof self !== "undefined" ? self : this, function () {
+   "use strict";
+ 
+-  function semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar }) {
++  function semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar, definirMecanico }) {
+     if (db.get("SELECT COUNT(*) AS n FROM ordens", []).n > 0) return;
+     const os1 = abrir({ placa: "RIO2A18", modelo: "Onix 1.0 2021", nome: "Mariana Souza", telefone: "21987654321", km: 48210, queixa: "Barulho no freio dianteiro ao parar" });
+     adicionarItem(os1.id, { tipo: "peca", descricao: "Pastilha de freio dianteira (jogo)", qtd: 1, valor: "189,90" });
+@@ -22,6 +22,7 @@
+     registrarEntrada(os2.id, { combustivel: "1/2", avarias: "Risco no para-choque traseiro e calota dianteira esquerda trincada" });
+     abrir({ placa: "GHI-4521", modelo: "Gol 1.6 2014", nome: "Joana Lima", telefone: "31999887766", km: 152300, queixa: "Luz da injeção acesa e motor falhando" });
+     const os4 = abrir({ placa: "KLM7B90", modelo: "Strada 1.4 2020", nome: "Pedro Alves", telefone: "41988776655", km: 67000, queixa: "Ar-condicionado sem gelar" });
++    definirMecanico(os4.id, "Marcos");
+     adicionarItem(os4.id, { tipo: "servico", descricao: "Higienização e carga de gás", qtd: 1, valor: "220,00" });
+     mudarStatus(os4.id, "pronto");
+     // Uma visita antiga do Onix, já entregue, pra o histórico da placa ter o que mostrar.
+@@ -37,6 +38,7 @@
+       cadastrarPeca({ nome, quantidade, minimo, preco });
+     // E uma entregue anteontem, pra a aba Entregues não começar vazia.
+     const recente = abrir({ placa: "PQR5C67", modelo: "Argo 1.3 2022", nome: "Lúcia Ramos", telefone: "61977665544", km: 31200, queixa: "Troca de pneus dianteiros" });
++    definirMecanico(recente.id, "Toninho");
+     adicionarItem(recente.id, { tipo: "peca", descricao: "Pneu 175/65 R14", qtd: 2, valor: "389,00" });
+     adicionarItem(recente.id, { tipo: "servico", descricao: "Montagem, balanceamento e alinhamento", qtd: 1, valor: "120,00" });
+     mudarStatus(recente.id, "pronto");
+@@ -45,6 +47,7 @@
+     db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ?, pago_em = ? WHERE id = ?", [anteontem, anteontem, anteontem, recente.id]);
+     // Um fiado de 12 dias atrás, pra a lista de quem está devendo, e um pago hoje no dinheiro, pra o caixa do dia.
+     const fiado = abrir({ placa: "STU8D90", modelo: "Corolla 2.0 2018", nome: "Roberto Dias", telefone: "71966554433", km: 102400, queixa: "Troca da correia dentada" });
++    definirMecanico(fiado.id, "Marcos");
+     adicionarItem(fiado.id, { tipo: "peca", descricao: "Kit correia dentada", qtd: 1, valor: "290,00" });
+     adicionarItem(fiado.id, { tipo: "servico", descricao: "Troca da correia", qtd: 1, valor: "190,00" });
+     mudarStatus(fiado.id, "pronto");
+@@ -52,6 +55,7 @@
+     const dias12 = new Date(relogio().getTime() - 12 * 864e5).toISOString();
+     db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [dias12, dias12, fiado.id]);
+     const hoje = abrir({ placa: "VWX2F34", modelo: "Ka 1.0 2017", nome: "Sônia Melo", telefone: "81955443322", km: 88000, queixa: "Farol queimado" });
++    definirMecanico(hoje.id, "Toninho");
+     adicionarItem(hoje.id, { tipo: "peca", descricao: "Lâmpada H4", qtd: 1, valor: "45,00" });
+     adicionarItem(hoje.id, { tipo: "servico", descricao: "Troca da lâmpada", qtd: 1, valor: "50,00" });
+     mudarStatus(hoje.id, "pronto");
+diff --git a/lib/oficina.js b/lib/oficina.js
+index 7647790..8ab358a 100644
+--- a/lib/oficina.js
++++ b/lib/oficina.js
+@@ -136,6 +136,7 @@
+     // A entrada do veículo: combustível, o que ele já tinha de risco ou avaria, e as fotos de quando chegou.
+     if (!colunas.includes("entrada_combustivel")) db.exec("ALTER TABLE ordens ADD COLUMN entrada_combustivel TEXT");
+     if (!colunas.includes("entrada_avarias")) db.exec("ALTER TABLE ordens ADD COLUMN entrada_avarias TEXT");
++    if (!colunas.includes("mecanico")) db.exec("ALTER TABLE ordens ADD COLUMN mecanico TEXT");
+     db.exec("CREATE TABLE IF NOT EXISTS fotos (id INTEGER PRIMARY KEY, ordem_id INTEGER NOT NULL REFERENCES ordens(id), imagem TEXT NOT NULL, criada_em TEXT NOT NULL)");
+     if (!db.all("PRAGMA table_info(itens)", []).some((c) => c.name === "peca_id")) db.exec("ALTER TABLE itens ADD COLUMN peca_id INTEGER REFERENCES pecas(id)");
+     const agora = () => relogio().toISOString();
+@@ -151,7 +152,7 @@
+ 
+     function obter(id) {
+       const o = db.get(
+-        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.pago_em, o.entrada_combustivel, o.entrada_avarias, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
++        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.pago_em, o.entrada_combustivel, o.entrada_avarias, o.mecanico, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
+            FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id WHERE o.id = ?`, [Number(id)]);
+       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
+       const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos, peca_id FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
+@@ -331,6 +332,24 @@
+       db.run("UPDATE ordens SET entrada_combustivel = ?, entrada_avarias = ? WHERE id = ?", [combustivel, texto(d.avarias, 500), o.id]);
+       return obter(o.id);
+     }
++    // Quem fez o serviço: o nome do mecânico (vazio tira). Vale mesmo depois de entregue, pra acertar o relatório.
++    function definirMecanico(id, nome) {
++      const o = obter(id);
++      const limpo = texto(nome, 60) || null;
++      db.run("UPDATE ordens SET mecanico = ? WHERE id = ?", [limpo, o.id]);
++      return obter(o.id);
++    }
++    // Os nomes já usados, o mais usado primeiro (sem repetir maiúscula/minúscula; vale a grafia mais nova), pra virar opção.
++    function mecanicos() {
++      const vistos = new Map();
++      for (const l of db.all("SELECT mecanico FROM ordens WHERE mecanico IS NOT NULL ORDER BY id DESC", [])) {
++        const k = l.mecanico.toLocaleLowerCase("pt-BR");
++        const v = vistos.get(k) || { nome: l.mecanico, vezes: 0 };
++        v.vezes += 1;
++        vistos.set(k, v);
++      }
++      return [...vistos.values()].sort((x, y) => y.vezes - x.vezes || x.nome.localeCompare(y.nome, "pt-BR")).map((v) => v.nome);
++    }
+     function adicionarFoto(id, imagem) {
+       const o = obter(id);
+       if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: não dá mais pra pôr foto.");
+@@ -389,9 +408,9 @@
+     // Os dados de exemplo (o pátio de um dia comum) moram em lib/exemplo.js.
+     // A agenda (lib/agenda.js): quem vem quando; quando o carro chega, abre a OS por aqui.
+     const { agendar, agenda, chegou, desmarcar, lembretes } = Agenda.criar({ db, relogio, ErroOficina, primeiroNome, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp });
+-    const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar });
++    const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar, definirMecanico });
+ 
+-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, lembretes, semear };
++    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, lembretes, definirMecanico, mecanicos, semear };
+   }
+ 
+   return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, mensagemCobranca, enfeitar };
+diff --git a/public/api.js b/public/api.js
+index a10fdea..5477762 100644
+--- a/public/api.js
++++ b/public/api.js
+@@ -32,6 +32,8 @@
+     cadastrarPeca: (d) => chamar("POST", "/api/estoque", d),
+     ajustarEstoque: (id, delta) => chamar("POST", "/api/estoque/" + id + "/ajuste", { delta }),
+     entrada: (id, d) => chamar("POST", "/api/os/" + id + "/entrada", d),
++    mecanico: (id, nome) => chamar("POST", "/api/os/" + id + "/mecanico", { mecanico: nome }),
++    mecanicos: () => chamar("GET", "/api/mecanicos"),
+     porFoto: (id, imagem) => chamar("POST", "/api/os/" + id + "/fotos", { imagem }),
+     tirarFoto: (id, foto) => chamar("DELETE", "/api/os/" + id + "/fotos/" + foto),
+     pagar: (id, forma) => chamar("POST", "/api/os/" + id + "/pagamento", { forma }),
+diff --git a/public/app.js b/public/app.js
+index 91f6d38..7f9b23a 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -169,6 +169,16 @@
+     c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+     return c.toDataURL("image/jpeg", 0.7);
+   }
++  function ligarMecanico(o) {
++    const form = document.getElementById("form-mecanico");
++    form.addEventListener("submit", async (ev) => {
++      ev.preventDefault();
++      const botao = form.querySelector("button");
++      botao.disabled = true;
++      try { await API.mecanico(o.id, form.elements.mecanico.value); await ordem(o.id); document.getElementById("mecanico").focus(); }
++      catch (e) { const er = document.getElementById("erro-mecanico"); er.textContent = e.message; er.hidden = false; botao.disabled = false; }
++    });
++  }
+   function ligarEntrada(o) {
+     const form = document.getElementById("form-entrada");
+     if (!form) return;
+@@ -204,7 +214,7 @@
+   // O último item tirado do orçamento, pra desfazer o toque errado (vale enquanto se está na mesma ordem).
+   let tirado = null;
+   async function ordem(id) {
+-    const o = await API.obter(id);
++    const [o, nomes] = await Promise.all([API.obter(id), API.mecanicos()]);
+     if (tirado && tirado.os !== o.id) tirado = null;
+     const estoque = o.status === "entregue" ? { pecas: [] } : await API.estoque();
+     const fechada = o.status === "entregue";
+@@ -235,6 +245,13 @@
+         <div class="acoes">${o.whatsapp_pronto ? `<a class="botao botao-cheio" id="whats-pronto" href="${esc(o.whatsapp_pronto)}" target="_blank" rel="noopener">${icone("mensagem")}Avisar que está pronto pelo WhatsApp</a>` : ""}${o.whatsapp_orcamento ? `<a class="botao botao-cheio" id="whats-orcamento" href="${esc(o.whatsapp_orcamento)}" target="_blank" rel="noopener">${icone("mensagem")}Mandar orçamento pelo WhatsApp</a>` : ""}${PROXIMO[o.status].map((p) => `<button type="button" class="botao ${p.claro || o.whatsapp_orcamento || o.whatsapp_pronto ? "botao-claro" : "botao-cheio"}" data-status-para="${p.para}">${esc(p.texto)}</button>`).join("")}</div>
+         ${pagamento(o)}
+         <p id="erro-status" class="erro" role="alert" hidden></p>
++        <form id="form-mecanico" class="mecanico" novalidate>
++          <label for="mecanico">Mecânico <span class="obrig">(quem fez o serviço)</span></label>
++          <span class="campo-e-botao"><input id="mecanico" name="mecanico" list="lista-mecanicos" maxlength="60" autocomplete="off" value="${esc(o.mecanico || "")}" placeholder="Nome">
++            <button class="botao botao-claro" type="submit">Guardar</button></span>
++          <datalist id="lista-mecanicos">${nomes.map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>
++          <p id="erro-mecanico" class="erro" role="alert" hidden></p>
++        </form>
+       </section>
+       ${entradaDoVeiculo(o, fechada)}
+       <section class="orcamento" aria-labelledby="titulo-orc">
+@@ -283,6 +300,7 @@
+     }));
+     document.getElementById("imprimir")?.addEventListener("click", () => window.print());
+     ligarEntrada(o);
++    ligarMecanico(o);
+     tela.querySelectorAll("[data-status-para]").forEach((b) => b.addEventListener("click", async () => {
+       b.disabled = true;
+       try { await API.mudarStatus(o.id, b.dataset.statusPara); ordem(o.id).catch(falha); }
+diff --git a/public/estilo.css b/public/estilo.css
+index b5ed25b..401350d 100644
+--- a/public/estilo.css
++++ b/public/estilo.css
+@@ -232,3 +232,10 @@ section.entrada { padding: 8px 12px; }
+ .revisao .dica { margin: 0 0 8px; color: #4a5563; }
+ .lembrete .meses { margin-left: auto; white-space: nowrap; color: var(--suave, #4a5563); }
+ .horario .modelo, .lembrete .modelo { overflow-wrap: anywhere; }
++
++/* O mecânico na OS: campo e botão na mesma linha. */
++.mecanico { display: grid; gap: 4px; margin: 8px 0; }
++.campo-e-botao { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
++.campo-e-botao input { min-width: 0; }
++.dica-mes { margin: 4px 0 0; color: var(--suave); font-size: 14px; }
++.producao-mes { list-style: none; padding-left: 0; }
+diff --git a/public/telas-dinheiro.js b/public/telas-dinheiro.js
+index d8508f1..96f0dfc 100644
+--- a/public/telas-dinheiro.js
++++ b/public/telas-dinheiro.js
+@@ -23,6 +23,9 @@
+         </dl>
+         <h3>Serviços que mais saíram</h3>
+         ${lista("servicos-mes", rel.mes.servicos, "Nenhum serviço entregue neste mês.", (x) => `${x.vezes}×`)}
++        <h3>Produção por mecânico</h3>
++        ${rel.mes.por_mecanico.length ? `<ul class="ranking producao-mes">${rel.mes.por_mecanico.map((p) => `<li><span>${p.nome ? esc(p.nome) : "<em>Sem mecânico marcado</em>"}</span><span class="vezes">${reais(p.mao_de_obra)} · ${p.carros} ${p.carros === 1 ? "carro" : "carros"}</span></li>`).join("")}</ul>
++          <p class="dica-mes">Só a mão de obra: peça não entra.</p>` : `<p class="modelo">Nenhum carro entregue neste mês.</p>`}
+         <h3>Peças que mais saíram</h3>
+         ${lista("pecas-mes", rel.mes.pecas, "Nenhuma peça entregue neste mês.", (x) => `${qtdVista(x.qtd)} un.`)}
+       </section>`;
+diff --git a/scripts/demo-api.js b/scripts/demo-api.js
+index f9000d8..764263a 100644
+--- a/scripts/demo-api.js
++++ b/scripts/demo-api.js
+@@ -39,6 +39,8 @@
+     ajustarEstoque: chamar((o, id, d) => o.ajustarEstoque(id, d)),
+     pagar: chamar((o, id, f) => comLinks(o.registrarPagamento(id, f))),
+     entrada: chamar((o, id, d) => comLinks(o.registrarEntrada(id, d))),
++    mecanico: chamar((o, id, nome) => comLinks(o.definirMecanico(id, nome))),
++    mecanicos: chamar((o) => o.mecanicos()),
+     porFoto: chamar((o, id, img) => comLinks(o.adicionarFoto(id, img))),
+     tirarFoto: chamar((o, id, f) => comLinks(o.removerFoto(id, f))),
+     verAprovacao: chamar((o, c) => o.verAprovacao(c)),
+diff --git a/server.js b/server.js
+index d3cc458..5250c12 100644
+--- a/server.js
++++ b/server.js
+@@ -44,6 +44,8 @@ function montarApp({ dbPath, demo } = {}) {
+   app.get("/api/veiculos/:placa/historico", responder((req) => oficina.historico(req.params.placa)));
+   app.get("/api/agenda", responder(() => oficina.agenda()));
+   app.get("/api/agenda/lembretes", responder(() => oficina.lembretes()));
++  app.get("/api/mecanicos", responder(() => oficina.mecanicos()));
++  app.post("/api/os/:id/mecanico", responder((req) => comLinks(req, oficina.definirMecanico(req.params.id, (req.body || {}).mecanico))));
+   app.post("/api/agenda", responder((req) => oficina.agendar(req.body)));
+   app.post("/api/agenda/:id/chegou", responder((req) => comLinks(req, oficina.chegou(req.params.id))));
+   app.delete("/api/agenda/:id", responder((req) => oficina.desmarcar(req.params.id)));
+diff --git a/test/congelados/cliente-que-volta.json b/test/congelados/cliente-que-volta.json
+index 5b06788..ef1bf85 100644
+--- a/test/congelados/cliente-que-volta.json
++++ b/test/congelados/cliente-que-volta.json
+@@ -24,6 +24,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "Pneu traseiro murchando",
+           "km": null,
+           "status": "orcamento",
+@@ -65,6 +66,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "Barulho no freio dianteiro ao parar",
+           "km": 48210,
+           "status": "aguardando",
+@@ -142,6 +144,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "Revisão",
+           "km": null,
+           "status": "orcamento",
+@@ -183,6 +186,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "Pneu traseiro murchando",
+           "km": null,
+           "status": "orcamento",
+@@ -212,5 +216,5 @@
+       }
+     }
+   ],
+-  "congelado_em": "2026-12-16"
++  "congelado_em": "2026-12-17"
+ }
+diff --git a/test/congelados/entradas-erradas.json b/test/congelados/entradas-erradas.json
+index 9d52719..08cf318 100644
+--- a/test/congelados/entradas-erradas.json
++++ b/test/congelados/entradas-erradas.json
+@@ -110,6 +110,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "freio",
+           "km": null,
+           "status": "orcamento",
+@@ -266,6 +267,7 @@
+           "estoque_baixado": 1,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "freio",
+           "km": null,
+           "status": "entregue",
+@@ -334,5 +336,5 @@
+       }
+     }
+   ],
+-  "congelado_em": "2026-12-16"
++  "congelado_em": "2026-12-17"
+ }
+diff --git a/test/congelados/o-curioso.json b/test/congelados/o-curioso.json
+index c3d3984..0479618 100644
+--- a/test/congelados/o-curioso.json
++++ b/test/congelados/o-curioso.json
+@@ -24,6 +24,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "<script>alert('oi')</script> barulho no motor",
+           "km": null,
+           "status": "orcamento",
+@@ -65,6 +66,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "<script>alert('oi')</script> barulho no motor",
+           "km": null,
+           "status": "orcamento",
+@@ -94,5 +96,5 @@
+       }
+     }
+   ],
+-  "congelado_em": "2026-12-16"
++  "congelado_em": "2026-12-17"
+ }
+diff --git a/test/congelados/orcamento-no-limite.json b/test/congelados/orcamento-no-limite.json
+index 0cab87b..ca2b454 100644
+--- a/test/congelados/orcamento-no-limite.json
++++ b/test/congelados/orcamento-no-limite.json
+@@ -26,6 +26,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "Câmbio automático dando tranco",
+           "km": 120500,
+           "status": "orcamento",
+@@ -74,6 +75,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "Câmbio automático dando tranco",
+           "km": 120500,
+           "status": "orcamento",
+@@ -132,6 +134,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "Câmbio automático dando tranco",
+           "km": 120500,
+           "status": "orcamento",
+@@ -202,6 +205,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "Câmbio automático dando tranco",
+           "km": 120500,
+           "status": "orcamento",
+@@ -272,6 +276,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "Câmbio automático dando tranco",
+           "km": 120500,
+           "status": "orcamento",
+@@ -339,6 +344,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "Câmbio automático dando tranco",
+           "km": 120500,
+           "status": "orcamento",
+@@ -412,6 +418,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "Câmbio automático dando tranco",
+           "km": 120500,
+           "status": "aguardando",
+@@ -481,6 +488,7 @@
+           "estoque_baixado": 0,
+           "pagamento": null,
+           "pago_em": null,
++          "mecanico": null,
+           "queixa": "Câmbio automático dando tranco",
+           "km": 120500,
+           "status": "aguardando",
+@@ -538,5 +546,5 @@
+       }
+     }
+   ],
+-  "congelado_em": "2026-12-16"
++  "congelado_em": "2026-12-17"
+ }
+diff --git a/test/dinheiro.test.js b/test/dinheiro.test.js
+index 6d030a6..248e648 100644
+--- a/test/dinheiro.test.js
++++ b/test/dinheiro.test.js
+@@ -1,6 +1,7 @@
+ const { test } = require("node:test");
+ const assert = require("node:assert");
+ const { subir, NOVA, Oficina } = require("./ajuda");
++const { abrirBanco } = require("../lib/banco");
+ 
+ test("lista as OS entregues dos últimos 30 dias", async (t) => {
+   const s = await subir(true); t.after(s.fechar);
+@@ -182,3 +183,45 @@ test("relatório de outro mês pela rota", async (t) => {
+   assert.strictEqual(errado.status, 400);
+   assert.match(errado.dados.erro, /^Escolha o mês pelos botões de voltar e avançar\.$/);
+ });
++
++test("produção por mecânico: a OS guarda quem fez, e o relatório do mês soma a mão de obra (peça não entra) e os carros de cada um", async () => {
++  const agora = new Date("2026-11-20T10:00:00-03:00");
++  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
++  const fazer = (placa, mecanico, itens, entregar = true) => {
++    const os = o.abrir({ placa, nome: "Cliente " + placa, queixa: "Revisão" });
++    for (const i of itens) o.adicionarItem(os.id, i);
++    if (mecanico !== undefined) o.definirMecanico(os.id, mecanico);
++    if (entregar) { o.mudarStatus(os.id, "pronto"); o.registrarPagamento(os.id, "pix"); }
++    return os;
++  };
++  const mo = (v) => ({ tipo: "servico", descricao: "Mão de obra", qtd: 1, valor: v });
++  const peca = { tipo: "peca", descricao: "Pastilha", qtd: 2, valor: "100,00" };
++  fazer("AAA1A11", "  Toninho ", [mo("150,00"), peca]);
++  fazer("BBB2B22", "toninho", [{ tipo: "servico", descricao: "Hora", qtd: 1.5, valor: "100,00" }]);
++  fazer("CCC3C33", "Marcos", [mo("400,00")]);
++  fazer("DDD4D44", undefined, [mo("80,00")]); // ninguém marcou
++  fazer("EEE5E55", "Marcos", [mo("999,00")], false); // ainda não entregue: não entra
++  const rel = o.relatorio();
++  assert.deepStrictEqual(rel.mes.por_mecanico, [
++    { nome: "Marcos", carros: 1, mao_de_obra: 40000 },
++    { nome: "Toninho", carros: 2, mao_de_obra: 30000 },
++    { nome: null, carros: 1, mao_de_obra: 8000 },
++  ], "Toninho e toninho são o mesmo; sem mecânico vai por último");
++  assert.deepStrictEqual(o.mecanicos(), ["Marcos", "toninho"], "o mais usado primeiro, sem repetir (vale a grafia mais nova)");
++  // Tirar o nome (vazio) e acertar depois de entregue: vale.
++  assert.strictEqual(o.definirMecanico(1, "").mecanico, null);
++  assert.strictEqual(o.definirMecanico(1, "Marcos").mecanico, "Marcos");
++  assert.deepStrictEqual(o.relatorio().mes.por_mecanico.map((p) => [p.nome, p.carros]), [["Marcos", 2], ["toninho", 1], [null, 1]]);
++  assert.throws(() => o.definirMecanico(999, "X"), /Não achei essa ordem/);
++  // A rota
++  const { pedir, fechar } = await subir(true);
++  try {
++    const r = await pedir("POST", "/api/os/3/mecanico", { mecanico: "Zé da Graxa" });
++    assert.strictEqual(r.status, 200);
++    assert.strictEqual(r.dados.mecanico, "Zé da Graxa");
++    assert.ok((await pedir("GET", "/api/mecanicos")).dados.includes("Zé da Graxa"), "o nome novo vira opção");
++    const rel2 = await pedir("GET", "/api/relatorio");
++    assert.deepStrictEqual(rel2.dados.mes.por_mecanico.map((p) => p.nome), ["Marcos", "Toninho"]);
++    assert.strictEqual((await pedir("POST", "/api/os/999/mecanico", { mecanico: "X" })).status, 404);
++  } finally { await fechar(); }
++});
+diff --git a/test/e2e-dinheiro.js b/test/e2e-dinheiro.js
+index 5a8f036..d3ec5fe 100644
+--- a/test/e2e-dinheiro.js
++++ b/test/e2e-dinheiro.js
+@@ -128,4 +128,41 @@ module.exports = async function (page, base) {
+     await page.waitForFunction((t) => document.querySelector("#t-mes").textContent === t, este);
+   });
+ 
++
++  await conferir("produção por mecânico", async () => {
++    const linhas = () => page.$$eval(".producao-mes li", (l) => Object.fromEntries(l.map((li) => [li.children[0].textContent, li.children[1].textContent])));
++    await page.evaluate(() => { location.hash = "#/entregues"; });
++    await page.waitForSelector(".producao-mes");
++    const antes = await linhas();
++    assert.match(antes.Marcos, /^R\$\s?[\d.,]+ · \d+ carros?$/);
++    assert.match(await page.textContent("#relatorio-mes"), /Só a mão de obra: peça não entra\./);
++    // A Strada entregue foi do Marcos; na OS, troca pro Toninho escolhendo da lista dos nomes já usados.
++    await page.click(".cartao:has-text('KLM7B90')");
++    await page.waitForSelector("#form-mecanico");
++    assert.strictEqual(await page.inputValue("#mecanico"), "Marcos");
++    // O texto de exemplo do campo cabe inteiro (no print saiu "Nome de quer").
++    const [cabe, largura] = await page.$eval("#mecanico", (e) => {
++      const cs = getComputedStyle(e), c = document.createElement("canvas").getContext("2d");
++      c.font = `${cs.fontSize} ${cs.fontFamily}`;
++      return [c.measureText(e.placeholder).width, e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)];
++    });
++    assert.ok(cabe <= largura, `o exemplo do campo Mecânico tem ${Math.round(cabe)}px e o campo ${Math.round(largura)}px`);
++    // Fica depois do andamento e dos botões, não no meio deles.
++    assert.ok(await page.$eval("#form-mecanico", (f) => !!(document.querySelector(".andamento").compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING)));
++    assert.deepStrictEqual((await page.$$eval("#lista-mecanicos option", (l) => l.map((o) => o.value))).sort(), ["Marcos", "Toninho"]);
++    await semRolagemLateral(page);
++    await alvosGrandes(page);
++    await page.fill("#mecanico", "Toninho");
++    await page.click("#form-mecanico button");
++    await page.waitForFunction(() => document.activeElement && document.activeElement.id === "mecanico");
++    assert.strictEqual(await page.inputValue("#mecanico"), "Toninho", "guardou e o campo continua com o nome");
++    await page.evaluate(() => { location.hash = "#/entregues"; });
++    await page.waitForSelector(".producao-mes");
++    const depois = await linhas();
++    const carros = (t) => (t ? Number(/· (\d+) carros?$/.exec(t)[1]) : 0);
++    assert.strictEqual(carros(depois.Toninho), carros(antes.Toninho) + 1, "o Toninho ganhou a Strada");
++    assert.strictEqual(carros(depois.Marcos), carros(antes.Marcos) - 1, "e o Marcos perdeu");
++    await semRolagemLateral(page);
++  });
++
+ };

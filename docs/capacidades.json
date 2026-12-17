@@ -280,11 +280,12 @@
       "problema": "O dono não sabe quanto cada mecânico produziu no mês nem quanto pagar de comissão",
       "apps_com": 2,
       "reclamada": 0,
-      "estado": "falta",
+      "estado": "parcial",
       "fontes": [
         "una",
         "actana"
-      ]
+      ],
+      "prova": "produção por mecânico"
     }
   ]
 }

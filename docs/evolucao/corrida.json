@@ -1,30 +1,35 @@
 {
  "eventos": [
   {
-   "hora": "2026-12-16T13:41:44.524Z",
+   "hora": "2026-12-17T18:41:48.256Z",
    "tipo": "inicio"
   },
   {
-   "hora": "2026-12-16T13:41:51.363Z",
+   "hora": "2026-12-17T18:41:50.047Z",
    "tipo": "rodada",
    "entrega": "dev",
-   "apoio": "produto",
-   "item": "(produto) Lembrete de revisão — segundo pedaço",
-   "rodada": 1
-  },
-  {
-   "hora": "2026-12-16T13:45:06.536Z",
-   "tipo": "fim_rodada",
-   "rodada": 1
-  },
-  {
-   "hora": "2026-12-16T13:45:06.649Z",
-   "tipo": "fim",
-   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "apoio": "designer",
+   "item": "(produto) Produção por mecânico — primeiro pedaço",
    "rodada": 1
   }
  ],
  "anteriores": [
+  {
+   "id": "2026-12-16T14:41:35.963Z",
+   "inicio": "2026-12-16T14:41:35.963Z",
+   "fim": "2026-12-16T14:41:41.436Z",
+   "motivo": "caiu no meio, sem fim (o crédito acabou ou a sessão parou) — retomada pelo agendamento",
+   "rodadas": 1,
+   "tokens": null
+  },
+  {
+   "id": "2026-12-16T13:41:44.524Z",
+   "inicio": "2026-12-16T13:41:44.524Z",
+   "fim": "2026-12-16T13:45:06.649Z",
+   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
+   "rodadas": 1,
+   "tokens": null
+  },
   {
    "id": "2026-12-16T12:41:36.732Z",
    "inicio": "2026-12-16T12:41:36.732Z",
@@ -48,24 +53,8 @@
    "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
    "rodadas": 1,
    "tokens": null
-  },
-  {
-   "id": "2026-12-16T09:41:48.543Z",
-   "inicio": "2026-12-16T09:41:48.543Z",
-   "fim": "2026-12-16T09:48:52.407Z",
-   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
-   "rodadas": 1,
-   "tokens": null
-  },
-  {
-   "id": "2026-12-16T08:41:34.708Z",
-   "inicio": "2026-12-16T08:41:34.708Z",
-   "fim": "2026-12-16T08:43:40.035Z",
-   "motivo": "pausa: limite semanal de uso do plano perto (allowed_warning); a tarefa de hora em hora continua do próximo item",
-   "rodadas": 1,
-   "tokens": null
   }
  ],
- "id": "2026-12-16T13:41:44.524Z",
- "atualizado": "2026-12-16T13:45:06.649Z"
+ "id": "2026-12-17T18:41:48.256Z",
+ "atualizado": "2026-12-17T18:41:50.047Z"
 }

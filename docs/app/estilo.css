@@ -233,4 +233,11 @@ section.entrada { padding: 8px 12px; }
 .lembrete .meses { margin-left: auto; white-space: nowrap; color: var(--suave, #4a5563); }
 .horario .modelo, .lembrete .modelo { overflow-wrap: anywhere; }
 
+/* O mecânico na OS: campo e botão na mesma linha. */
+.mecanico { display: grid; gap: 4px; margin: 8px 0; }
+.campo-e-botao { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.campo-e-botao input { min-width: 0; }
+.dica-mes { margin: 4px 0 0; color: var(--suave); font-size: 14px; }
+.producao-mes { list-style: none; padding-left: 0; }
+
 .faixa-demo { margin: 0; padding: 8px 16px; background: #fff4d6; color: #5c4400; font-size: 14px; text-align: center; }

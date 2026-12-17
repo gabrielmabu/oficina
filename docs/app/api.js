@@ -273,7 +273,18 @@ else if (typeof exports === 'object'){
       const chave = (a, m) => { const d = new Date(Date.UTC(a, m, 1)); return d.toISOString().slice(0, 7); };
       const inicio = (a, m) => new Date(Date.UTC(a, m, 1, 3)).toISOString();
       const doMes = (a, m) => {
-        const ids = db.all("SELECT id FROM ordens WHERE status = 'entregue' AND atualizada_em >= ? AND atualizada_em < ?", [inicio(a, m), inicio(a, m + 1)]).map((l) => l.id);
+        const ordens = db.all("SELECT id, mecanico FROM ordens WHERE status = 'entregue' AND atualizada_em >= ? AND atualizada_em < ?", [inicio(a, m), inicio(a, m + 1)]);
+        const ids = ordens.map((l) => l.id);
+        // A produção de cada mecânico: a mão de obra (só serviço; peça não entra) e os carros que ele fez.
+        const producao = new Map();
+        for (const o of ordens) {
+          const nome = o.mecanico ? o.mecanico.trim() : null;
+          const k = nome ? nome.toLocaleLowerCase("pt-BR") : "";
+          const p = producao.get(k) || { nome, carros: 0, mao_de_obra: 0 };
+          p.carros += 1;
+          p.mao_de_obra += totais(o.id).servicos;
+          producao.set(k, p);
+        }
         const faturado = ids.reduce((s, id) => s + totais(id).total, 0);
         const servicos = new Map(), pecas = new Map();
         for (const id of ids)
@@ -290,6 +301,8 @@ else if (typeof exports === 'object'){
         return { nome, carros: ids.length, faturado, ticket_medio: ids.length ? Math.round(faturado / ids.length) : 0,
           servicos: [...servicos.values()].sort((x, y) => y.vezes - x.vezes || y.total - x.total || x.descricao.localeCompare(y.descricao, "pt-BR")).slice(0, 5),
           // Peça conta pela quantidade que saiu (4 litros de óleo valem 4), não pelo número de OS.
+          // Sem mecânico marcado vai por último, pra lembrar de marcar.
+          por_mecanico: [...producao.values()].sort((x, y) => (x.nome == null) - (y.nome == null) || y.mao_de_obra - x.mao_de_obra || String(x.nome).localeCompare(String(y.nome), "pt-BR")),
           pecas: [...pecas.values()].sort((x, y) => y.qtd - x.qtd || y.total - x.total || x.descricao.localeCompare(y.descricao, "pt-BR")).slice(0, 5) };
       };
       return { mes: { chave: chave(ano, mes), ...doMes(ano, mes) }, anterior: { chave: chave(ano, mes - 1), ...doMes(ano, mes - 1) },
@@ -311,7 +324,7 @@ else if (typeof exports === 'object'){
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  function semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar }) {
+  function semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar, definirMecanico }) {
     if (db.get("SELECT COUNT(*) AS n FROM ordens", []).n > 0) return;
     const os1 = abrir({ placa: "RIO2A18", modelo: "Onix 1.0 2021", nome: "Mariana Souza", telefone: "21987654321", km: 48210, queixa: "Barulho no freio dianteiro ao parar" });
     adicionarItem(os1.id, { tipo: "peca", descricao: "Pastilha de freio dianteira (jogo)", qtd: 1, valor: "189,90" });
@@ -327,6 +340,7 @@ else if (typeof exports === 'object'){
     registrarEntrada(os2.id, { combustivel: "1/2", avarias: "Risco no para-choque traseiro e calota dianteira esquerda trincada" });
     abrir({ placa: "GHI-4521", modelo: "Gol 1.6 2014", nome: "Joana Lima", telefone: "31999887766", km: 152300, queixa: "Luz da injeção acesa e motor falhando" });
     const os4 = abrir({ placa: "KLM7B90", modelo: "Strada 1.4 2020", nome: "Pedro Alves", telefone: "41988776655", km: 67000, queixa: "Ar-condicionado sem gelar" });
+    definirMecanico(os4.id, "Marcos");
     adicionarItem(os4.id, { tipo: "servico", descricao: "Higienização e carga de gás", qtd: 1, valor: "220,00" });
     mudarStatus(os4.id, "pronto");
     // Uma visita antiga do Onix, já entregue, pra o histórico da placa ter o que mostrar.
@@ -342,6 +356,7 @@ else if (typeof exports === 'object'){
       cadastrarPeca({ nome, quantidade, minimo, preco });
     // E uma entregue anteontem, pra a aba Entregues não começar vazia.
     const recente = abrir({ placa: "PQR5C67", modelo: "Argo 1.3 2022", nome: "Lúcia Ramos", telefone: "61977665544", km: 31200, queixa: "Troca de pneus dianteiros" });
+    definirMecanico(recente.id, "Toninho");
     adicionarItem(recente.id, { tipo: "peca", descricao: "Pneu 175/65 R14", qtd: 2, valor: "389,00" });
     adicionarItem(recente.id, { tipo: "servico", descricao: "Montagem, balanceamento e alinhamento", qtd: 1, valor: "120,00" });
     mudarStatus(recente.id, "pronto");
@@ -350,6 +365,7 @@ else if (typeof exports === 'object'){
     db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ?, pago_em = ? WHERE id = ?", [anteontem, anteontem, anteontem, recente.id]);
     // Um fiado de 12 dias atrás, pra a lista de quem está devendo, e um pago hoje no dinheiro, pra o caixa do dia.
     const fiado = abrir({ placa: "STU8D90", modelo: "Corolla 2.0 2018", nome: "Roberto Dias", telefone: "71966554433", km: 102400, queixa: "Troca da correia dentada" });
+    definirMecanico(fiado.id, "Marcos");
     adicionarItem(fiado.id, { tipo: "peca", descricao: "Kit correia dentada", qtd: 1, valor: "290,00" });
     adicionarItem(fiado.id, { tipo: "servico", descricao: "Troca da correia", qtd: 1, valor: "190,00" });
     mudarStatus(fiado.id, "pronto");
@@ -357,6 +373,7 @@ else if (typeof exports === 'object'){
     const dias12 = new Date(relogio().getTime() - 12 * 864e5).toISOString();
     db.run("UPDATE ordens SET criada_em = ?, atualizada_em = ? WHERE id = ?", [dias12, dias12, fiado.id]);
     const hoje = abrir({ placa: "VWX2F34", modelo: "Ka 1.0 2017", nome: "Sônia Melo", telefone: "81955443322", km: 88000, queixa: "Farol queimado" });
+    definirMecanico(hoje.id, "Toninho");
     adicionarItem(hoje.id, { tipo: "peca", descricao: "Lâmpada H4", qtd: 1, valor: "45,00" });
     adicionarItem(hoje.id, { tipo: "servico", descricao: "Troca da lâmpada", qtd: 1, valor: "50,00" });
     mudarStatus(hoje.id, "pronto");
@@ -651,6 +668,7 @@ else if (typeof exports === 'object'){
     // A entrada do veículo: combustível, o que ele já tinha de risco ou avaria, e as fotos de quando chegou.
     if (!colunas.includes("entrada_combustivel")) db.exec("ALTER TABLE ordens ADD COLUMN entrada_combustivel TEXT");
     if (!colunas.includes("entrada_avarias")) db.exec("ALTER TABLE ordens ADD COLUMN entrada_avarias TEXT");
+    if (!colunas.includes("mecanico")) db.exec("ALTER TABLE ordens ADD COLUMN mecanico TEXT");
     db.exec("CREATE TABLE IF NOT EXISTS fotos (id INTEGER PRIMARY KEY, ordem_id INTEGER NOT NULL REFERENCES ordens(id), imagem TEXT NOT NULL, criada_em TEXT NOT NULL)");
     if (!db.all("PRAGMA table_info(itens)", []).some((c) => c.name === "peca_id")) db.exec("ALTER TABLE itens ADD COLUMN peca_id INTEGER REFERENCES pecas(id)");
     const agora = () => relogio().toISOString();
@@ -666,7 +684,7 @@ else if (typeof exports === 'object'){
 
     function obter(id) {
       const o = db.get(
-        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.pago_em, o.entrada_combustivel, o.entrada_avarias, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
+        `SELECT o.id, o.codigo, o.aprovada_em, o.estoque_baixado, o.pagamento, o.pago_em, o.entrada_combustivel, o.entrada_avarias, o.mecanico, o.queixa, o.km, o.status, o.criada_em, o.atualizada_em, v.placa, v.modelo, c.nome AS cliente, c.telefone
            FROM ordens o JOIN veiculos v ON v.id = o.veiculo_id JOIN clientes c ON c.id = v.cliente_id WHERE o.id = ?`, [Number(id)]);
       if (!o) throw new ErroOficina("Não achei essa ordem de serviço. Ela pode ter sido apagada.", 404);
       const itens = db.all("SELECT id, tipo, descricao, qtd, valor_centavos, peca_id FROM itens WHERE ordem_id = ? ORDER BY id", [o.id])
@@ -846,6 +864,24 @@ else if (typeof exports === 'object'){
       db.run("UPDATE ordens SET entrada_combustivel = ?, entrada_avarias = ? WHERE id = ?", [combustivel, texto(d.avarias, 500), o.id]);
       return obter(o.id);
     }
+    // Quem fez o serviço: o nome do mecânico (vazio tira). Vale mesmo depois de entregue, pra acertar o relatório.
+    function definirMecanico(id, nome) {
+      const o = obter(id);
+      const limpo = texto(nome, 60) || null;
+      db.run("UPDATE ordens SET mecanico = ? WHERE id = ?", [limpo, o.id]);
+      return obter(o.id);
+    }
+    // Os nomes já usados, o mais usado primeiro (sem repetir maiúscula/minúscula; vale a grafia mais nova), pra virar opção.
+    function mecanicos() {
+      const vistos = new Map();
+      for (const l of db.all("SELECT mecanico FROM ordens WHERE mecanico IS NOT NULL ORDER BY id DESC", [])) {
+        const k = l.mecanico.toLocaleLowerCase("pt-BR");
+        const v = vistos.get(k) || { nome: l.mecanico, vezes: 0 };
+        v.vezes += 1;
+        vistos.set(k, v);
+      }
+      return [...vistos.values()].sort((x, y) => y.vezes - x.vezes || x.nome.localeCompare(y.nome, "pt-BR")).map((v) => v.nome);
+    }
     function adicionarFoto(id, imagem) {
       const o = obter(id);
       if (o.status === "entregue") throw new ErroOficina("Essa ordem já foi entregue: não dá mais pra pôr foto.");
@@ -904,9 +940,9 @@ else if (typeof exports === 'object'){
     // Os dados de exemplo (o pátio de um dia comum) moram em lib/exemplo.js.
     // A agenda (lib/agenda.js): quem vem quando; quando o carro chega, abre a OS por aqui.
     const { agendar, agenda, chegou, desmarcar, lembretes } = Agenda.criar({ db, relogio, ErroOficina, primeiroNome, abrir, normalizarPlaca, mostrarPlaca, texto, linkWhatsapp });
-    const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar });
+    const semear = () => Exemplo.semear({ db, relogio, abrir, adicionarItem, mudarStatus, registrarPagamento, registrarEntrada, cadastrarPeca, agendar, definirMecanico });
 
-    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, lembretes, semear };
+    return { abrir, listar, obter, adicionarItem, removerItem, mudarStatus, verAprovacao, aprovar, historico, entregues, caixa, relatorio, registrarPagamento, registrarEntrada, adicionarFoto, removerFoto, listarEstoque, cadastrarPeca, ajustarEstoque, agendar, agenda, chegou, desmarcar, lembretes, definirMecanico, mecanicos, semear };
   }
 
   return { criar, STATUS, TIPOS, PAGAMENTOS, ErroOficina, normalizarPlaca, mostrarPlaca, paraCentavos, reais, linkWhatsapp, mensagemOrcamento, mensagemPronto, mensagemCobranca, enfeitar };
@@ -954,6 +990,8 @@ else if (typeof exports === 'object'){
     ajustarEstoque: chamar((o, id, d) => o.ajustarEstoque(id, d)),
     pagar: chamar((o, id, f) => comLinks(o.registrarPagamento(id, f))),
     entrada: chamar((o, id, d) => comLinks(o.registrarEntrada(id, d))),
+    mecanico: chamar((o, id, nome) => comLinks(o.definirMecanico(id, nome))),
+    mecanicos: chamar((o) => o.mecanicos()),
     porFoto: chamar((o, id, img) => comLinks(o.adicionarFoto(id, img))),
     tirarFoto: chamar((o, id, f) => comLinks(o.removerFoto(id, f))),
     verAprovacao: chamar((o, c) => o.verAprovacao(c)),

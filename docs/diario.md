@@ -2,6 +2,13 @@
 
 Uma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).
 
+## 2026-12-17 — rodada 25: Produção por mecânico (Dev; designer interrompido pela pausa)
+
+- **Feito:** na OS, o campo Mecânico (depois do andamento e dos botões), com a lista dos nomes já usados (o mais usado primeiro; dá pra acertar depois de entregue). No relatório do mês, "Produção por mecânico": a mão de obra (peça não entra) e os carros de cada um; sem mecânico marcado vai por último. Rotas `POST /api/os/:id/mecanico` e `GET /api/mecanicos`. `comissao-mecanico` virou "parcial" com a prova "produção por mecânico"; a comissão em % foi pra Prioridade média.
+- **Dev:** o primeiro print mostrou o exemplo do campo cortado ("Nome de quer") e o campo no meio do fluxo; o e2e agora mede se o exemplo cabe (falhava: 144px num campo de 105px) e a posição.
+- **Designer:** o juiz cego foi preparado, mas a rodada parou antes do veredito: **o dono pediu pausa no projeto**. A tarefa de hora em hora foi desligada.
+- **Prova:** `verificar` verde (43 testes do servidor, 53 conferências), `docs/evolucao/2026-12-17-1544-dev`.
+
 ## 2026-12-16 — rodada 24: Hora da revisão pelos km (Dev + Produto)
 
 - **Feito:** o lembrete de revisão também pega quem, pela média de km por mês do próprio carro (as visitas entregues com km), já rodou uns 10 mil km desde a última visita, mesmo antes dos 6 meses. O cartão mostra "há 3 meses · uns 14.900 km" e a mensagem do WhatsApp fala da troca de óleo. Com uma visita só, ou com km que desceu (digitado errado), vale só a regra dos 6 meses. O exemplo ganhou um Polo de motorista de aplicativo (os 4 casos do `repetir` andaram +2 no número da OS: congelados de propósito).

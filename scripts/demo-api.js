@@ -39,6 +39,8 @@
     ajustarEstoque: chamar((o, id, d) => o.ajustarEstoque(id, d)),
     pagar: chamar((o, id, f) => comLinks(o.registrarPagamento(id, f))),
     entrada: chamar((o, id, d) => comLinks(o.registrarEntrada(id, d))),
+    mecanico: chamar((o, id, nome) => comLinks(o.definirMecanico(id, nome))),
+    mecanicos: chamar((o) => o.mecanicos()),
     porFoto: chamar((o, id, img) => comLinks(o.adicionarFoto(id, img))),
     tirarFoto: chamar((o, id, f) => comLinks(o.removerFoto(id, f))),
     verAprovacao: chamar((o, c) => o.verAprovacao(c)),

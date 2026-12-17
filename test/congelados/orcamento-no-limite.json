@@ -26,6 +26,7 @@
           "estoque_baixado": 0,
           "pagamento": null,
           "pago_em": null,
+          "mecanico": null,
           "queixa": "Câmbio automático dando tranco",
           "km": 120500,
           "status": "orcamento",
@@ -74,6 +75,7 @@
           "estoque_baixado": 0,
           "pagamento": null,
           "pago_em": null,
+          "mecanico": null,
           "queixa": "Câmbio automático dando tranco",
           "km": 120500,
           "status": "orcamento",
@@ -132,6 +134,7 @@
           "estoque_baixado": 0,
           "pagamento": null,
           "pago_em": null,
+          "mecanico": null,
           "queixa": "Câmbio automático dando tranco",
           "km": 120500,
           "status": "orcamento",
@@ -202,6 +205,7 @@
           "estoque_baixado": 0,
           "pagamento": null,
           "pago_em": null,
+          "mecanico": null,
           "queixa": "Câmbio automático dando tranco",
           "km": 120500,
           "status": "orcamento",
@@ -272,6 +276,7 @@
           "estoque_baixado": 0,
           "pagamento": null,
           "pago_em": null,
+          "mecanico": null,
           "queixa": "Câmbio automático dando tranco",
           "km": 120500,
           "status": "orcamento",
@@ -339,6 +344,7 @@
           "estoque_baixado": 0,
           "pagamento": null,
           "pago_em": null,
+          "mecanico": null,
           "queixa": "Câmbio automático dando tranco",
           "km": 120500,
           "status": "orcamento",
@@ -412,6 +418,7 @@
           "estoque_baixado": 0,
           "pagamento": null,
           "pago_em": null,
+          "mecanico": null,
           "queixa": "Câmbio automático dando tranco",
           "km": 120500,
           "status": "aguardando",
@@ -481,6 +488,7 @@
           "estoque_baixado": 0,
           "pagamento": null,
           "pago_em": null,
+          "mecanico": null,
           "queixa": "Câmbio automático dando tranco",
           "km": 120500,
           "status": "aguardando",
@@ -538,5 +546,5 @@
       }
     }
   ],
-  "congelado_em": "2026-12-16"
+  "congelado_em": "2026-12-17"
 }

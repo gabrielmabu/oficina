@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { subir, NOVA, Oficina } = require("./ajuda");
+const { abrirBanco } = require("../lib/banco");
 
 test("lista as OS entregues dos últimos 30 dias", async (t) => {
   const s = await subir(true); t.after(s.fechar);
@@ -181,4 +182,46 @@ test("relatório de outro mês pela rota", async (t) => {
   const errado = await s.pedir("GET", "/api/relatorio?mes=9999-99");
   assert.strictEqual(errado.status, 400);
   assert.match(errado.dados.erro, /^Escolha o mês pelos botões de voltar e avançar\.$/);
+});
+
+test("produção por mecânico: a OS guarda quem fez, e o relatório do mês soma a mão de obra (peça não entra) e os carros de cada um", async () => {
+  const agora = new Date("2026-11-20T10:00:00-03:00");
+  const o = Oficina.criar(abrirBanco(":memory:"), () => agora);
+  const fazer = (placa, mecanico, itens, entregar = true) => {
+    const os = o.abrir({ placa, nome: "Cliente " + placa, queixa: "Revisão" });
+    for (const i of itens) o.adicionarItem(os.id, i);
+    if (mecanico !== undefined) o.definirMecanico(os.id, mecanico);
+    if (entregar) { o.mudarStatus(os.id, "pronto"); o.registrarPagamento(os.id, "pix"); }
+    return os;
+  };
+  const mo = (v) => ({ tipo: "servico", descricao: "Mão de obra", qtd: 1, valor: v });
+  const peca = { tipo: "peca", descricao: "Pastilha", qtd: 2, valor: "100,00" };
+  fazer("AAA1A11", "  Toninho ", [mo("150,00"), peca]);
+  fazer("BBB2B22", "toninho", [{ tipo: "servico", descricao: "Hora", qtd: 1.5, valor: "100,00" }]);
+  fazer("CCC3C33", "Marcos", [mo("400,00")]);
+  fazer("DDD4D44", undefined, [mo("80,00")]); // ninguém marcou
+  fazer("EEE5E55", "Marcos", [mo("999,00")], false); // ainda não entregue: não entra
+  const rel = o.relatorio();
+  assert.deepStrictEqual(rel.mes.por_mecanico, [
+    { nome: "Marcos", carros: 1, mao_de_obra: 40000 },
+    { nome: "Toninho", carros: 2, mao_de_obra: 30000 },
+    { nome: null, carros: 1, mao_de_obra: 8000 },
+  ], "Toninho e toninho são o mesmo; sem mecânico vai por último");
+  assert.deepStrictEqual(o.mecanicos(), ["Marcos", "toninho"], "o mais usado primeiro, sem repetir (vale a grafia mais nova)");
+  // Tirar o nome (vazio) e acertar depois de entregue: vale.
+  assert.strictEqual(o.definirMecanico(1, "").mecanico, null);
+  assert.strictEqual(o.definirMecanico(1, "Marcos").mecanico, "Marcos");
+  assert.deepStrictEqual(o.relatorio().mes.por_mecanico.map((p) => [p.nome, p.carros]), [["Marcos", 2], ["toninho", 1], [null, 1]]);
+  assert.throws(() => o.definirMecanico(999, "X"), /Não achei essa ordem/);
+  // A rota
+  const { pedir, fechar } = await subir(true);
+  try {
+    const r = await pedir("POST", "/api/os/3/mecanico", { mecanico: "Zé da Graxa" });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.dados.mecanico, "Zé da Graxa");
+    assert.ok((await pedir("GET", "/api/mecanicos")).dados.includes("Zé da Graxa"), "o nome novo vira opção");
+    const rel2 = await pedir("GET", "/api/relatorio");
+    assert.deepStrictEqual(rel2.dados.mes.por_mecanico.map((p) => p.nome), ["Marcos", "Toninho"]);
+    assert.strictEqual((await pedir("POST", "/api/os/999/mecanico", { mecanico: "X" })).status, 404);
+  } finally { await fechar(); }
 });

@@ -110,6 +110,7 @@
           "estoque_baixado": 0,
           "pagamento": null,
           "pago_em": null,
+          "mecanico": null,
           "queixa": "freio",
           "km": null,
           "status": "orcamento",
@@ -266,6 +267,7 @@
           "estoque_baixado": 1,
           "pagamento": null,
           "pago_em": null,
+          "mecanico": null,
           "queixa": "freio",
           "km": null,
           "status": "entregue",
@@ -334,5 +336,5 @@
       }
     }
   ],
-  "congelado_em": "2026-12-16"
+  "congelado_em": "2026-12-17"
 }

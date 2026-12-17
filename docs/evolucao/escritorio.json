@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-16T13:44:37.377Z",
+  "atualizado": "2026-12-17T18:44:43.599Z",
   "mesas": [
     {
       "papel": "Dono",
@@ -19,8 +19,9 @@
     {
       "papel": "Dev",
       "faz": "Entrega a mudança da rodada: o pedido do dono, um defeito ou o primeiro da prioridade alta.",
-      "rodadas": 23,
+      "rodadas": 24,
       "pastas": [
+        "2026-12-17-1544-dev",
         "2026-12-16-1044-dev",
         "2026-12-16-0946-dev",
         "2026-12-16-0845-dev",
@@ -46,9 +47,9 @@
         "2026-12-15-1454-dev"
       ],
       "ultima": {
-        "titulo": "Hora da revisão pelos km: a média de cada carro avisa a troca de óleo",
-        "data": "2026-12-16T13:44:27.396Z",
-        "pasta": "2026-12-16-1044-dev",
+        "titulo": "Produção por mecânico: quem fez o serviço e quanto cada um produziu no mês",
+        "data": "2026-12-17T18:44:31.869Z",
+        "pasta": "2026-12-17-1544-dev",
         "print": "1-patio.jpg"
       },
       "placar": null
@@ -162,8 +163,9 @@
     {
       "papel": "Designer",
       "faz": "De 6 em 6 horas: critica as telas contra uma régua de fora (guia público, tokens ou Figma) e é julgado.",
-      "rodadas": 5,
+      "rodadas": 6,
       "pastas": [
+        "2026-12-17-1544-dev",
         "2026-12-16-0744-dev",
         "2026-12-16-0244-dev",
         "2026-12-15-2244-dev",
@@ -171,9 +173,9 @@
         "2026-12-15-1544-dev"
       ],
       "ultima": {
-        "titulo": "Arquivos divididos por assunto",
-        "data": "2026-12-16T10:44:37.833Z",
-        "pasta": "2026-12-16-0744-dev",
+        "titulo": "Produção por mecânico: quem fez o serviço e quanto cada um produziu no mês",
+        "data": "2026-12-17T18:44:31.869Z",
+        "pasta": "2026-12-17-1544-dev",
         "print": "1-patio.jpg"
       },
       "placar": {}

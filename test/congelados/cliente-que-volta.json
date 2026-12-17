@@ -24,6 +24,7 @@
           "estoque_baixado": 0,
           "pagamento": null,
           "pago_em": null,
+          "mecanico": null,
           "queixa": "Pneu traseiro murchando",
           "km": null,
           "status": "orcamento",
@@ -65,6 +66,7 @@
           "estoque_baixado": 0,
           "pagamento": null,
           "pago_em": null,
+          "mecanico": null,
           "queixa": "Barulho no freio dianteiro ao parar",
           "km": 48210,
           "status": "aguardando",
@@ -142,6 +144,7 @@
           "estoque_baixado": 0,
           "pagamento": null,
           "pago_em": null,
+          "mecanico": null,
           "queixa": "Revisão",
           "km": null,
           "status": "orcamento",
@@ -183,6 +186,7 @@
           "estoque_baixado": 0,
           "pagamento": null,
           "pago_em": null,
+          "mecanico": null,
           "queixa": "Pneu traseiro murchando",
           "km": null,
           "status": "orcamento",
@@ -212,5 +216,5 @@
       }
     }
   ],
-  "congelado_em": "2026-12-16"
+  "congelado_em": "2026-12-17"
 }
